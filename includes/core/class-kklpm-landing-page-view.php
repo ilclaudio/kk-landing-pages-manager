@@ -13,6 +13,13 @@ defined( 'ABSPATH' ) || exit;
 class KKLPM_Landing_Page_View {
 
 	/**
+	 * Block theme footer markup rendered ahead of wp_head(), consumed by render_theme_footer().
+	 *
+	 * @var string|null
+	 */
+	protected static $block_theme_footer_html = null;
+
+	/**
 	 * Normalizes the landing page enabled flag.
 	 *
 	 * @param mixed $submitted_value Submitted toggle value.
@@ -79,13 +86,50 @@ class KKLPM_Landing_Page_View {
 	 */
 	public static function render_theme_header() {
 		if ( self::is_block_theme() && function_exists( 'block_template_part' ) ) {
-			echo '<header class="kklpm-theme-header">';
-			block_template_part( 'header' );
-			echo '</header>';
+			self::render_block_theme_document_start();
 			return;
 		}
 
 		get_header();
+	}
+
+	/**
+	 * Opens a complete document for block themes, mirroring core's template-canvas.php.
+	 *
+	 * Both template parts are rendered before wp_head() so the block assets they
+	 * enqueue are printed in the head; the footer markup is kept for render_theme_footer().
+	 *
+	 * @return void
+	 */
+	protected static function render_block_theme_document_start() {
+		$header_html                   = self::capture_block_template_part( 'header' );
+		self::$block_theme_footer_html = self::capture_block_template_part( 'footer' );
+		?><!DOCTYPE html>
+		<html <?php language_attributes(); ?>>
+		<head>
+			<meta charset="<?php bloginfo( 'charset' ); ?>" />
+			<?php if ( ! has_action( 'wp_head', '_block_template_viewport_meta_tag' ) ) : ?>
+				<meta name="viewport" content="width=device-width, initial-scale=1" />
+			<?php endif; ?>
+			<?php wp_head(); ?>
+		</head>
+		<body <?php body_class(); ?>>
+		<?php wp_body_open(); ?>
+		<div class="wp-site-blocks">
+		<header class="kklpm-theme-header"><?php echo $header_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core-rendered block template part markup. ?></header>
+		<?php
+	}
+
+	/**
+	 * Renders a block template part and returns its markup.
+	 *
+	 * @param string $part Template part slug.
+	 * @return string
+	 */
+	protected static function capture_block_template_part( $part ) {
+		ob_start();
+		block_template_part( $part );
+		return (string) ob_get_clean();
 	}
 
 	/**
@@ -95,9 +139,16 @@ class KKLPM_Landing_Page_View {
 	 */
 	public static function render_theme_footer() {
 		if ( self::is_block_theme() && function_exists( 'block_template_part' ) ) {
-			echo '<footer class="kklpm-theme-footer">';
-			block_template_part( 'footer' );
-			echo '</footer>';
+			$footer_html = null !== self::$block_theme_footer_html ? self::$block_theme_footer_html : self::capture_block_template_part( 'footer' );
+
+			self::$block_theme_footer_html = null;
+			?>
+			<footer class="kklpm-theme-footer"><?php echo $footer_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core-rendered block template part markup. ?></footer>
+			</div>
+			<?php wp_footer(); ?>
+			</body>
+			</html>
+			<?php
 			return;
 		}
 

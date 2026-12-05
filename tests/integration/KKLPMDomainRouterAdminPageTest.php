@@ -271,6 +271,120 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures saving a stale mapping ID reports "not found", creates nothing and keeps the canonical mapping.
+	 *
+	 * @return void
+	 */
+	public function test_handle_save_action_reports_not_found_for_missing_mapping() {
+		$page_id      = $this->create_published_page( 'stale-save' );
+		$canonical_id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'external',
+				'value'        => 'landing.example.net',
+				'page_id'      => $page_id,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+		$admin_page   = $this->create_notice_recording_admin_page();
+
+		$_POST = array(
+			'action'                                      => 'kklpm_domain_router_save_mapping',
+			'mapping_id'                                  => (string) ( $canonical_id + 1000 ),
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'                                     => array(
+				'type'         => 'subpath',
+				'value'        => '/ghost',
+				'page_id'      => (string) $page_id,
+				'active'       => '1',
+				'is_canonical' => '1',
+			),
+		);
+
+		$admin_page->handle_save_action();
+
+		$this->assertSame( 'not_found', $admin_page->recorded_notice );
+		$this->assertCount( 1, KKLPM_Domain_Map_Repository::get_all_mappings() );
+		$this->assertSame( '1', KKLPM_Domain_Map_Repository::get_mapping( $canonical_id )['is_canonical'] );
+	}
+
+	/**
+	 * Ensures deleting and toggling a stale mapping ID report "not found".
+	 *
+	 * @dataProvider row_action_provider
+	 *
+	 * @param string $action  Admin-post action name.
+	 * @param string $handler Handler method name.
+	 * @return void
+	 */
+	public function test_row_actions_report_not_found_for_missing_mapping( $action, $handler ) {
+		$admin_page = $this->create_notice_recording_admin_page();
+		$mapping_id = 987654;
+
+		$_REQUEST = array(
+			'action'                                          => $action,
+			'mapping_id'                                      => (string) $mapping_id,
+			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( $action . ':' . $mapping_id ),
+		);
+
+		$admin_page->$handler();
+
+		$this->assertSame( 'not_found', $admin_page->recorded_notice );
+	}
+
+	/**
+	 * Provides row actions that target an existing mapping.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public function row_action_provider() {
+		return array(
+			'delete' => array( 'kklpm_domain_router_delete_mapping', 'handle_delete_action' ),
+			'toggle' => array( 'kklpm_domain_router_toggle_mapping', 'handle_toggle_action' ),
+		);
+	}
+
+	/**
+	 * Ensures successful update and delete still report their success notices.
+	 *
+	 * @return void
+	 */
+	public function test_update_and_delete_report_success_for_existing_mapping() {
+		$page_id    = $this->create_published_page( 'existing-target' );
+		$data       = array(
+			'type'    => 'subdomain',
+			'value'   => 'promo.example.org',
+			'page_id' => $page_id,
+			'active'  => 1,
+		);
+		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping( $data );
+		$admin_page = $this->create_notice_recording_admin_page();
+
+		// Saving unchanged values must not be reported as a failure.
+		$_POST = array(
+			'action'                                      => 'kklpm_domain_router_save_mapping',
+			'mapping_id'                                  => (string) $mapping_id,
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'                                     => array(
+				'type'    => 'subdomain',
+				'value'   => 'promo.example.org',
+				'page_id' => (string) $page_id,
+				'active'  => '1',
+			),
+		);
+		$admin_page->handle_save_action();
+		$this->assertSame( 'updated', $admin_page->recorded_notice );
+
+		$_REQUEST = array(
+			'action'                                          => 'kklpm_domain_router_delete_mapping',
+			'mapping_id'                                      => (string) $mapping_id,
+			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_delete_mapping:' . $mapping_id ),
+		);
+		$admin_page->handle_delete_action();
+		$this->assertSame( 'deleted', $admin_page->recorded_notice );
+	}
+
+	/**
 	 * Ensures sanitize_mapping_input() trims the input down to supported fields.
 	 *
 	 * @return void
@@ -437,6 +551,33 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'Some mapped pages have translations that are not ready as landing pages yet.', $markup );
 		$this->assertStringContainsString( 'Mapped Source (#' . $page_id . '): IT -&gt; Mapped Source It (#' . $translated_id . ') has Landing Page disabled', $markup );
+	}
+
+	/**
+	 * Creates an admin page whose redirects record the notice instead of sending headers.
+	 *
+	 * @return KKLPM_Domain_Router_Admin_Page
+	 */
+	protected function create_notice_recording_admin_page() {
+		return new class() extends KKLPM_Domain_Router_Admin_Page {
+
+			/**
+			 * Notice passed to the last redirect.
+			 *
+			 * @var string|null
+			 */
+			public $recorded_notice = null;
+
+			/**
+			 * Records the notice.
+			 *
+			 * @param string $notice Notice key.
+			 * @return void
+			 */
+			protected function redirect_with_notice( $notice ) {
+				$this->recorded_notice = $notice;
+			}
+		};
 	}
 
 	/**

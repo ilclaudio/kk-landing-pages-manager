@@ -854,7 +854,13 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 			}
 		);
 
+		// The block theme branch now calls wp_head(); same guards as the other wp_head() tests.
+		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+		$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+
 		$markup = $this->render_landing_template( $post );
+
+		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
 
 		$this->assertFalse( $header_called );
 		$this->assertFalse( $footer_called );
@@ -863,6 +869,69 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'class="kklpm-landing-content"', $markup );
 		$this->assertStringContainsString( 'class="kklpm-theme-footer"', $markup );
 		$this->assertStringContainsString( 'class="fake-block-footer"', $markup );
+	}
+
+	/**
+	 * Ensures the block theme branch outputs a complete document with WordPress hooks called once.
+	 *
+	 * Template parts are rendered before wp_head(), like core's template-canvas.php,
+	 * so that block assets they enqueue can be printed in the document head.
+	 *
+	 * @return void
+	 */
+	public function test_landing_page_template_outputs_complete_document_for_block_theme_parts() {
+		$post = $this->create_page_for_administrator();
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, '1' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, '<section class="kklpm-test-body">Landing body</section>' );
+
+		// Same guards as the other wp_head() tests: the local test library ships an unbuilt `src/`.
+		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+		$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+
+		$events = array();
+
+		add_filter( 'kklpm_is_block_theme', '__return_true' );
+		$this->add_fake_block_template_parts( $events );
+
+		add_action(
+			'wp_head',
+			function () use ( &$events ) {
+				$events[] = 'wp_head';
+			}
+		);
+		add_action(
+			'wp_footer',
+			function () use ( &$events ) {
+				$events[] = 'wp_footer';
+			}
+		);
+
+		$this->go_to( get_permalink( $post ) );
+
+		$markup = $this->render_landing_template( $post );
+
+		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
+
+		$this->assertSame( array( 'header-part', 'footer-part', 'wp_head', 'wp_footer' ), $events );
+		$this->assertMatchesRegularExpression( '/^\s*<!DOCTYPE html>/i', $markup );
+		$this->assertSame( 1, substr_count( $markup, '<head>' ) );
+		$this->assertSame( 1, substr_count( $markup, '</head>' ) );
+		$this->assertSame( 1, preg_match_all( '/<body[\s>]/', $markup ) );
+		$this->assertSame( 1, substr_count( $markup, 'rel="canonical"' ) );
+		$this->assertStringContainsString( '<link rel="canonical" href="' . esc_url( get_permalink( $post ) ) . '" />', $markup );
+		$this->assertMatchesRegularExpression( '#</body>\s*</html>\s*$#', $markup );
+
+		$head_end    = strpos( $markup, '</head>' );
+		$header_pos  = strpos( $markup, 'class="fake-block-header"' );
+		$content_pos = strpos( $markup, 'class="kklpm-test-body"' );
+		$footer_pos  = strpos( $markup, 'class="fake-block-footer"' );
+
+		$this->assertNotFalse( $header_pos );
+		$this->assertNotFalse( $content_pos );
+		$this->assertNotFalse( $footer_pos );
+		$this->assertGreaterThan( $head_end, $header_pos );
+		$this->assertGreaterThan( $header_pos, $content_pos );
+		$this->assertGreaterThan( $content_pos, $footer_pos );
 	}
 
 	/**
@@ -1039,6 +1108,94 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures a direct visit declares the page's canonical mapping in every rendering mode.
+	 *
+	 * @dataProvider landing_rendering_modes_provider
+	 *
+	 * @param string $theme_header_footer Theme header/footer toggle.
+	 * @param string $wp_assets           WordPress assets toggle.
+	 * @return void
+	 */
+	public function test_direct_visit_canonical_uses_canonical_mapping_in_every_rendering_mode( $theme_header_footer, $wp_assets ) {
+		$post = $this->create_page_for_administrator();
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'external',
+				'value'        => 'landing.example.net',
+				'page_id'      => $post->ID,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+
+		$markup = $this->render_direct_visit_in_mode( $post, $theme_header_footer, $wp_assets );
+
+		$this->assertSame( 1, substr_count( $markup, 'rel="canonical"' ) );
+		$this->assertStringContainsString( '<link rel="canonical" href="http://landing.example.net/" />', $markup );
+	}
+
+	/**
+	 * Ensures a direct visit without a canonical mapping declares the WordPress permalink in every rendering mode.
+	 *
+	 * @dataProvider landing_rendering_modes_provider
+	 *
+	 * @param string $theme_header_footer Theme header/footer toggle.
+	 * @param string $wp_assets           WordPress assets toggle.
+	 * @return void
+	 */
+	public function test_direct_visit_canonical_falls_back_to_permalink_in_every_rendering_mode( $theme_header_footer, $wp_assets ) {
+		$post = $this->create_page_for_administrator();
+
+		$markup = $this->render_direct_visit_in_mode( $post, $theme_header_footer, $wp_assets );
+
+		$this->assertSame( 1, substr_count( $markup, 'rel="canonical"' ) );
+		$this->assertStringContainsString( '<link rel="canonical" href="' . esc_url( get_permalink( $post ) ) . '" />', $markup );
+	}
+
+	/**
+	 * Ensures a direct visit to a translation keeps its own permalink, not the source page's canonical mapping.
+	 *
+	 * @dataProvider landing_rendering_modes_provider
+	 *
+	 * @param string $theme_header_footer Theme header/footer toggle.
+	 * @param string $wp_assets           WordPress assets toggle.
+	 * @return void
+	 */
+	public function test_direct_visit_to_translation_keeps_own_permalink_as_canonical( $theme_header_footer, $wp_assets ) {
+		$source      = $this->create_page_for_administrator();
+		$translation = self::factory()->post->create_and_get(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+
+		update_post_meta( $source->ID, KKLPM_Landing_Page_Meta::ENABLED, '1' );
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'external',
+				'value'        => 'landing.example.net',
+				'page_id'      => $source->ID,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+
+		KKLPM_Language_Adapter_Resolver::reset();
+		$GLOBALS['kklpm_test_pll_default_language'] = 'en';
+		$GLOBALS['kklpm_test_pll_translations']      = array(
+			$translation->ID => array( 'en' => $source->ID ),
+		);
+
+		$markup = $this->render_direct_visit_in_mode( $translation, $theme_header_footer, $wp_assets );
+
+		$this->assertSame( 1, substr_count( $markup, 'rel="canonical"' ) );
+		$this->assertStringContainsString( '<link rel="canonical" href="' . esc_url( get_permalink( $translation ) ) . '" />', $markup );
+		$this->assertStringNotContainsString( 'landing.example.net', $markup );
+	}
+
+	/**
 	 * Ensures the template skips wp_head() and wp_footer() when the toggle is disabled.
 	 *
 	 * @return void
@@ -1128,6 +1285,75 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$hasher = new PasswordHash( 8, true );
 
 		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = $hasher->HashPassword( $password );
+	}
+
+	/**
+	 * Renders a direct (non-routed) visit to the page's permalink in the given rendering mode.
+	 *
+	 * The theme header/footer mode uses the block theme branch with fake template
+	 * parts, because it always runs wp_head() whatever the test theme does.
+	 *
+	 * @param WP_Post $post                Page to visit.
+	 * @param string  $theme_header_footer Theme header/footer toggle.
+	 * @param string  $wp_assets           WordPress assets toggle.
+	 * @return string
+	 */
+	protected function render_direct_visit_in_mode( WP_Post $post, $theme_header_footer, $wp_assets ) {
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, $theme_header_footer );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::WP_ASSETS, $wp_assets );
+
+		$runs_wp_head = '1' === $theme_header_footer || '1' === $wp_assets;
+
+		if ( '1' === $theme_header_footer ) {
+			$events = array();
+			add_filter( 'kklpm_is_block_theme', '__return_true' );
+			$this->add_fake_block_template_parts( $events );
+		}
+
+		if ( $runs_wp_head ) {
+			// Same guards as the other wp_head() tests: the local test library ships an unbuilt `src/`.
+			remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+			$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		}
+
+		$this->go_to( get_permalink( $post ) );
+
+		$markup = $this->render_landing_template( $post );
+
+		if ( $runs_wp_head ) {
+			add_action( 'wp_head', 'print_emoji_detection_script', 7 );
+		}
+
+		return $markup;
+	}
+
+	/**
+	 * Serves fake block theme header/footer template parts and records when each is rendered.
+	 *
+	 * @param array<int, string> $events Event log, appended by reference.
+	 * @return void
+	 */
+	protected function add_fake_block_template_parts( array &$events ) {
+		add_filter(
+			'pre_get_block_template',
+			function ( $template, $id, $template_type ) use ( &$events ) {
+				unset( $template_type );
+
+				foreach ( array( 'header', 'footer' ) as $part ) {
+					if ( false !== strpos( $id, '//' . $part ) ) {
+						$events[] = $part . '-part';
+
+						return (object) array(
+							'content' => sprintf( '<div class="fake-block-%1$s">%1$s part</div>', $part ),
+						);
+					}
+				}
+
+				return $template;
+			},
+			10,
+			3
+		);
 	}
 
 	/**

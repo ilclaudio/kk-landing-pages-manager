@@ -124,6 +124,10 @@ class KKLPM_Domain_Map_Repository {
 	/**
 	 * Update an existing mapping row.
 	 *
+	 * Returns false when the mapping does not exist, so a stale ID never reports
+	 * success nor clears the canonical flag of the page's other mappings. Saving
+	 * unchanged values on an existing mapping (0 affected rows) is a success.
+	 *
 	 * @param int   $id   Mapping ID.
 	 * @param array $data Mapping data.
 	 * @return bool
@@ -133,7 +137,7 @@ class KKLPM_Domain_Map_Repository {
 
 		$prepared = self::prepare_mapping_data( $data );
 
-		if ( empty( $prepared ) ) {
+		if ( empty( $prepared ) || null === self::get_mapping( $id ) ) {
 			return false;
 		}
 
@@ -161,7 +165,7 @@ class KKLPM_Domain_Map_Repository {
 	 * Delete a mapping row.
 	 *
 	 * @param int $id Mapping ID.
-	 * @return bool
+	 * @return bool False on database error or when no row was deleted.
 	 */
 	public static function delete_mapping( $id ) {
 		global $wpdb;
@@ -173,7 +177,7 @@ class KKLPM_Domain_Map_Repository {
 			array( '%d' )
 		);
 
-		return false !== $result;
+		return false !== $result && $result > 0;
 	}
 
 	/**

@@ -334,7 +334,12 @@ class KKLPM_Domain_Router_Admin_Page {
 		$data       = $this->sanitize_mapping_input( $raw_input );
 		$existing   = $mapping_id > 0 ? KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) : null;
 
-		if ( $mapping_id > 0 && is_array( $existing ) ) {
+		if ( $mapping_id > 0 && ! is_array( $existing ) ) {
+			$this->redirect_with_notice( 'not_found' );
+			return;
+		}
+
+		if ( $mapping_id > 0 ) {
 			$data['lang'] = isset( $existing['lang'] ) ? (string) $existing['lang'] : '';
 		}
 
@@ -363,7 +368,12 @@ class KKLPM_Domain_Router_Admin_Page {
 		$this->assert_manage_capability();
 		$mapping_id = $this->verify_row_action_request();
 
-		$deleted = $mapping_id > 0 ? KKLPM_Domain_Map_Repository::delete_mapping( $mapping_id ) : false;
+		if ( $mapping_id <= 0 || null === KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) ) {
+			$this->redirect_with_notice( 'not_found' );
+			return;
+		}
+
+		$deleted = KKLPM_Domain_Map_Repository::delete_mapping( $mapping_id );
 
 		$this->redirect_with_notice( $deleted ? 'deleted' : 'invalid' );
 	}
@@ -379,7 +389,7 @@ class KKLPM_Domain_Router_Admin_Page {
 		$mapping    = KKLPM_Domain_Map_Repository::get_mapping( $mapping_id );
 
 		if ( ! is_array( $mapping ) ) {
-			$this->redirect_with_notice( 'invalid' );
+			$this->redirect_with_notice( 'not_found' );
 			return;
 		}
 
@@ -432,6 +442,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			'updated'             => __( 'Mapping updated.', 'landing-pages-manager' ),
 			'toggled'             => __( 'Mapping status updated.', 'landing-pages-manager' ),
 			'deleted'             => __( 'Mapping deleted.', 'landing-pages-manager' ),
+			'not_found'           => __( 'The mapping no longer exists. It may have been deleted in the meantime; reload the list and try again.', 'landing-pages-manager' ),
 			'invalid'             => __( 'Unable to save the mapping. Check the submitted values.', 'landing-pages-manager' ),
 			'invalid_empty'       => __( 'The Value field cannot be empty.', 'landing-pages-manager' ),
 			'invalid_scheme'      => __( 'Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo).', 'landing-pages-manager' ),
@@ -442,7 +453,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			return;
 		}
 
-		$notice_class = 0 === strpos( $notice, 'invalid' ) ? 'notice notice-error' : 'notice notice-success';
+		$notice_class = ( 0 === strpos( $notice, 'invalid' ) || 'not_found' === $notice ) ? 'notice notice-error' : 'notice notice-success';
 		?>
 		<div class="<?php echo esc_attr( $notice_class ); ?>"><p><?php echo esc_html( $messages[ $notice ] ); ?></p></div>
 		<?php

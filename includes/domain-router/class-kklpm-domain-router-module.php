@@ -47,7 +47,7 @@ class KKLPM_Domain_Router_Module {
 	 */
 	public function register() {
 		add_action( 'parse_request', array( $this, 'handle_parse_request' ) );
-		add_filter( 'get_canonical_url', array( $this, 'filter_canonical_url' ) );
+		add_filter( 'get_canonical_url', array( $this, 'filter_canonical_url' ), 10, 2 );
 	}
 
 	/**
@@ -384,13 +384,47 @@ class KKLPM_Domain_Router_Module {
 	 * `wp_head()` runs, letting WP core (or any theme/plugin that also
 	 * respects this filter) do the actual printing.
 	 *
-	 * @param string $canonical_url Canonical URL WordPress core computed.
+	 * @param string       $canonical_url Canonical URL WordPress core computed.
+	 * @param WP_Post|null $post          Post the canonical URL is computed for.
 	 * @return string
 	 */
-	public function filter_canonical_url( $canonical_url ) {
-		$override = self::get_canonical_url_for_request();
+	public function filter_canonical_url( $canonical_url, $post = null ) {
+		return self::apply_canonical_policy( $canonical_url, $post );
+	}
 
-		return '' !== $override ? $override : $canonical_url;
+	/**
+	 * Applies the plugin canonical policy to a canonical URL computed by WordPress.
+	 *
+	 * Policy (decided 2026-12-05), identical in every rendering mode:
+	 * - routed request: the mapped source page's canonical, only for the page being served;
+	 * - otherwise, a page with an active canonical mapping declares that mapping's URL;
+	 * - otherwise WordPress' own URL is kept, so a translation visited directly keeps its permalink.
+	 *
+	 * @param string       $canonical_url Canonical URL computed by WordPress.
+	 * @param WP_Post|null $post          Post the canonical URL is computed for.
+	 * @return string
+	 */
+	public static function apply_canonical_policy( $canonical_url, $post = null ) {
+		$post_id          = $post instanceof WP_Post ? (int) $post->ID : 0;
+		$resolved_page_id = (int) get_query_var( self::RESOLVED_PAGE_ID_QUERY_VAR, 0 );
+
+		if ( $post_id <= 0 || $resolved_page_id <= 0 || $post_id === $resolved_page_id ) {
+			$routed_canonical = self::get_canonical_url_for_request();
+
+			if ( '' !== $routed_canonical ) {
+				return $routed_canonical;
+			}
+		}
+
+		if ( $post_id > 0 ) {
+			$canonical_mapping = KKLPM_Domain_Map_Repository::get_canonical_mapping_for_page( $post_id );
+
+			if ( is_array( $canonical_mapping ) ) {
+				return self::build_mapping_url( $canonical_mapping );
+			}
+		}
+
+		return $canonical_url;
 	}
 
 	/**
@@ -468,26 +502,25 @@ class KKLPM_Domain_Router_Module {
 
 	/**
 	 * Resolves the canonical URL for the isolated template branch, which
-	 * skips `wp_head()` (and therefore the `get_canonical_url` filter
-	 * integration) entirely and must print its own tag directly.
+	 * skips `wp_head()` and must print its own tag directly.
 	 *
-	 * Prefers the current routed request's mapped source page — correct
-	 * even when a translation is what actually renders — and falls back to
-	 * a direct lookup on the given page ID for requests that were not
-	 * served through the Domain Router (e.g. a mapped landing page visited
-	 * directly via its native permalink).
+	 * Starts from wp_get_canonical_url() — the same value rel_canonical()
+	 * prints when wp_head() runs — and applies apply_canonical_policy(), so
+	 * every rendering mode declares the same canonical. Returns an empty
+	 * string when WordPress declares none (e.g. unpublished pages).
 	 *
-	 * @param int $fallback_page_id Page ID to use when the request isn't routed.
+	 * @param int $fallback_page_id Page being rendered.
 	 * @return string
 	 */
 	public static function get_canonical_url_for_current_page( $fallback_page_id ) {
-		$canonical_url = self::get_canonical_url_for_request();
+		$canonical_url = wp_get_canonical_url( $fallback_page_id );
 
-		if ( '' !== $canonical_url ) {
-			return $canonical_url;
+		if ( ! is_string( $canonical_url ) || '' === $canonical_url ) {
+			return '';
 		}
 
-		return self::get_canonical_url_for_page( $fallback_page_id );
+		// The get_canonical_url filter usually applied the policy already; it is idempotent.
+		return self::apply_canonical_policy( $canonical_url, get_post( $fallback_page_id ) );
 	}
 
 	/**

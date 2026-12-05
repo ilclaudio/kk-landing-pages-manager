@@ -242,6 +242,78 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures updating a missing mapping fails and leaves the page's canonical mapping untouched.
+	 *
+	 * @return void
+	 */
+	public function test_update_missing_mapping_returns_false_and_keeps_existing_canonical() {
+		$page_id      = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+		$canonical_id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'external',
+				'value'        => 'landing.example.net',
+				'page_id'      => $page_id,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+
+		$updated = KKLPM_Domain_Map_Repository::update_mapping(
+			$canonical_id + 1000,
+			array(
+				'type'         => 'subpath',
+				'value'        => '/ghost',
+				'page_id'      => $page_id,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+
+		$this->assertFalse( $updated );
+		$this->assertSame( '1', KKLPM_Domain_Map_Repository::get_mapping( $canonical_id )['is_canonical'] );
+		$this->assertCount( 1, KKLPM_Domain_Map_Repository::get_all_mappings() );
+	}
+
+	/**
+	 * Ensures saving an existing mapping without changes still counts as a successful update.
+	 *
+	 * @return void
+	 */
+	public function test_update_existing_mapping_without_changes_returns_true() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+		$data    = array(
+			'type'         => 'subdomain',
+			'value'        => 'promo.example.org',
+			'page_id'      => $page_id,
+			'active'       => 1,
+			'is_canonical' => 0,
+		);
+
+		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping( $data );
+
+		$this->assertTrue( KKLPM_Domain_Map_Repository::update_mapping( $mapping_id, $data ) );
+	}
+
+	/**
+	 * Ensures deleting a missing mapping is reported as a failure.
+	 *
+	 * @return void
+	 */
+	public function test_delete_missing_mapping_returns_false() {
+		$this->assertFalse( KKLPM_Domain_Map_Repository::delete_mapping( 987654 ) );
+	}
+
+	/**
 	 * Ensures unsupported mapping types are rejected early.
 	 *
 	 * @return void

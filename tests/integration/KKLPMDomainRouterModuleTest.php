@@ -437,6 +437,63 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures the routed override applies only to the page being served, not to
+	 * other posts whose canonical URL is computed during the same request.
+	 *
+	 * @return void
+	 */
+	public function test_filter_canonical_url_keeps_other_posts_untouched_when_routed() {
+		$source_page_id = $this->create_published_page( 'source-page' );
+		$other_post     = get_post( $this->create_published_page( 'other-page' ) );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'external',
+				'value'        => 'landing.example.net',
+				'page_id'      => $source_page_id,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+
+		set_query_var( KKLPM_Domain_Router_Module::SOURCE_PAGE_ID_QUERY_VAR, $source_page_id );
+		set_query_var( KKLPM_Domain_Router_Module::RESOLVED_PAGE_ID_QUERY_VAR, $source_page_id );
+
+		$this->assertSame(
+			'https://core.example.org/other-page/',
+			$this->module->filter_canonical_url( 'https://core.example.org/other-page/', $other_post )
+		);
+		$this->assertSame(
+			'http://landing.example.net/',
+			$this->module->filter_canonical_url( 'https://core.example.org/source-page/', get_post( $source_page_id ) )
+		);
+	}
+
+	/**
+	 * Ensures a direct (non-routed) visit uses the page's own canonical mapping.
+	 *
+	 * @return void
+	 */
+	public function test_filter_canonical_url_uses_own_canonical_mapping_when_not_routed() {
+		$page_id = $this->create_published_page( 'direct-page' );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'external',
+				'value'        => 'landing.example.net',
+				'page_id'      => $page_id,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+
+		$this->assertSame(
+			'http://landing.example.net/',
+			$this->module->filter_canonical_url( get_permalink( $page_id ), get_post( $page_id ) )
+		);
+	}
+
+	/**
 	 * Ensures the isolated-template helper prefers the routed request's
 	 * mapped source page over the given fallback page ID.
 	 *
