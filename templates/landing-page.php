@@ -7,16 +7,16 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$post_id      = get_the_ID();
-$html_content = KKLPM_Landing_Page_Meta::get_content( $post_id, KKLPM_Landing_Page_Meta::HTML );
-$css_content  = KKLPM_Landing_Page_Meta::get_content( $post_id, KKLPM_Landing_Page_Meta::CSS );
-$js_content   = KKLPM_Landing_Page_Meta::get_content( $post_id, KKLPM_Landing_Page_Meta::JS );
+$kklpm_post_id      = get_the_ID();
+$kklpm_html_content = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::HTML );
+$kklpm_css_content  = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::CSS );
+$kklpm_js_content   = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::JS );
 
-$show_theme_header_footer = KKLPM_Landing_Page_Meta::is_theme_header_footer_enabled( $post_id );
-$load_wp_assets           = KKLPM_Landing_Page_Meta::is_wp_assets_enabled( $post_id );
+$kklpm_show_theme_header_footer = KKLPM_Landing_Page_Meta::is_theme_header_footer_enabled( $kklpm_post_id );
+$kklpm_load_wp_assets           = KKLPM_Landing_Page_Meta::is_wp_assets_enabled( $kklpm_post_id );
 
-$html_content = KKLPM_Landing_Page_View::resolve_html_content(
-	$html_content,
+$kklpm_html_content = KKLPM_Landing_Page_View::resolve_html_content(
+	$kklpm_html_content,
 	sprintf(
 		'<section class="kklpm-placeholder"><h1>%s</h1><p>%s</p></section>',
 		esc_html__( 'Landing page ready', 'landing-pages-manager' ),
@@ -24,7 +24,7 @@ $html_content = KKLPM_Landing_Page_View::resolve_html_content(
 	)
 );
 
-if ( $show_theme_header_footer ) :
+if ( $kklpm_show_theme_header_footer ) :
 	KKLPM_Landing_Page_View::render_theme_header();
 else :
 	?><!DOCTYPE html>
@@ -32,10 +32,10 @@ else :
 	<head>
 		<meta charset="<?php bloginfo( 'charset' ); ?>" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<?php if ( ! $load_wp_assets ) : ?>
-			<?php KKLPM_Domain_Router_Module::render_canonical_tag_for_current_page( $post_id ); ?>
+		<?php if ( ! $kklpm_load_wp_assets ) : ?>
+			<?php KKLPM_Domain_Router_Module::render_canonical_tag_for_current_page( $kklpm_post_id ); ?>
 		<?php endif; ?>
-		<?php if ( $load_wp_assets ) : ?>
+		<?php if ( $kklpm_load_wp_assets ) : ?>
 			<?php wp_head(); ?>
 		<?php endif; ?>
 	</head>
@@ -43,12 +43,12 @@ else :
 	<?php
 endif;
 ?>
-<?php if ( $show_theme_header_footer ) : ?>
+<?php if ( $kklpm_show_theme_header_footer ) : ?>
 	<main class="kklpm-landing-content">
 <?php endif; ?>
-<?php if ( '' !== trim( $css_content ) ) : ?>
+<?php if ( '' !== trim( $kklpm_css_content ) ) : ?>
 	<style>
-		<?php echo $css_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw CSS is intentionally stored for users with unfiltered_html. ?>
+		<?php echo $kklpm_css_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw CSS is intentionally stored for users with unfiltered_html. ?>
 	</style>
 <?php else : ?>
 	<style>
@@ -69,20 +69,20 @@ endif;
 		}
 	</style>
 <?php endif; ?>
-<?php echo $html_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw HTML is intentionally stored for users with unfiltered_html. ?>
-<?php if ( '' !== trim( $js_content ) ) : ?>
+<?php echo $kklpm_html_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw HTML is intentionally stored for users with unfiltered_html. ?>
+<?php if ( '' !== trim( $kklpm_js_content ) ) : ?>
 	<script>
-		<?php echo $js_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw JavaScript is intentionally stored for users with unfiltered_html. ?>
+		<?php echo $kklpm_js_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw JavaScript is intentionally stored for users with unfiltered_html. ?>
 	</script>
 <?php endif; ?>
-<?php if ( $show_theme_header_footer ) : ?>
+<?php if ( $kklpm_show_theme_header_footer ) : ?>
 	</main>
 <?php endif; ?>
 <?php
-if ( $show_theme_header_footer ) :
+if ( $kklpm_show_theme_header_footer ) :
 	KKLPM_Landing_Page_View::render_theme_footer();
 else :
-	if ( $load_wp_assets ) {
+	if ( $kklpm_load_wp_assets ) {
 		wp_footer();
 	}
 	?>

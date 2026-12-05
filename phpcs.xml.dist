@@ -8,6 +8,8 @@
 
 	<file>landing-pages-manager.php</file>
 	<file>includes</file>
+	<file>templates</file>
+	<file>uninstall.php</file>
 
 	<exclude-pattern>*/vendor/*</exclude-pattern>
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
