@@ -1,0 +1,18 @@
+{
+	"name": "landing-pages-manager-dev-tools",
+	"private": true,
+	"description": "Development test tools of KK Landing Pages Manager (wp-env). Never shipped.",
+	"license": "GPL-2.0-or-later",
+	"engines": {
+		"node": ">=22.13"
+	},
+	"scripts": {
+		"env:tests:start": "node node_modules/@wordpress/env/bin/wp-env start --config=.wp-env.inttest.json",
+		"env:tests:stop": "node node_modules/@wordpress/env/bin/wp-env stop --config=.wp-env.inttest.json",
+		"env:tests:destroy": "node node_modules/@wordpress/env/bin/wp-env destroy --force --config=.wp-env.inttest.json",
+		"test:integration": "node tests/bin/integration.mjs"
+	},
+	"devDependencies": {
+		"@wordpress/env": "12.3.0"
+	}
+}
