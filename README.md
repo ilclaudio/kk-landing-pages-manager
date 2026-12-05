@@ -47,17 +47,18 @@ Access is controlled by two capabilities: `kklpm_manage_landing_pages` (Administ
 
 ```bash
 composer install
-npm install          # wp-env, for the Docker test suites
+npm install          # wp-env and Playwright, for the Docker test suites
 
 composer lint        # PHP_CodeSniffer (WordPress Coding Standards)
 composer lint:fix    # Auto-fix what PHPCBF can safely fix
 
 composer test:unit         # Locally: plain PHPUnit, no WordPress bootstrap
 composer test:integration  # In Docker (wp-env): WP_UnitTestCase on a single site
-composer test:all          # Both suites
+composer test:all          # Unit and integration suites
+composer test:e2e          # In Docker (wp-env): Playwright end-to-end tests in Chromium
 ```
 
-Integration tests run only in Docker and need Docker Desktop running; see [tests/integration/README.md](tests/integration/README.md). Unit tests run locally; see [tests/unit/README.md](tests/unit/README.md).
+Integration and end-to-end tests run only in Docker and need Docker Desktop running; see [tests/integration/README.md](tests/integration/README.md) and [tests/e2e/README.md](tests/e2e/README.md). Unit tests run locally; see [tests/unit/README.md](tests/unit/README.md).
 
 ### Git hooks
 

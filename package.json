@@ -1,7 +1,7 @@
 {
 	"name": "landing-pages-manager-dev-tools",
 	"private": true,
-	"description": "Development test tools of KK Landing Pages Manager (wp-env). Never shipped.",
+	"description": "Development test tools of KK Landing Pages Manager (wp-env, Playwright). Never shipped.",
 	"license": "GPL-2.0-or-later",
 	"engines": {
 		"node": ">=22.13"
@@ -10,9 +10,18 @@
 		"env:tests:start": "node node_modules/@wordpress/env/bin/wp-env start --config=.wp-env.inttest.json",
 		"env:tests:stop": "node node_modules/@wordpress/env/bin/wp-env stop --config=.wp-env.inttest.json",
 		"env:tests:destroy": "node node_modules/@wordpress/env/bin/wp-env destroy --force --config=.wp-env.inttest.json",
-		"test:integration": "node tests/bin/integration.mjs"
+		"env:e2e:start": "node node_modules/@wordpress/env/bin/wp-env start --config=.wp-env.e2etest.json",
+		"env:e2e:stop": "node node_modules/@wordpress/env/bin/wp-env stop --config=.wp-env.e2etest.json",
+		"env:e2e:destroy": "node node_modules/@wordpress/env/bin/wp-env destroy --force --config=.wp-env.e2etest.json",
+		"test:integration": "node tests/bin/integration.mjs",
+		"test:e2e": "node tests/bin/e2e.mjs",
+		"test:e2e:headed": "node tests/bin/e2e.mjs --headed",
+		"test:e2e:ui": "node tests/bin/e2e.mjs --ui",
+		"test:e2e:report": "node node_modules/@playwright/test/cli.js show-report"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "4.14.1",
+		"@playwright/test": "1.65.2",
 		"@wordpress/env": "12.3.0"
 	}
 }
