@@ -1,0 +1,91 @@
+<?php
+/**
+ * Unit tests for the pure helpers of the release build (bin/release-functions.php).
+ *
+ * @package LandingPageManager
+ */
+
+use PHPUnit\Framework\TestCase;
+
+require_once dirname( __DIR__, 2 ) . '/bin/release-functions.php';
+
+/**
+ * Covers file selection, safety net and version checks of the release ZIP.
+ */
+class KKLPM_Release_Functions_Test extends TestCase {
+
+	/**
+	 * Ensure the real .distignore keeps the runtime files and drops the development ones.
+	 *
+	 * @return void
+	 */
+	public function test_project_distignore_keeps_runtime_files_and_drops_development_files() {
+		$patterns = kklpm_release_parse_distignore( (string) file_get_contents( dirname( __DIR__, 2 ) . '/.distignore' ) );
+
+		foreach ( array( 'landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'LICENSE', 'includes/core/class-kklpm-plugin.php', 'templates/landing-page.php', 'languages/landing-pages-manager.pot' ) as $kept ) {
+			$this->assertFalse( kklpm_release_is_excluded( $kept, $patterns ), $kept );
+		}
+
+		foreach ( array( 'tests/unit/KKLPMPathUtilsTest.php', 'bin/build-zip.php', 'vendor/autoload.php', 'composer.json', 'composer.lock', 'package.json', 'phpstan.neon.dist', '.githooks/pre-commit', '.wp-env.inttest.json', 'README.md', 'DOC/Routing.md', 'languages/.gitkeep' ) as $dropped ) {
+			$this->assertTrue( kklpm_release_is_excluded( $dropped, $patterns ), $dropped );
+		}
+	}
+
+	/**
+	 * Ensure comments and blank lines are ignored and anchored patterns match only from the root.
+	 *
+	 * @return void
+	 */
+	public function test_anchored_and_unanchored_patterns() {
+		$patterns = kklpm_release_parse_distignore( "# comment\n\n/docs\n*.log\r\ncache\n" );
+
+		$this->assertSame( array( '/docs', '*.log', 'cache' ), $patterns );
+		$this->assertTrue( kklpm_release_is_excluded( 'docs/a.md', $patterns ) );
+		$this->assertFalse( kklpm_release_is_excluded( 'includes/docs/a.md', $patterns ) );
+		$this->assertTrue( kklpm_release_is_excluded( 'includes/debug.log', $patterns ) );
+		$this->assertTrue( kklpm_release_is_excluded( 'includes/cache/file.php', $patterns ) );
+	}
+
+	/**
+	 * Ensure the safety net reports development files even when .distignore would let them through.
+	 *
+	 * @return void
+	 */
+	public function test_forbidden_files_safety_net() {
+		$files = array( 'landing-pages-manager.php', 'includes/core/class-kklpm-plugin.php', 'tests/bootstrap-unit.php', 'languages/.gitkeep', 'composer.lock', 'CLAUDE.MD', 'vendor/autoload.php', 'phpunit-integration.xml' );
+
+		$this->assertSame(
+			array( 'tests/bootstrap-unit.php', 'languages/.gitkeep', 'composer.lock', 'CLAUDE.MD', 'vendor/autoload.php', 'phpunit-integration.xml' ),
+			kklpm_release_forbidden_files( $files )
+		);
+	}
+
+	/**
+	 * Ensure missing required files are reported.
+	 *
+	 * @return void
+	 */
+	public function test_missing_files() {
+		$this->assertSame(
+			array( 'LICENSE', 'templates/landing-page.php' ),
+			kklpm_release_missing_files( array( 'landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'includes/core/class-kklpm-plugin.php' ) )
+		);
+	}
+
+	/**
+	 * Ensure the versions of the four sources are read and compared.
+	 *
+	 * @return void
+	 */
+	public function test_versions_are_read_and_must_agree() {
+		$main   = "<?php\n/**\n * Plugin Name: X\n * Version:     1.2.3\n */\ndefine( 'KKLPM_VERSION', '1.2.3' );\n";
+		$readme = "=== X ===\nStable tag: 1.2.3\n";
+
+		$versions = kklpm_release_versions( $main, $readme, "1.2.3\n" );
+		$this->assertSame( array( 'VERSION.txt' => '1.2.3', 'plugin header' => '1.2.3', 'KKLPM_VERSION' => '1.2.3', 'readme.txt Stable tag' => '1.2.3' ), $versions );
+		$this->assertTrue( kklpm_release_versions_agree( $versions ) );
+
+		$this->assertFalse( kklpm_release_versions_agree( kklpm_release_versions( $main, "Stable tag: 1.2.4\n", '1.2.3' ) ) );
+		$this->assertFalse( kklpm_release_versions_agree( kklpm_release_versions( '', '', '' ) ) );
+	}
+}

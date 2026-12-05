@@ -1,5 +1,7 @@
 # KK Landing Pages Manager
 
+[![CI](https://github.com/ilclaudio/landing-pages-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ilclaudio/landing-pages-manager/actions/workflows/ci.yml)
+
 Create WordPress landing pages with custom HTML, CSS and JavaScript. Serve them through their native URL, a subpath, a subdomain or an external domain, using the same WordPress installation.
 
 The plugin provides isolated rendering, optional theme integration and canonical URL selection. It works without other plugins; multilingual integrations are optional.
@@ -69,6 +71,8 @@ composer test:unit         # Locally: plain PHPUnit, no WordPress bootstrap
 composer test:integration  # In Docker (wp-env): WP_UnitTestCase on a single site
 composer test:all          # Unit and integration suites (not E2E)
 composer test:e2e          # In Docker (wp-env): Playwright end-to-end tests in Chromium
+
+composer build:zip         # Release ZIP in build/ (clean working tree, runs composer check first)
 ```
 
 PHPStan analyses the plugin code as PHP 8.3 with the WordPress stubs, without a baseline or ignored errors: fix the code or its PHPDoc instead of suppressing a finding.
@@ -83,6 +87,19 @@ Each Docker suite has its own wp-env environment. The test commands create it on
 | E2E | `.wp-env.e2etest.json` | http://localhost:8892 | `npm run env:e2e:start` / `env:e2e:stop` / `env:e2e:destroy` |
 
 On Windows, run them from PowerShell or Git Bash, not from WSL on a Windows drive.
+
+### Release ZIP
+
+`composer build:zip` writes `build/landing-pages-manager-<version>.zip`, with the folder `landing-pages-manager/` at its root. It packages only files tracked by Git and not listed in `.distignore`, refuses development files and missing required files, and requires the same version in the plugin header, `KKLPM_VERSION`, `readme.txt` (Stable tag) and `VERSION.txt`. It prints the revision and the SHA-256 of the archive. `-- --allow-dirty` builds from an uncommitted working tree (the package may then differ from the revision); `-- --skip-checks` skips `composer check`.
+
+### Continuous integration
+
+GitHub Actions run the same commands (`.github/workflows/`):
+
+| Workflow | When | Jobs |
+|---|---|---|
+| `ci.yml` | Push to `dev` and `main`, pull requests to `main`, by hand | `composer check` on PHP 8.3 and 8.4; whitespace and conflict markers; Composer and npm audit (high and critical findings block); release ZIP, kept 7 days as an artifact; integration suite on WordPress 7.1.5 and the latest release, after the checks pass; workflow validation (actionlint) |
+| `e2e.yml` | By hand only (*Run workflow*, available from `main`) | End-to-end suite in Chromium; report and traces of failed tests kept 7 days |
 
 ### Git hooks
 

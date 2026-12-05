@@ -25,12 +25,14 @@ tests/e2e/.auth/
 
 # Composer
 /vendor/
-composer.lock
 .composer-cache/
 .composer-home/
 
 # Tests
 .phpunit.result.cache
+
+# Release build (bin/build-zip.php)
+/build/
 
 # OS or Editor folders
 ._*

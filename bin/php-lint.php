@@ -19,6 +19,7 @@ $kklpm_excluded = array(
 	'.composer-cache',
 	'.composer-home',
 	'DEV',
+	'build',
 	'node_modules',
 	'playwright-report',
 	'test-results',

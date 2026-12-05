@@ -85,6 +85,8 @@ The first unit suite currently covers:
 - `KKLPM_Landing_Page_Meta` key definitions
 - `KKLPM_Landing_Page_View` pure landing page decisions
 - `KKLPM_Domain_Router_Matcher` host/path normalization and mapping matches
+- `KKLPM_Language_Adapter_Resolver` adapter selection
+- `bin/release-functions.php` file selection, safety net and version checks of the release ZIP
 
 Current test file:
 
@@ -92,6 +94,8 @@ Current test file:
 - `tests/unit/KKLPM_Landing_Page_Meta_Test.php`
 - `tests/unit/KKLPM_Landing_Page_View_Test.php`
 - `tests/unit/KKLPM_Domain_Router_Matcher_Test.php`
+- `tests/unit/KKLPM_Language_Adapter_Resolver_Test.php`
+- `tests/unit/KKLPM_Release_Functions_Test.php`
 
 Current source under test:
 
@@ -99,6 +103,8 @@ Current source under test:
 - `includes/core/class-kklpm-landing-page-meta.php`
 - `includes/core/class-kklpm-landing-page-view.php`
 - `includes/domain-router/class-kklpm-domain-router-matcher.php`
+- `includes/language-adapters/class-kklpm-language-adapter-resolver.php`
+- `bin/release-functions.php`
 
 ---
 

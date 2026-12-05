@@ -1,0 +1,183 @@
+# Continuous integration: calls the same Composer and npm scripts used locally (README.md, "Development"):
+# composer check on PHP 8.3 (declared minimum) and 8.4, whitespace and conflict markers, Composer and npm
+# audits (high and critical findings block), the release ZIP, and the integration suite in Docker (wp-env)
+# on WordPress 7.1.5 and on the latest stable release. The end-to-end suite is in e2e.yml (started by hand).
+# Actions are pinned to a full commit SHA, with the tag in a comment: update the SHA and the comment together.
+name: CI
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Checks (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.3', '8.4' ]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate Composer configuration and lock file
+        run: composer validate --no-check-publish
+
+      - name: Install the development tools
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PHP syntax, PHPCS, PHPStan and unit tests
+        run: composer check
+
+  repository:
+    name: Whitespace and conflict markers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check every versioned file against an empty tree
+        run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD -- .
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      # Development tools only, never shipped; high and critical findings still block CI.
+      - name: Audit the locked Composer dependencies
+        run: composer audit --locked --abandoned=report
+
+      - name: Audit the locked npm dependencies
+        run: npm audit --audit-level=high
+
+  package:
+    name: Release ZIP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      # The checks of the code run in the job "check": the build only selects and verifies the package.
+      - name: Build and verify the package
+        run: php bin/build-zip.php --skip-checks
+
+      - name: Keep the candidate package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: landing-pages-manager-${{ github.sha }}
+          path: build/landing-pages-manager-*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  integration:
+    name: Integration (WordPress ${{ matrix.wordpress }})
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The version of .wp-env.inttest.json, equal to the declared minimum 7.1.
+          - wordpress: '7.1.5'
+            core: ''
+          # The latest stable release.
+          - wordpress: 'latest'
+            core: 'https://wordpress.org/latest.zip'
+    env:
+      WP_ENV_CORE: ${{ matrix.core }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      # PHPUnit runs inside the wp-env container from the vendor folder of the checkout.
+      - name: Install the development tools
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+
+      - name: Integration suite in the wp-env test environment
+        run: npm run test:integration
+
+      - name: Stop the environment
+        if: always()
+        run: npm run env:tests:stop
+
+  actionlint:
+    name: Workflow validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint the workflows
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color

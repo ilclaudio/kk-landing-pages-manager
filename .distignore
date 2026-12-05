@@ -34,8 +34,9 @@ phpunit.xml
 phpunit-integration.xml
 .phpunit.result.cache
 
-# Code quality tooling
+# Code quality and release tooling
 bin
+build
 phpcs.xml.dist
 phpstan.neon.dist
 tmp
@@ -59,6 +60,9 @@ VERSION.txt
 # Editor / IDE
 .editorconfig
 .vscode
+
+# Placeholder files of empty folders
+.gitkeep
 
 # OS artifacts
 .DS_Store
