@@ -5,7 +5,7 @@
  * Description: Manage landing pages with isolated templates, content grids, and domain routing.
  * Requires at least: 7.1
  * Requires PHP:      8.3
- * Version:     0.1.0
+ * Version:     0.1.1
  * Author:      IoClaudio
  * Author URI:  https://www.claudiobattaglino.it
  * Domain Path: /languages
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'KKLPM_VERSION', '0.1.0' );
+define( 'KKLPM_VERSION', '0.1.1' );
 define( 'KKLPM_PLUGIN_FILE', __FILE__ );
 define( 'KKLPM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KKLPM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

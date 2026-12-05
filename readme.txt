@@ -3,7 +3,7 @@ Tags: landing page, custom html, domain mapping
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,6 +96,9 @@ The declared minimum requirements are WordPress 7.1 and PHP 8.3. The automated i
 * Canonical mapping selection and multilingual adapter handling.
 * Domain-router and template fixes, including permalink slash handling and isolated page titles.
 * Docker-based integration and browser tests.
+* Duplicate active mapping addresses are rejected; conflicting forms keep their input and existing duplicates are reported.
+* Minimum requirements raised to WordPress 7.1 and PHP 8.3.
+* Defensive fixes from static analysis in routing, path normalization and the landing template.
 
 = 0.0.1 =
 * Initial internal development version; not a public stable release.
