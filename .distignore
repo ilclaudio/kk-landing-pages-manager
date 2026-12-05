@@ -35,7 +35,10 @@ phpunit-integration.xml
 .phpunit.result.cache
 
 # Code quality tooling
+bin
 phpcs.xml.dist
+phpstan.neon.dist
+tmp
 
 # Development and documentation (internal)
 DEV

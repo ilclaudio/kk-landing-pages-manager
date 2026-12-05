@@ -15,7 +15,7 @@ class KKLPM_Plugin {
 	/**
 	 * Plugin modules.
 	 *
-	 * @var array
+	 * @var list<object>
 	 */
 	protected $modules = array();
 

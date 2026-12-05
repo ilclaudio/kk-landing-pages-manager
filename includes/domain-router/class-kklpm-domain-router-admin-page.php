@@ -9,6 +9,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Renders and processes the Domain Router admin UI.
+ *
+ * @phpstan-import-type KKLPMMappingRow from KKLPM_Domain_Map_Repository
+ * @phpstan-import-type KKLPMTranslationGap from KKLPM_Landing_Page_Meta
  */
 class KKLPM_Domain_Router_Admin_Page {
 
@@ -427,8 +430,8 @@ class KKLPM_Domain_Router_Admin_Page {
 	/**
 	 * Sanitizes mapping input coming from the admin form.
 	 *
-	 * @param array $input Raw input array.
-	 * @return array
+	 * @param array<string, mixed> $input Raw input array.
+	 * @return array{type: string, value: string, page_id: int, active: int, is_canonical: int, lang: string}
 	 */
 	public function sanitize_mapping_input( array $input ) {
 		return array(
@@ -478,7 +481,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	/**
 	 * Returns the mapping being edited, if any.
 	 *
-	 * @return array|null
+	 * @return KKLPMMappingRow|null
 	 */
 	protected function get_current_edit_mapping() {
 		$edit_id = isset( $_GET['edit'] ) ? absint( wp_unslash( $_GET['edit'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only query arg.
@@ -514,7 +517,8 @@ class KKLPM_Domain_Router_Admin_Page {
 	/**
 	 * Builds admin-warning lines for mapped pages with incomplete translation landing setup.
 	 *
-	 * @param array[] $mappings Mapping rows.
+	 * @param array $mappings Mapping rows.
+	 * @phpstan-param list<KKLPMMappingRow> $mappings
 	 * @return string[]
 	 */
 	protected function get_translation_gap_warnings_for_mappings( array $mappings ) {
@@ -552,7 +556,8 @@ class KKLPM_Domain_Router_Admin_Page {
 	/**
 	 * Formats translation-gap details for admin warnings.
 	 *
-	 * @param array[] $translation_gaps Translation gap rows.
+	 * @param array $translation_gaps Translation gap rows.
+	 * @phpstan-param list<KKLPMTranslationGap> $translation_gaps
 	 * @return string
 	 */
 	protected function format_translation_gap_summary( array $translation_gaps ) {
@@ -632,7 +637,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	/**
 	 * Builds the settings page URL with optional query arguments.
 	 *
-	 * @param array $args Optional query arguments.
+	 * @param array<string, string|int> $args Optional query arguments.
 	 * @return string
 	 */
 	public static function get_page_url( array $args = array() ) {

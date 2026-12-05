@@ -1,0 +1,22 @@
+# PHPStan configuration of KK Landing Pages Manager.
+# The WordPress extension (szepeviktor/phpstan-wordpress) and the core stubs are loaded by
+# phpstan/extension-installer. The level is written only here (see DEV/AGENTS/CODING_STANDARDS.md).
+# No baseline: every error must be fixed, not recorded.
+
+parameters:
+  level: 8
+  # Types known only from PHPDoc (WordPress filters, hook arguments, optional plugins) are not taken as certain,
+  # so the runtime checks that validate those values are kept instead of reported as always true.
+  treatPhpDocTypesAsCertain: false
+  phpVersion: 80300
+  paths:
+    - landing-pages-manager.php
+    - uninstall.php
+    - includes
+    - templates
+  bootstrapFiles:
+    - tests/phpstan/bootstrap.php
+  # Declarations of optional plugins, read and never executed.
+  scanFiles:
+    - tests/phpstan/language-plugin-stubs.php
+  tmpDir: tmp/phpstan

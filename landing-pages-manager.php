@@ -3,7 +3,8 @@
  * Plugin Name: KK Landing Pages Manager
  * Plugin URI:  https://github.com/ilclaudio/landing-pages-manager
  * Description: Manage landing pages with isolated templates, content grids, and domain routing.
- * Requires at least: 6.2
+ * Requires at least: 7.1
+ * Requires PHP:      8.3
  * Version:     0.1.0
  * Author:      IoClaudio
  * Author URI:  https://www.claudiobattaglino.it

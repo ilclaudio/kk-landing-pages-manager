@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Handles landing page admin UI and template loading.
+ *
+ * @phpstan-import-type KKLPMTranslationGap from KKLPM_Landing_Page_Meta
  */
 class KKLPM_Landing_Page_Module {
 
@@ -325,7 +327,8 @@ class KKLPM_Landing_Page_Module {
 	/**
 	 * Formats translation-gap details for the landing page editor notice.
 	 *
-	 * @param array[] $translation_gaps Translation gap rows.
+	 * @param array $translation_gaps Translation gap rows.
+	 * @phpstan-param list<KKLPMTranslationGap> $translation_gaps
 	 * @return string
 	 */
 	protected function format_translation_gap_summary( array $translation_gaps ) {

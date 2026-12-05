@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Resolves incoming requests against configured landing page mappings.
+ *
+ * @phpstan-import-type KKLPMMappingRow from KKLPM_Domain_Map_Repository
  */
 class KKLPM_Domain_Router_Module {
 
@@ -118,7 +120,7 @@ class KKLPM_Domain_Router_Module {
 	 *
 	 * @param string $host Request host.
 	 * @param string $path Request path.
-	 * @return array|false|null
+	 * @return array{source_page_id: int, resolved_page_id: int}|false|null
 	 */
 	protected function resolve_target_page_context( $host, $path ) {
 		$normalized_path = KKLPM_Domain_Router_Matcher::normalize_request_path( $path );
@@ -153,6 +155,7 @@ class KKLPM_Domain_Router_Module {
 	 * @param int    $page_id         Matched page ID.
 	 * @param string $host            Request host.
 	 * @param string $normalized_path Normalized request path.
+	 * @phpstan-param KKLPMMappingRow $matched_mapping
 	 * @return void
 	 */
 	protected function maybe_log_non_landing_mapping_warning( array $matched_mapping, $page_id, $host, $normalized_path ) {
@@ -205,6 +208,7 @@ class KKLPM_Domain_Router_Module {
 	 * @param array  $matched_mapping Matched mapping row.
 	 * @param string $host            Request host.
 	 * @param string $normalized_path Normalized request path.
+	 * @phpstan-param KKLPMMappingRow $matched_mapping
 	 * @return int
 	 */
 	protected function resolve_translated_page_id( $page_id, array $matched_mapping, $host, $normalized_path ) {
@@ -263,6 +267,7 @@ class KKLPM_Domain_Router_Module {
 	 * @param string $lang            Requested language code.
 	 * @param string $host            Request host.
 	 * @param string $normalized_path Normalized request path.
+	 * @phpstan-param KKLPMMappingRow $matched_mapping
 	 * @return void
 	 */
 	protected function maybe_log_invalid_translated_page_warning( array $matched_mapping, $source_page_id, $translated_id, $lang, $host, $normalized_path ) {
@@ -293,6 +298,7 @@ class KKLPM_Domain_Router_Module {
 	 * @param string $lang            Requested language code.
 	 * @param string $host            Request host.
 	 * @param string $normalized_path Normalized request path.
+	 * @phpstan-param KKLPMMappingRow $matched_mapping
 	 * @return void
 	 */
 	protected function maybe_log_non_landing_translation_warning( array $matched_mapping, $source_page_id, $translated_id, $lang, $host, $normalized_path ) {
@@ -342,7 +348,9 @@ class KKLPM_Domain_Router_Module {
 	 * @return void
 	 */
 	public function apply_page_request( $wp, $source_page_id, $resolved_page_id ) {
+		// The resolved page was validated before (is_valid_routed_page()): get_page_uri() is false only for a missing post.
 		$page_path         = get_page_uri( $resolved_page_id );
+		$page_path         = false === $page_path ? '' : $page_path;
 		$wp->query_vars    = array(
 			'page_id'                        => $resolved_page_id,
 			'pagename'                       => $page_path,
@@ -355,8 +363,6 @@ class KKLPM_Domain_Router_Module {
 		$wp->matched_rule  = self::MATCHED_RULE;
 		$wp->matched_query = 'page_id=' . $resolved_page_id;
 		$wp->did_permalink = true;
-
-		unset( $wp->query_vars['error'] );
 	}
 
 	/**
@@ -583,7 +589,7 @@ class KKLPM_Domain_Router_Module {
 	 * @return string
 	 */
 	protected function get_request_path( $wp ) {
-		$request = isset( $wp->request ) ? (string) $wp->request : '';
+		$request = (string) $wp->request;
 
 		return KKLPM_Domain_Router_Matcher::normalize_request_path( $request );
 	}
@@ -593,7 +599,7 @@ class KKLPM_Domain_Router_Module {
 	 *
 	 * @param string $host Request host.
 	 * @param string $path Request path.
-	 * @return array|null
+	 * @return KKLPMMappingRow|null
 	 */
 	protected function find_matching_mapping( $host, $path ) {
 		$normalized_host = KKLPM_Domain_Router_Matcher::normalize_host( $host );
@@ -617,6 +623,7 @@ class KKLPM_Domain_Router_Module {
 	 * @param array  $matched_mapping Matched mapping row.
 	 * @param string $normalized_path Normalized request path.
 	 * @param int    $target_page_id  Target mapped page ID.
+	 * @phpstan-param KKLPMMappingRow $matched_mapping
 	 * @return bool
 	 */
 	protected function is_colliding_subpath_mapping( array $matched_mapping, $normalized_path, $target_page_id ) {
@@ -647,7 +654,7 @@ class KKLPM_Domain_Router_Module {
 	 * both the runtime canonical resolver and the admin "Copy link" action, so
 	 * the two never diverge on scheme-fallback behavior again.
 	 *
-	 * @param array $mapping Mapping data.
+	 * @param array<string, mixed> $mapping Mapping data.
 	 * @return string
 	 */
 	public static function build_mapping_url( array $mapping ) {

@@ -27,13 +27,21 @@ Features:
 * Keep native content ahead of a conflicting subpath mapping.
 * Respect WordPress visibility and password protection rules.
 
-This is a development version, currently numbered 0.0.1. Content Grid, Infinite Scroll and AI features are planned for future versions and are not included.
+This is internal development version 0.1.0, not yet published on WordPress.org. Content Grid, Infinite Scroll and AI features are not included.
+
+= Rendering modes =
+
+* Both options off: isolated document with the saved HTML, CSS and JavaScript.
+* Load WordPress CSS/JS on, Show theme header/footer off: isolated document with wp_head(), wp_footer() and enqueued assets.
+* Show theme header/footer on: landing content within the theme structure; the Load WordPress CSS/JS option is ignored.
+
+The raw HTML field does not execute blocks or shortcodes. Visibility and password protection remain subject to WordPress rules.
 
 = Multilingual behavior =
 
 Without a supported multilingual plugin, the router uses the original page. Polylang support has been checked with native permalinks and subpath mappings. Adapters for WPML, TranslatePress and Weglot are experimental and have not been verified with those plugins.
 
-For mapped requests, ?kklpm_lang=xx can explicitly request a language. If no translation is available, the router falls back to the source page. A translation served through a source page's mapping uses the source page's canonical URL; a directly visited translation uses its own permalink. Mapped URLs do not provide per-language hreflang output.
+For mapped requests, ?kklpm_lang=xx can explicitly request a language. A missing, invalid or non-landing translation falls back to the source page. A translation served through a source page's mapping uses the source page's canonical URL. A directly visited translation uses its own canonical mapping if present, otherwise its native permalink. Mapped URLs do not provide per-language hreflang output.
 
 MultilingualPress is not supported. The router resolves pages within the current site, not across sites in a multisite network.
 
@@ -41,10 +49,12 @@ MultilingualPress is not supported. The router resolves pages within the current
 
 1. Upload the landing-pages-manager folder to /wp-content/plugins/, or upload the plugin ZIP through Plugins > Add New > Upload Plugin.
 2. Activate KK Landing Pages Manager. Activation creates the mapping table and grants the plugin's capabilities.
-3. Edit a Page, open the Landing Page meta box and select Enable Landing Page.
-4. Enter your HTML, CSS and JavaScript, then publish or update the Page.
-5. To add an alternate address, go to Settings > Landing Domain Router, select a mapping type and target page, enter its value and enable Active.
-6. For a subdomain or external domain, configure DNS and your web server to serve this same WordPress installation. For HTTPS, install a certificate covering every served hostname.
+3. Create a Page named Promo demo, open the Landing Page meta box and select Enable Landing Page.
+4. Enter <h1>My first landing page</h1> in HTML, leave both rendering options unchecked and publish.
+5. In Settings > Landing Domain Router, add an active subpath mapping with value /promo pointing to that Page. Choose a path not already used by native content.
+6. Use Copy link in the mapping list and open it in a private browser window. Expect the heading at the mapped address, without the theme header/footer.
+
+This subpath example needs no additional DNS record. For a subdomain or external domain, configure DNS and your web server to serve this same WordPress installation. For HTTPS, install a certificate covering every served hostname.
 
 Keep WordPress Address and Site Address on the primary site URL. Do not change them for each mapping. Use a host value without a scheme, port or path; start a subpath value with a slash. Follow the permalink convention shown by Copy link in the mapping list.
 
@@ -64,7 +74,7 @@ Administrators and Editors receive the landing-page capability by default. Only 
 
 = What happens when a mapping is disabled or its target becomes unavailable? =
 
-Disabling or deleting a mapping restores normal WordPress handling of that URL. An active mapping whose target is deleted or no longer enabled as a landing page returns 404. Draft, private and password-protected pages remain subject to WordPress's access rules.
+Disabling or deleting a mapping restores normal WordPress handling of that URL. A missing, trashed or non-Page target produces a 404 query. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Draft, private and password-protected pages remain subject to WordPress's access rules.
 
 = Which URL is canonical? =
 

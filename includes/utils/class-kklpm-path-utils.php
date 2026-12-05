@@ -29,7 +29,7 @@ class KKLPM_Path_Utils {
 		}
 
 		$path = str_replace( '\\', '/', $path );
-		$path = preg_replace( '#/+#', '/', $path );
+		$path = preg_replace( '#/+#', '/', $path ) ?? $path; // Keep the value as is if PCRE fails.
 
 		if ( '/' !== substr( $path, 0, 1 ) ) {
 			$path = '/' . $path;

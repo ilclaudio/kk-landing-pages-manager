@@ -20,7 +20,7 @@ class KKLPM_Domain_Router_Matcher {
 	 */
 	public static function normalize_host( $host ) {
 		$host = trim( strtolower( (string) $host ) );
-		$host = preg_replace( '/:\d+$/', '', $host );
+		$host = preg_replace( '/:\d+$/', '', $host ) ?? $host; // Keep the value as is if PCRE fails.
 		$host = trim( $host, '.' );
 
 		return $host;
@@ -81,10 +81,12 @@ class KKLPM_Domain_Router_Matcher {
 	/**
 	 * Find the first matching active mapping for a request.
 	 *
-	 * @param string $host     Request host.
-	 * @param string $path     Request path.
-	 * @param array  $mappings Candidate mappings.
-	 * @return array|null
+	 * @template T of array<string, mixed>
+	 *
+	 * @param string        $host     Request host.
+	 * @param string        $path     Request path.
+	 * @param array<int, T> $mappings Candidate mappings.
+	 * @return T|null
 	 */
 	public static function match_request( $host, $path, array $mappings ) {
 		$normalized_host = self::normalize_host( $host );
@@ -102,9 +104,9 @@ class KKLPM_Domain_Router_Matcher {
 	/**
 	 * Whether a single mapping matches a normalized request.
 	 *
-	 * @param array  $mapping         Mapping data.
-	 * @param string $normalized_host Normalized request host.
-	 * @param string $normalized_path Normalized request path.
+	 * @param array<string, mixed> $mapping         Mapping data.
+	 * @param string               $normalized_host Normalized request host.
+	 * @param string               $normalized_path Normalized request path.
 	 * @return bool
 	 */
 	public static function mapping_matches( array $mapping, $normalized_host, $normalized_path ) {

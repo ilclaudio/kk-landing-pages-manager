@@ -9,6 +9,11 @@ defined( 'ABSPATH' ) || exit;
 
 $kklpm_post_id = get_the_ID();
 
+// Reached only through template_include for a landing page: without a current post there is nothing to render.
+if ( false === $kklpm_post_id ) {
+	return;
+}
+
 $kklpm_show_theme_header_footer = KKLPM_Landing_Page_Meta::is_theme_header_footer_enabled( $kklpm_post_id );
 $kklpm_load_wp_assets           = KKLPM_Landing_Page_Meta::is_wp_assets_enabled( $kklpm_post_id );
 

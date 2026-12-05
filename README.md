@@ -1,51 +1,57 @@
 # KK Landing Pages Manager
 
-A standalone WordPress plugin that turns any page into a landing page with an isolated template and flexible domain routing — no dependency on third-party plugins.
+Create WordPress landing pages with custom HTML, CSS and JavaScript. Serve them through their native URL, a subpath, a subdomain or an external domain, using the same WordPress installation.
 
-## Description
-
-When a page is enabled as a landing page, the plugin serves an isolated HTML document instead of the active theme's template. By default it does not call `wp_head()` / `wp_footer()`, so no theme or third-party CSS/JS loads unless you explicitly opt in. The page's HTML, CSS, and JavaScript are managed as free-form content stored on the page itself.
-
-The **Domain Router** lets a landing page be reached through a subdomain, a subpath, or an entirely external domain, while keeping the original URL in the browser — no redirect is involved. The plugin only handles the WordPress-side routing (DNS and web server setup are configured separately, see Usage below); a mapping pointing to a deleted or disabled page falls back to a 404 instead of silently serving the wrong content.
-
-When the same landing page is reachable through multiple hosts, one mapping can be marked as **canonical**. The plugin resolves a single canonical URL for it — always from the mapped source page, even when a multilingual adapter serves a translated version — and emits exactly one `<link rel="canonical">` tag, integrating with WordPress core's own canonical output instead of printing a second one. Without a canonical mapping, it falls back to the page's native permalink.
-
-Multilingual support follows an **adapter-first** model: KKLPM ships one adapter per supported plugin (WPML, Polylang, TranslatePress, Weglot), each able to detect whether its own plugin is active. MultilingualPress is not supported in 1.0.0: it keeps each language on a separate multisite site, while the router only resolves pages on the current site, so its adapter is never selected (not even through the priority filter) and the plugin behaves as on a single-language site. At runtime only the adapter matching whichever plugin is actually active on the site is used — the others are simply not selected, not deleted or disabled. If none of them is active, a built-in Null adapter keeps routing behaving exactly as in a single-language site. See [DOC/Multilingual.md](DOC/Multilingual.md) for the full behavior.
+The plugin provides isolated rendering, optional theme integration and canonical URL selection. It works without other plugins; multilingual integrations are optional.
 
 ## Requirements
 
 - WordPress 7.1 or later
 - PHP 8.3 or later
-- No dependency on other plugins
 
-## Installation
+## Quick start
 
-1. Upload the plugin folder to `wp-content/plugins/`, or install the packaged ZIP through the WordPress admin (**Plugins → Add New → Upload Plugin**).
-2. Activate the plugin. Its database table for domain mappings and its default capabilities are set up automatically on activation.
+1. Upload the plugin ZIP through **Plugins → Add New → Upload Plugin**, then activate it.
+2. Create a Page named “Promo demo”, open **Landing Page** and check **Enable Landing Page**.
+3. Enter `<h1>My first landing page</h1>` in HTML, leave both rendering options unchecked and publish. Raw HTML/CSS/JS editing requires `unfiltered_html`, normally available to Administrators and Editors on single-site WordPress.
+4. Under **Settings → Landing Domain Router**, add an active `subpath` mapping with value `/promo` and select that Page. Choose a path not already used by native content.
+5. Use **Copy link** in the mapping list, then open the copied address in a private browser window. Expect the heading, the mapped address retained in the browser and no theme header/footer. Follow the slash convention shown by Copy link.
 
-## Usage
+No extra DNS record is needed for this subpath example. For a subdomain or external domain, configure DNS, the web server and HTTPS first; use a hostname without a scheme, port or path. Keep the primary WordPress addresses unchanged.
 
-**Enable a landing page**
-1. Edit a Page and open the **Landing Page** meta box.
-2. Check **Enable Landing Page**.
-3. Fill in the HTML, CSS, and JavaScript fields (raw, unescaped content; requires the `unfiltered_html` capability, available to Administrators by default).
-4. Optionally enable **Show theme header/footer** and/or **Load WordPress CSS/JS** if the page needs the active theme's chrome or WordPress's own enqueued assets.
+## Rendering modes
 
-**Route a custom domain to the page**
-1. Go to **Settings → Landing Domain Router**, or use the **Manage routes** link on the Plugins list or inside the Landing Page meta box.
-2. Add a mapping: choose a type (subdomain, subpath, or external domain), a value, and the target page.
-3. Optionally mark one mapping as **canonical** (see above) when this page has more than one mapped host.
-4. Configure DNS and your web server so requests for that host reach this WordPress installation — the plugin does not automate DNS or virtual host setup.
+| Mode | Show theme header/footer | Load WordPress CSS/JS | Result |
+| --- | --- | --- | --- |
+| Isolated | Off | Off | Standalone document with saved HTML/CSS/JS |
+| Isolated with WordPress assets | Off | On | Standalone document with `wp_head()` / `wp_footer()` and enqueued assets |
+| Theme structure | On | Ignored | Landing content inside the active theme's header and footer |
 
-Setup and routing checks: [Local on Windows](DOC/System%20Configuration%20On%20Local.md),
-[XAMPP on Windows](DOC/System%20Configuration%20With%20Xampp.md),
-or [Apache on Linux](DOC/System%20Configuration%20With%20Apache%20On%20Linux.md).
+Raw HTML does not execute blocks or shortcodes. WordPress visibility and password protection still apply.
 
-In the standard admin flow, the router does not expose a per-mapping language field: multilingual resolution is adapter-driven, not based on manually creating one route per language. A visitor can still request a specific language explicitly, or a landing page can offer a manual language switcher, via the `?kklpm_lang=xx` parameter — see [DOC/Multilingual.md](DOC/Multilingual.md) for the pattern.
+## Routing and canonical URLs
 
-## Permissions
+Matching is exact. A native page or post takes precedence over a conflicting subpath. Missing, trashed or non-Page targets produce a 404 query. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Disabling the mapping restores normal WordPress handling.
 
-Access is controlled by two capabilities: `kklpm_manage_landing_pages` (Administrator, Editor) and `kklpm_manage_domain_router` (Administrator only). See [DOC/Permissions.md](DOC/Permissions.md) for the full model, including how raw HTML/CSS/JS access is separately gated by WordPress's `unfiltered_html` capability.
+An active mapping marked **Canonical** takes precedence over the page's native permalink. For mapped translations, canonical selection belongs to the source page. See [Routing](DOC/Routing.md) for the full policy.
+
+## Limits
+
+- DNS, virtual hosts and HTTPS certificates require manual configuration.
+- Polylang is verified with native permalinks and subpath mappings. WPML, TranslatePress and Weglot adapters are experimental; MultilingualPress is unsupported.
+- Network activation is refused; activate separately on each multisite site. Automated integration and browser tests cover single-site installations.
+- Uninstall retains page metadata and mappings; capability cleanup covers roles on the current site only.
+
+## Documentation
+
+| Guide | Purpose |
+| --- | --- |
+| [Permissions](DOC/Permissions.md) | Access, raw content editing and uninstall behavior |
+| [Routing](DOC/Routing.md) | Matching, fallback, rendering and canonical URLs |
+| [Multilingual behavior](DOC/Multilingual.md) | Adapter support, translations and language selection |
+| [Apache on Linux](DOC/System%20Configuration%20With%20Apache%20On%20Linux.md) | Server, DNS and public HTTPS configuration |
+| [Local on Windows](DOC/System%20Configuration%20On%20Local.md) | Local HTTP setup and routing checks |
+| [XAMPP on Windows](DOC/System%20Configuration%20With%20Xampp.md) | Apache virtual hosts and local HTTP checks |
 
 ## Development
 
@@ -53,14 +59,19 @@ Access is controlled by two capabilities: `kklpm_manage_landing_pages` (Administ
 composer install
 npm install          # wp-env and Playwright, for the Docker test suites
 
-composer lint        # PHP_CodeSniffer (WordPress Coding Standards)
-composer lint:fix    # Auto-fix what PHPCBF can safely fix
+composer check      # Syntax, coding standards, static analysis and unit tests, in this order
+composer lint:php   # PHP syntax check (php -l) of every first-party PHP file
+composer lint       # PHP_CodeSniffer (WordPress Coding Standards)
+composer lint:fix   # Auto-fix what PHPCBF can safely fix
+composer phpstan    # PHPStan, level 8 (phpstan.neon.dist)
 
 composer test:unit         # Locally: plain PHPUnit, no WordPress bootstrap
 composer test:integration  # In Docker (wp-env): WP_UnitTestCase on a single site
 composer test:all          # Unit and integration suites (not E2E)
 composer test:e2e          # In Docker (wp-env): Playwright end-to-end tests in Chromium
 ```
+
+PHPStan analyses the plugin code as PHP 8.3 with the WordPress stubs, without a baseline or ignored errors: fix the code or its PHPDoc instead of suppressing a finding.
 
 Integration and end-to-end tests run only in Docker and need Docker Desktop running; see [tests/integration/README.md](tests/integration/README.md) and [tests/e2e/README.md](tests/e2e/README.md). Unit tests run locally; see [tests/unit/README.md](tests/unit/README.md).
 

@@ -9,6 +9,10 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Handles database persistence for landing page routing rules.
+ *
+ * @phpstan-type KKLPMMappingRow array{id: string, type: string, value: string, page_id: string, active: string, is_canonical: string, lang: string|null}
+ * @phpstan-type KKLPMMappingData array<string, mixed>
+ * @phpstan-type KKLPMPreparedMapping array{type: string, value: string, page_id: int, active: int, is_canonical: int, lang: string|null}
  */
 class KKLPM_Domain_Map_Repository {
 
@@ -90,6 +94,7 @@ class KKLPM_Domain_Map_Repository {
 	 * Insert a new mapping row.
 	 *
 	 * @param array $data Mapping data.
+	 * @phpstan-param KKLPMMappingData $data
 	 * @return int|false
 	 */
 	public static function insert_mapping( array $data ) {
@@ -130,6 +135,7 @@ class KKLPM_Domain_Map_Repository {
 	 *
 	 * @param int   $id   Mapping ID.
 	 * @param array $data Mapping data.
+	 * @phpstan-param KKLPMMappingData $data
 	 * @return bool
 	 */
 	public static function update_mapping( $id, array $data ) {
@@ -184,7 +190,7 @@ class KKLPM_Domain_Map_Repository {
 	 * Get a single mapping row by ID.
 	 *
 	 * @param int $id Mapping ID.
-	 * @return array|null
+	 * @return KKLPMMappingRow|null
 	 */
 	public static function get_mapping( $id ) {
 		global $wpdb;
@@ -199,13 +205,13 @@ class KKLPM_Domain_Map_Repository {
 			ARRAY_A
 		);
 
-		return is_array( $row ) ? $row : null;
+		return self::to_mapping_row( $row );
 	}
 
 	/**
 	 * Get all mappings, including inactive ones.
 	 *
-	 * @return array
+	 * @return list<KKLPMMappingRow>
 	 */
 	public static function get_all_mappings() {
 		global $wpdb;
@@ -217,13 +223,13 @@ class KKLPM_Domain_Map_Repository {
 			ARRAY_A
 		);
 
-		return is_array( $rows ) ? $rows : array();
+		return self::to_mapping_rows( $rows );
 	}
 
 	/**
 	 * Get all active mappings.
 	 *
-	 * @return array
+	 * @return list<KKLPMMappingRow>
 	 */
 	public static function get_active_mappings() {
 		global $wpdb;
@@ -235,14 +241,14 @@ class KKLPM_Domain_Map_Repository {
 			ARRAY_A
 		);
 
-		return is_array( $rows ) ? $rows : array();
+		return self::to_mapping_rows( $rows );
 	}
 
 	/**
 	 * Get all active mappings for a specific page.
 	 *
 	 * @param int $page_id Page ID.
-	 * @return array
+	 * @return list<KKLPMMappingRow>
 	 */
 	public static function get_active_mappings_for_page( $page_id ) {
 		global $wpdb;
@@ -257,14 +263,14 @@ class KKLPM_Domain_Map_Repository {
 			ARRAY_A
 		);
 
-		return is_array( $rows ) ? $rows : array();
+		return self::to_mapping_rows( $rows );
 	}
 
 	/**
 	 * Get the active canonical mapping for a page, if one exists.
 	 *
 	 * @param int $page_id Page ID.
-	 * @return array|null
+	 * @return KKLPMMappingRow|null
 	 */
 	public static function get_canonical_mapping_for_page( $page_id ) {
 		global $wpdb;
@@ -279,7 +285,7 @@ class KKLPM_Domain_Map_Repository {
 			ARRAY_A
 		);
 
-		return is_array( $row ) ? $row : null;
+		return self::to_mapping_row( $row );
 	}
 
 	/**
@@ -290,7 +296,7 @@ class KKLPM_Domain_Map_Repository {
 	 *
 	 * @param string $normalized_host Normalized request host.
 	 * @param string $normalized_path Normalized request path.
-	 * @return array
+	 * @return list<KKLPMMappingRow>
 	 */
 	public static function find_request_candidates( $normalized_host, $normalized_path ) {
 		global $wpdb;
@@ -307,14 +313,70 @@ class KKLPM_Domain_Map_Repository {
 			ARRAY_A
 		);
 
-		return is_array( $rows ) ? $rows : array();
+		return self::to_mapping_rows( $rows );
+	}
+
+	/**
+	 * Builds typed mapping rows from a database result.
+	 *
+	 * @param mixed $rows Database rows (ARRAY_A).
+	 * @return list<KKLPMMappingRow>
+	 */
+	protected static function to_mapping_rows( $rows ) {
+		$mappings = array();
+
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$mapping = self::to_mapping_row( $row );
+
+			if ( null !== $mapping ) {
+				$mappings[] = $mapping;
+			}
+		}
+
+		return $mappings;
+	}
+
+	/**
+	 * Builds a typed mapping row from a database row.
+	 *
+	 * $wpdb returns every column as a string and an empty `lang` as null: the values are kept as they are.
+	 *
+	 * @param mixed $row Database row (ARRAY_A).
+	 * @return KKLPMMappingRow|null
+	 */
+	protected static function to_mapping_row( $row ) {
+		if ( ! is_array( $row ) ) {
+			return null;
+		}
+
+		return array(
+			'id'           => self::column_string( $row, 'id' ),
+			'type'         => self::column_string( $row, 'type' ),
+			'value'        => self::column_string( $row, 'value' ),
+			'page_id'      => self::column_string( $row, 'page_id' ),
+			'active'       => self::column_string( $row, 'active' ),
+			'is_canonical' => self::column_string( $row, 'is_canonical' ),
+			'lang'         => isset( $row['lang'] ) ? self::column_string( $row, 'lang' ) : null,
+		);
+	}
+
+	/**
+	 * Reads a column of a database row as a string.
+	 *
+	 * @param array<mixed> $row Database row.
+	 * @param string       $key Column name.
+	 * @return string
+	 */
+	protected static function column_string( array $row, $key ) {
+		return isset( $row[ $key ] ) && is_scalar( $row[ $key ] ) ? (string) $row[ $key ] : '';
 	}
 
 	/**
 	 * Normalize mapping data before persistence.
 	 *
 	 * @param array $data Raw mapping data.
-	 * @return array
+	 * @phpstan-param KKLPMMappingData $data
+	 * @return KKLPMPreparedMapping|array{}
 	 */
 	protected static function prepare_mapping_data( array $data ) {
 		$type = isset( $data['type'] ) ? sanitize_key( $data['type'] ) : '';

@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Provides a single source of truth for landing page meta keys.
+ *
+ * @phpstan-type KKLPMTranslationGap array{lang: string, page_id: int, reason: 'invalid'|'not_enabled', title: string}
  */
 class KKLPM_Landing_Page_Meta {
 
@@ -118,7 +120,7 @@ class KKLPM_Landing_Page_Meta {
 	 * pages, or ones an editor explicitly disabled despite an enabled source.
 	 *
 	 * @param int $page_id Source page ID.
-	 * @return array[]
+	 * @return list<KKLPMTranslationGap>
 	 */
 	public static function get_translation_landing_gaps( $page_id ) {
 		$page_id = (int) $page_id;
