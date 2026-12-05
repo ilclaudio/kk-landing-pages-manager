@@ -7,22 +7,28 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$kklpm_post_id      = get_the_ID();
-$kklpm_html_content = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::HTML );
-$kklpm_css_content  = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::CSS );
-$kklpm_js_content   = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::JS );
+$kklpm_post_id = get_the_ID();
 
 $kklpm_show_theme_header_footer = KKLPM_Landing_Page_Meta::is_theme_header_footer_enabled( $kklpm_post_id );
 $kklpm_load_wp_assets           = KKLPM_Landing_Page_Meta::is_wp_assets_enabled( $kklpm_post_id );
 
-$kklpm_html_content = KKLPM_Landing_Page_View::resolve_html_content(
-	$kklpm_html_content,
-	sprintf(
-		'<section class="kklpm-placeholder"><h1>%s</h1><p>%s</p></section>',
-		esc_html__( 'Landing page ready', 'landing-pages-manager' ),
-		esc_html__( 'Add custom HTML, CSS, and JavaScript in the Landing Page panel to start building this page.', 'landing-pages-manager' )
-	)
-);
+if ( post_password_required( $kklpm_post_id ) ) {
+	// Like any WordPress page: never send the stored raw content before the page password is verified.
+	$kklpm_html_content = '<section class="kklpm-placeholder">' . get_the_password_form( $kklpm_post_id ) . '</section>';
+	$kklpm_css_content  = '';
+	$kklpm_js_content   = '';
+} else {
+	$kklpm_css_content  = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::CSS );
+	$kklpm_js_content   = KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::JS );
+	$kklpm_html_content = KKLPM_Landing_Page_View::resolve_html_content(
+		KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::HTML ),
+		sprintf(
+			'<section class="kklpm-placeholder"><h1>%s</h1><p>%s</p></section>',
+			esc_html__( 'Landing page ready', 'landing-pages-manager' ),
+			esc_html__( 'Add custom HTML, CSS, and JavaScript in the Landing Page panel to start building this page.', 'landing-pages-manager' )
+		)
+	);
+}
 
 if ( $kklpm_show_theme_header_footer ) :
 	KKLPM_Landing_Page_View::render_theme_header();
@@ -69,7 +75,7 @@ endif;
 		}
 	</style>
 <?php endif; ?>
-<?php echo $kklpm_html_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw HTML is intentionally stored for users with unfiltered_html. ?>
+<?php echo $kklpm_html_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw HTML is intentionally stored for users with unfiltered_html; otherwise core-generated password form markup. ?>
 <?php if ( '' !== trim( $kklpm_js_content ) ) : ?>
 	<script>
 		<?php echo $kklpm_js_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw JavaScript is intentionally stored for users with unfiltered_html. ?>

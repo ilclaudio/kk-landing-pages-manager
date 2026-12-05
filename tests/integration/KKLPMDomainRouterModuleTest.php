@@ -490,6 +490,100 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Provides non-public page statuses that must stay hidden from anonymous visitors.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function non_public_status_provider() {
+		return array(
+			'draft'   => array( 'draft' ),
+			'private' => array( 'private' ),
+		);
+	}
+
+	/**
+	 * Ensures a routed draft or private landing is never returned to an anonymous visitor.
+	 *
+	 * The router only rewrites the request; WordPress must still apply its post status rules.
+	 *
+	 * @dataProvider non_public_status_provider
+	 *
+	 * @param string $status Page status.
+	 * @return void
+	 */
+	public function test_routed_non_public_landing_is_hidden_from_anonymous_visitor( $status ) {
+		$page_id = $this->create_mapped_landing_with_status( 'hidden-landing', $status );
+		wp_set_current_user( 0 );
+
+		$query = $this->run_routed_main_query( 'hidden.example.net' );
+
+		$this->assertSame( $page_id, (int) $query->get( 'page_id' ) );
+		$this->assertSame( array(), $query->posts );
+	}
+
+	/**
+	 * Ensures a routed private landing is returned to a user allowed to read private pages.
+	 *
+	 * @return void
+	 */
+	public function test_routed_private_landing_is_visible_to_editor() {
+		$page_id = $this->create_mapped_landing_with_status( 'hidden-landing', 'private' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$query = $this->run_routed_main_query( 'hidden.example.net' );
+
+		$this->assertCount( 1, $query->posts );
+		$this->assertSame( $page_id, (int) $query->posts[0]->ID );
+	}
+
+	/**
+	 * Creates an enabled landing with the given status, mapped to hidden.example.net.
+	 *
+	 * @param string $slug   Page slug.
+	 * @param string $status Page status.
+	 * @return int
+	 */
+	protected function create_mapped_landing_with_status( $slug, $status ) {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_title'  => ucwords( str_replace( '-', ' ', $slug ) ),
+				'post_name'   => $slug,
+				'post_type'   => 'page',
+				'post_status' => $status,
+			)
+		);
+
+		update_post_meta( $page_id, KKLPM_Landing_Page_Meta::ENABLED, '1' );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'external',
+				'value'   => 'hidden.example.net',
+				'page_id' => $page_id,
+				'active'  => 1,
+			)
+		);
+
+		return $page_id;
+	}
+
+	/**
+	 * Routes a request for the given host and runs the main query WordPress would run next.
+	 *
+	 * @param string $host Request host.
+	 * @return WP_Query
+	 */
+	protected function run_routed_main_query( $host ) {
+		$wp          = new WP();
+		$wp->request = '';
+		$_SERVER['HTTP_HOST'] = $host;
+
+		$this->module->handle_parse_request( $wp );
+
+		return new WP_Query( $wp->query_vars );
+	}
+
+	/**
 	 * Creates a published page with a stable slug.
 	 *
 	 * @param string $slug Desired page slug.

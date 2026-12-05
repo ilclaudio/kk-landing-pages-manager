@@ -111,6 +111,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		unset( $GLOBALS['kklpm_test_pll_default_language'] );
 		KKLPM_Language_Adapter_Resolver::reset();
 		$_POST = array();
+		unset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] );
 		wp_set_current_user( 0 );
 		parent::tear_down();
 	}
@@ -635,6 +636,84 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Provides the rendering modes of the landing template.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public function landing_rendering_modes_provider() {
+		return array(
+			'isolated shell'             => array( '0', '0' ),
+			'isolated shell with wp_head' => array( '0', '1' ),
+			'theme header and footer'    => array( '1', '0' ),
+		);
+	}
+
+	/**
+	 * Ensures a password-protected landing never sends stored raw content without the page password.
+	 *
+	 * @dataProvider landing_rendering_modes_provider
+	 *
+	 * @param string $theme_header_footer Theme header/footer toggle value.
+	 * @param string $wp_assets           WordPress assets toggle value.
+	 * @return void
+	 */
+	public function test_landing_page_template_shows_password_form_instead_of_raw_content_without_password( $theme_header_footer, $wp_assets ) {
+		$post = $this->create_password_protected_landing( 'secret-pass' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, $theme_header_footer );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::WP_ASSETS, $wp_assets );
+		wp_set_current_user( 0 );
+
+		if ( '1' === $wp_assets ) {
+			// Same guards as the other wp_head() tests: the local test library ships an unbuilt `src/`.
+			remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+			$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		}
+
+		$markup = $this->render_landing_template( $post );
+
+		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
+
+		$this->assertStringContainsString( 'name="post_password"', $markup );
+		$this->assertStringNotContainsString( 'kklpm-secret-html', $markup );
+		$this->assertStringNotContainsString( 'kklpm-secret-css', $markup );
+		$this->assertStringNotContainsString( 'kklpmSecretJs', $markup );
+	}
+
+	/**
+	 * Ensures a wrong password cookie still hides the stored raw content.
+	 *
+	 * @return void
+	 */
+	public function test_landing_page_template_hides_raw_content_with_wrong_password_cookie() {
+		$post = $this->create_password_protected_landing( 'secret-pass' );
+		wp_set_current_user( 0 );
+		$this->set_post_password_cookie( 'wrong-pass' );
+
+		$markup = $this->render_landing_template( $post );
+
+		$this->assertStringContainsString( 'name="post_password"', $markup );
+		$this->assertStringNotContainsString( 'kklpm-secret-html', $markup );
+	}
+
+	/**
+	 * Ensures the landing renders normally once the visitor supplied the right page password.
+	 *
+	 * @return void
+	 */
+	public function test_landing_page_template_outputs_raw_content_with_valid_password_cookie() {
+		$post = $this->create_password_protected_landing( 'secret-pass' );
+		wp_set_current_user( 0 );
+		$this->set_post_password_cookie( 'secret-pass' );
+
+		$markup = $this->render_landing_template( $post );
+
+		$this->assertStringNotContainsString( 'name="post_password"', $markup );
+		$this->assertStringContainsString( 'kklpm-secret-html', $markup );
+		$this->assertStringContainsString( 'kklpm-secret-css', $markup );
+		$this->assertStringContainsString( 'kklpmSecretJs', $markup );
+	}
+
+	/**
 	 * Ensures the template calls get_header() and get_footer() when the toggle is enabled.
 	 *
 	 * @return void
@@ -958,6 +1037,44 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 				'post_status' => 'publish',
 			)
 		);
+	}
+
+	/**
+	 * Creates an enabled, password-protected landing with recognizable raw content.
+	 *
+	 * @param string $password Page password.
+	 * @return WP_Post
+	 */
+	protected function create_password_protected_landing( $password ) {
+		$post = $this->create_page_for_administrator();
+
+		wp_update_post(
+			array(
+				'ID'            => $post->ID,
+				'post_password' => $password,
+			)
+		);
+
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, '1' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, '<section class="kklpm-secret-html">Private</section>' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, '.kklpm-secret-css { color: red; }' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, 'window.kklpmSecretJs = true;' );
+
+		return get_post( $post->ID );
+	}
+
+	/**
+	 * Simulates the cookie WordPress sets after a visitor submits a page password.
+	 *
+	 * @param string $password Password the visitor submitted.
+	 * @return void
+	 */
+	protected function set_post_password_cookie( $password ) {
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+
+		$hasher = new PasswordHash( 8, true );
+
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = $hasher->HashPassword( $password );
 	}
 
 	/**
