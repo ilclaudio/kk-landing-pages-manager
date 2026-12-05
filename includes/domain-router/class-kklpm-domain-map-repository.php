@@ -24,6 +24,22 @@ class KKLPM_Domain_Map_Repository {
 	const ALLOWED_TYPES = array( 'subdomain', 'subpath', 'external' );
 
 	/**
+	 * Details of the most recent rejected write, for the admin feedback.
+	 *
+	 * @var WP_Error|null
+	 */
+	protected static $last_write_error = null;
+
+	/**
+	 * Returns the last write error without changing the existing CRUD return types.
+	 *
+	 * @return WP_Error|null
+	 */
+	public static function get_last_write_error() {
+		return self::$last_write_error;
+	}
+
+	/**
 	 * Get all supported mapping types.
 	 *
 	 * @return string[]
@@ -98,32 +114,7 @@ class KKLPM_Domain_Map_Repository {
 	 * @return int|false
 	 */
 	public static function insert_mapping( array $data ) {
-		global $wpdb;
-
-		$prepared = self::prepare_mapping_data( $data );
-
-		if ( empty( $prepared ) ) {
-			return false;
-		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Intentional repository write for plugin-owned table.
-		$result = $wpdb->insert(
-			self::get_table_name(),
-			$prepared,
-			array( '%s', '%s', '%d', '%d', '%d', '%s' )
-		);
-
-		if ( ! $result ) {
-			return false;
-		}
-
-		$mapping_id = (int) $wpdb->insert_id;
-
-		if ( ! empty( $prepared['is_canonical'] ) ) {
-			self::clear_other_canonical_mappings( (int) $prepared['page_id'], $mapping_id );
-		}
-
-		return $mapping_id;
+		return self::save_mapping( 0, $data );
 	}
 
 	/**
@@ -139,32 +130,131 @@ class KKLPM_Domain_Map_Repository {
 	 * @return bool
 	 */
 	public static function update_mapping( $id, array $data ) {
+		if ( $id <= 0 ) {
+			self::$last_write_error = null;
+			return false;
+		}
+
+		return false !== self::save_mapping( $id, $data );
+	}
+
+	/**
+	 * Serializes check-and-write operations on this site's mapping table.
+	 *
+	 * GET_LOCK is connection-scoped and does not commit the caller's transaction.
+	 * Refuse the write if the lock is unavailable; never bypass the conflict check.
+	 * Direct SQL writes outside this repository do not participate in this lock.
+	 *
+	 * @param int   $id   Existing ID, or zero for an insert.
+	 * @param array $data Mapping data.
+	 * @phpstan-param KKLPMMappingData $data
+	 * @return int|false
+	 */
+	protected static function save_mapping( $id, array $data ) {
 		global $wpdb;
 
-		$prepared = self::prepare_mapping_data( $data );
+		self::$last_write_error = null;
+		$prepared              = self::prepare_mapping_data( $data );
 
-		if ( empty( $prepared ) || null === self::get_mapping( $id ) ) {
+		if ( empty( $prepared ) ) {
 			return false;
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository write for plugin-owned table.
-		$result = $wpdb->update(
-			self::get_table_name(),
-			$prepared,
-			array( 'id' => (int) $id ),
-			array( '%s', '%s', '%d', '%d', '%d', '%s' ),
-			array( '%d' )
-		);
+		$lock_name = 'kklpm_mapping_' . md5( DB_NAME . ':' . self::get_table_name() );
 
-		if ( false === $result ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Serialize administrative writes, not frontend requests.
+		$locked = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock_name ) );
+
+		if ( '1' !== (string) $locked ) {
+			self::$last_write_error = new WP_Error( 'mapping_busy', __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'landing-pages-manager' ) );
 			return false;
 		}
 
-		if ( ! empty( $prepared['is_canonical'] ) ) {
-			self::clear_other_canonical_mappings( (int) $prepared['page_id'], (int) $id );
+		try {
+			if ( $id > 0 && null === self::get_mapping( $id ) ) {
+				return false;
+			}
+
+			if ( ! empty( $prepared['active'] ) ) {
+				$mappings = self::get_active_mappings();
+
+				if ( '' !== $wpdb->last_error ) {
+					return false;
+				}
+
+				$key = self::get_address_key( $prepared );
+
+				foreach ( $mappings as $mapping ) {
+					if ( (int) $mapping['id'] !== $id && self::get_address_key( $mapping ) === $key ) {
+						self::$last_write_error = new WP_Error( 'mapping_conflict', __( 'This address is already handled by another active mapping.', 'landing-pages-manager' ), $mapping );
+						return false;
+					}
+				}
+			}
+
+			if ( $id > 0 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository write for plugin-owned table.
+				$result = $wpdb->update( self::get_table_name(), $prepared, array( 'id' => $id ), array( '%s', '%s', '%d', '%d', '%d', '%s' ), array( '%d' ) );
+			} else {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Intentional repository write for plugin-owned table.
+				$result = $wpdb->insert( self::get_table_name(), $prepared, array( '%s', '%s', '%d', '%d', '%d', '%s' ) );
+				$id     = $result ? (int) $wpdb->insert_id : 0;
+			}
+
+			if ( false === $result || $id <= 0 ) {
+				return false;
+			}
+
+			if ( ! empty( $prepared['is_canonical'] ) ) {
+				self::clear_other_canonical_mappings( $prepared['page_id'], $id );
+			}
+
+			return $id;
+		} finally {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Always release this connection's administrative lock.
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
+		}
+	}
+
+	/**
+	 * Groups existing active duplicates for warnings without changing their data.
+	 *
+	 * @param array $mappings Rows already loaded by the admin screen.
+	 * @phpstan-param list<KKLPMMappingRow> $mappings
+	 * @return array
+	 * @phpstan-return list<list<KKLPMMappingRow>>
+	 */
+	public static function get_duplicate_active_mappings( array $mappings ) {
+		$groups = array();
+
+		foreach ( $mappings as $mapping ) {
+			$key = self::get_address_key( $mapping );
+
+			if ( ! empty( $mapping['active'] ) && '' !== $key ) {
+				$groups[ $key ][] = $mapping;
+			}
 		}
 
-		return true;
+		return array_values( array_filter( $groups, static fn( $group ) => count( $group ) > 1 ) );
+	}
+
+	/**
+	 * Shares the runtime normalizer and keeps path case significant.
+	 *
+	 * @param array $mapping Mapping type and value.
+	 * @phpstan-param array{type: string, value: string} $mapping
+	 * @return string
+	 */
+	protected static function get_address_key( array $mapping ) {
+		$type = $mapping['type'];
+
+		if ( ! self::is_allowed_type( $type ) ) {
+			return '';
+		}
+
+		$group = 'subpath' === $type ? 'path:' : 'host:';
+
+		return $group . KKLPM_Domain_Router_Matcher::normalize_mapping_value( $type, $mapping['value'] );
 	}
 
 	/**
