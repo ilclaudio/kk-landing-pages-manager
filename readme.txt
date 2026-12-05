@@ -1,4 +1,5 @@
 === KK Landing Pages Manager ===
+Contributors: ioclaudio
 Tags: landing page, custom html, domain mapping
 Requires at least: 7.1
 Tested up to: 7.1
@@ -61,7 +62,7 @@ Keep WordPress Address and Site Address on the primary site URL. Do not change t
 
 For Apache on Linux, configure ServerName/ServerAlias and the same DocumentRoot and PHP handler as the primary site. Provision HTTPS for each hostname, for example with Certbot, and keep certificate renewal enabled. Redirect HTTP to HTTPS on the same hostname rather than redirecting all aliases to the primary domain.
 
-On multisite, network activation is refused. Activate the plugin separately on each site that needs it. Automated integration and end-to-end testing currently covers single-site installations.
+On multisite, network activation is refused. Activate the plugin separately on each site that needs it.
 
 == Frequently Asked Questions ==
 
