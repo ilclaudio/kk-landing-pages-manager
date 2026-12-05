@@ -318,7 +318,8 @@ class KKLPM_Landing_Page_Module {
 	 */
 	protected function update_raw_meta_field( $post_id, $meta_key, $input_name ) {
 		$value = isset( $_POST[ $input_name ] ) ? wp_unslash( $_POST[ $input_name ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified in can_save_meta_box(); raw content is intentionally stored for users with unfiltered_html.
-		update_post_meta( $post_id, $meta_key, $value );
+		// update_post_meta() expects slashed data and unslashes it again: re-slash so backslashes in raw code survive.
+		update_post_meta( $post_id, $meta_key, wp_slash( $value ) );
 	}
 
 	/**

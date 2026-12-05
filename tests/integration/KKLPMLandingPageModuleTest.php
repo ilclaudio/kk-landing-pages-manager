@@ -265,6 +265,59 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Provides raw content containing backslashes that must survive the save round trip.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string}>
+	 */
+	public function raw_content_with_backslashes_provider() {
+		return array(
+			'html with escaped json' => array(
+				'kklpm_landing_html',
+				KKLPM_Landing_Page_Meta::HTML,
+				'<script type="application/json">{"quote":"say \"hi\"","path":"C:\\\\temp"}</script>',
+			),
+			'css with escaped unicode' => array(
+				'kklpm_landing_css',
+				KKLPM_Landing_Page_Meta::CSS,
+				'blockquote::before { content: "\201C"; } .icon::after { content: "\\\\"; }',
+			),
+			'js with regex and escapes' => array(
+				'kklpm_landing_js',
+				KKLPM_Landing_Page_Meta::JS,
+				'const re = /\d+\.\d+/; const text = "line\nnext \"quoted\"";',
+			),
+		);
+	}
+
+	/**
+	 * Ensures raw fields keep backslashes when saved from a slashed request like WordPress provides.
+	 *
+	 * @dataProvider raw_content_with_backslashes_provider
+	 *
+	 * @param string $input_name Input field name.
+	 * @param string $meta_key   Meta key.
+	 * @param string $content    Raw content typed by the user.
+	 * @return void
+	 */
+	public function test_save_meta_box_preserves_backslashes_in_raw_content( $input_name, $meta_key, $content ) {
+		$post = $this->create_page_for_administrator();
+
+		// WordPress adds slashes to $_POST (wp_magic_quotes) before admin handlers run.
+		$_POST = wp_slash(
+			$this->build_valid_post_payload(
+				array(
+					'kklpm_landing_enabled' => '1',
+					$input_name             => $content,
+				)
+			)
+		);
+
+		$this->module->save_meta_box( $post->ID, $post );
+
+		$this->assertSame( $content, get_post_meta( $post->ID, $meta_key, true ) );
+	}
+
+	/**
 	 * Ensures saving the meta box persists the theme header/footer and wp_assets toggles.
 	 *
 	 * @return void
