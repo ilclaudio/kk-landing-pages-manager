@@ -20,12 +20,14 @@
 		"lint:fix": "@php vendor/bin/phpcbf --standard=phpcs.xml.dist",
 		"test": "@php vendor/bin/phpunit",
 		"test:unit": "@php vendor/bin/phpunit --testsuite unit",
-		"test:integration": "@php vendor/bin/phpunit -c phpunit-integration.xml --testsuite integration",
-		"test:integration:docker": [
+		"test:integration": [
 			"Composer\\Config::disableProcessTimeout",
 			"npm run test:integration --"
 		],
-		"test:e2e": "npm run test:e2e",
+		"test:e2e": [
+			"Composer\\Config::disableProcessTimeout",
+			"npm run test:e2e --"
+		],
 		"test:all": [
 			"@test:unit",
 			"@test:integration"

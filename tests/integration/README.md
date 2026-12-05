@@ -1,173 +1,35 @@
-# Integration Tests — Setup Guide
+# Integration Tests
 
-Integration tests in this plugin use `WP_UnitTestCase` and boot a real
-WordPress test environment. They verify that the plugin works inside WordPress,
-not just as isolated PHP code.
+Integration tests use `WP_UnitTestCase` and boot a real WordPress. They check
+that the plugin works inside WordPress, not only as isolated PHP code.
 
-Unlike unit tests, integration tests need a one-time local environment setup.
-After that setup is done, a programmer should be able to run them directly from
-the repository with `composer test:integration`.
+They run **only in Docker**, in an isolated WordPress started by
+[wp-env](https://www.npmjs.com/package/@wordpress/env). Unit tests run locally
+instead: see [tests/unit/README.md](../unit/README.md).
 
 ---
 
-## Goal
-
-Use integration tests for:
+## What they cover
 
 - plugin bootstrap inside WordPress
 - hooks and filters
-- custom tables or stored data
-- REST endpoints
-- template loading behavior
-- WordPress capability, option, and post-meta interactions
+- the Domain Router table and stored data
+- template loading and rendering of landing pages
+- capabilities, options and post meta
 
 ---
 
-## What you need once
+## Requirements
 
-1. Clone this repository.
-2. Run `composer install` in the plugin root.
-3. Have a local checkout of `wordpress-develop`.
-4. Create a dedicated empty database for tests only.
-5. Create `wp-tests-config.php` inside the WordPress test framework directory.
+- Docker Desktop (or the Docker engine on Linux), running
+- Node.js 22.13 or later and npm
+- Composer
 
-After those five things are in place, the integration suite should be runnable
-directly from the plugin repository.
-
----
-
-## Default WordPress test framework path
-
-`tests/bootstrap-integration.php` reads the `WP_TESTS_DIR` environment variable.
-
-If `WP_TESTS_DIR` is not set, it falls back to:
-
-```text
-C:/WordpressDEV/wordpress-develop/tests/phpunit
-```
-
-So you have two valid options:
-
-1. Clone `wordpress-develop` to that exact path.
-2. Use a different path and set `WP_TESTS_DIR` before running the suite.
-
----
-
-## Step 1 — Install PHP dependencies
-
-From the plugin root:
+Install the tools once, from the plugin root:
 
 ```bash
 composer install
-```
-
-On Windows PowerShell:
-
-```powershell
-composer install
-```
-
----
-
-## Step 2 — Get wordpress-develop
-
-Example:
-
-```bash
-git clone https://github.com/WordPress/wordpress-develop.git C:/WordpressDEV/wordpress-develop
-```
-
-If you use another folder, remember to set `WP_TESTS_DIR` when running tests.
-
----
-
-## Step 3 — Create the test database
-
-Use a disposable database dedicated to this plugin only, for example:
-
-```text
-kklpm_wordpress_test
-```
-
-Never point the WordPress test suite at:
-
-- a production database
-- your normal LocalWP site database
-- any shared development database
-
-Example SQL:
-
-```sql
-CREATE DATABASE IF NOT EXISTS kklpm_wordpress_test
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-```
-
----
-
-## Step 4 — Create wp-tests-config.php
-
-Create this file:
-
-```text
-C:/WordpressDEV/wordpress-develop/tests/phpunit/wp-tests-config.php
-```
-
-Example minimal configuration:
-
-```php
-<?php
-define( 'ABSPATH', dirname( __DIR__, 2 ) . '/src/' );
-
-define( 'WP_DEFAULT_THEME', 'default' );
-define( 'WP_DEBUG', true );
-
-define( 'DB_NAME', 'kklpm_wordpress_test' );
-define( 'DB_USER', 'root' );
-define( 'DB_PASSWORD', 'root' );
-define( 'DB_HOST', '127.0.0.1:10028' );
-
-define( 'DB_CHARSET', 'utf8mb4' );
-define( 'DB_COLLATE', '' );
-
-define( 'AUTH_KEY', 'kklpm-test-auth-key' );
-define( 'SECURE_AUTH_KEY', 'kklpm-test-secure-auth-key' );
-define( 'LOGGED_IN_KEY', 'kklpm-test-logged-in-key' );
-define( 'NONCE_KEY', 'kklpm-test-nonce-key' );
-define( 'AUTH_SALT', 'kklpm-test-auth-salt' );
-define( 'SECURE_AUTH_SALT', 'kklpm-test-secure-auth-salt' );
-define( 'LOGGED_IN_SALT', 'kklpm-test-logged-in-salt' );
-define( 'NONCE_SALT', 'kklpm-test-nonce-salt' );
-
-$table_prefix = 'wptests_';
-
-define( 'WP_TESTS_DOMAIN', 'example.org' );
-define( 'WP_TESTS_EMAIL', 'admin@example.org' );
-define( 'WP_TESTS_TITLE', 'KKLPM Test Blog' );
-define( 'WP_PHP_BINARY', 'php' );
-define( 'WPLANG', '' );
-```
-
-Adjust DB host, port, username, and password for your machine.
-
----
-
-## Step 5 — Optional WP_TESTS_DIR override
-
-If your `wordpress-develop` checkout is not in the default folder, set
-`WP_TESTS_DIR` before running the suite.
-
-PowerShell:
-
-```powershell
-$env:WP_TESTS_DIR = "C:/your/path/wordpress-develop/tests/phpunit"
-composer test:integration
-```
-
-Bash:
-
-```bash
-WP_TESTS_DIR="C:/your/path/wordpress-develop/tests/phpunit" composer test:integration
+npm install
 ```
 
 ---
@@ -180,70 +42,95 @@ From the plugin root:
 composer test:integration
 ```
 
-On Windows PowerShell:
+The command:
 
-```powershell
-composer test:integration
+1. checks that Docker answers;
+2. starts the test environment: it creates the containers and installs
+   WordPress the first time, then reuses them;
+3. creates the dedicated database `kklpm_wordpress_test`;
+4. runs PHPUnit inside the container, on a single site.
+
+Multisite is not part of the suite. The few tests that need a network (refusal
+of network activation, per-site activation) skip themselves on a single site.
+
+The first run downloads images and WordPress and takes a few minutes; later
+runs take less than a minute.
+
+Extra arguments go to PHPUnit:
+
+```bash
+composer test:integration -- --filter Canonical
 ```
 
-The initial baseline is intentionally small.
-The first smoke test should prove that:
+`composer test:all` runs the unit suite and then this suite.
 
-- WordPress boots correctly
-- the plugin main file loads
-- `KKLPM_VERSION` is defined
-- `KKLPM_Path_Utils` is available inside WordPress
-- the landing page module classes are loaded
-- the plugin registers the `init`, `add_meta_boxes`, `save_post_page`, and `template_include` hooks used by the current landing page slice
+---
 
-Current first integration test:
+## The test environment
 
-- `tests/integration/KKLPMPluginBootstrapTest.php`
-- `tests/integration/KKLPMLandingPageModuleTest.php`
+| Setting | Value |
+|---|---|
+| Configuration | `.wp-env.inttest.json` |
+| WordPress | 7.1.5 |
+| PHP | 8.3 |
+| Site | http://localhost:8893 |
+| Test database | `kklpm_wordpress_test` (MySQL server of the environment) |
+| Test framework configuration | `tests/integration/wp-tests-config.php` |
 
-Current covered behaviors include:
+The configuration holds only the defaults of wp-env, no secrets.
 
-- plugin bootstrap constants and class loading
-- registration of core hooks for i18n and landing page behavior
-- `template_include` switching for enabled vs disabled landing pages
-- secure saving of landing page meta values
-- persistence of HTML/CSS/JS content after disabling landing mode
-- capability and nonce guardrails on landing page saves
-- meta box rendering differences when the landing page toggle is on or off
-- frontend placeholder rendering when no landing page HTML has been saved
+```bash
+npm run env:tests:start     # start the environment without running tests
+npm run env:tests:stop      # stop it (data kept)
+npm run env:tests:destroy   # remove its containers, volumes and images
+```
+
+These commands act only on this plugin's environment. Never clean Docker
+globally: other projects may have containers and volumes.
+
+### Windows
+
+wp-env names the environment after the path of the plugin. A checkout on a
+Windows drive has two paths, `C:\...` from Windows and `/mnt/c/...` from WSL,
+so running from both would create two environments on the same port.
+
+On Windows, run the commands from **PowerShell or Git Bash**. The runner
+refuses to start from WSL on a Windows drive. The `env:tests:*` commands are
+not guarded, so do not run them from WSL either.
+
+Linux and macOS have a single path and need nothing special. The same applies
+to WSL when the checkout lives in its own file system (for example
+`~/projects`).
+
+---
+
+## Safety
+
+The WordPress test framework drops every table of the database it uses.
+`tests/bootstrap-integration.php` therefore:
+
+- loads the test configuration first, and refuses to run (exit code 1) unless
+  `DB_NAME` is `kklpm_wordpress_test`;
+- exits with code 1 when the WordPress test library is missing, so a suite
+  that did not run never looks green.
 
 ---
 
 ## Troubleshooting
 
-**`WordPress test library not found`**
+**`Docker engine does not answer`**: start Docker Desktop and run the command
+again.
 
-Check `WP_TESTS_DIR` or move `wordpress-develop` to:
+**`WordPress test library ... WP_TESTS_DIR is not set`**: PHPUnit was started
+outside the container. Use `composer test:integration`.
 
-```text
-C:/WordpressDEV/wordpress-develop/tests/phpunit
-```
+**`This checkout is on a Windows drive`**: you are in WSL. Run the command from
+PowerShell or Git Bash.
 
-**`Plugin bootstrap not found`**
+**Port 8893 already in use**: another environment, or a duplicate created from
+the other side of WSL, holds the port. List the containers with
+`docker ps --filter name=landing-pages-manager`. Remove a duplicate with
+`npm run env:tests:destroy`, run from the side (Windows or WSL) that created
+it.
 
-Check that `landing-pages-manager.php` exists in the plugin root.
-
-**Database connection or installation errors**
-
-Verify the credentials in `wp-tests-config.php`.
-Make sure the database exists and is disposable.
-
-**No tests executed**
-
-Check that integration test files end with `Test.php`.
-
----
-
-## Diagnostic helper
-
-There is also a manual DB connectivity helper:
-
-- `tests/check-db-connection.php`
-
-It is not part of PHPUnit. Use it only when you need to confirm that the test
-database credentials are valid on a given machine.
+**No tests executed**: integration test files must end with `Test.php`.

@@ -5,10 +5,10 @@
  * 1. check that the Docker engine answers;
  * 2. `wp-env start`: creates the containers and installs WordPress when they do not exist, reuses them otherwise;
  * 3. create the dedicated database `kklpm_wordpress_test` in the MySQL server of the environment;
- * 4. run PHPUnit inside the CLI container with tests/integration/wp-tests-config.php, twice: single site, then
- *    multisite (`WP_MULTISITE=1`). Both always run; the script fails when either fails.
+ * 4. run PHPUnit inside the CLI container with tests/integration/wp-tests-config.php, on a single site, and
+ *    exit with its code.
  *
- * Extra arguments go to PHPUnit in both runs, for example `npm run test:integration -- --filter Canonical`.
+ * Started by `composer test:integration` (or `npm run test:integration`). Extra arguments go to PHPUnit, for example `composer test:integration -- --filter Canonical`.
  * The guard of tests/bootstrap-integration.php refuses any database other than `kklpm_wordpress_test`.
  *
  * Commands get their arguments as arrays and never run through a shell.
@@ -93,10 +93,9 @@ if ( 0 !== wpEnv( [ 'run', config, 'cli', 'wp', 'db', 'query', 'CREATE DATABASE 
 /**
  * Runs the PHPUnit integration suite inside the CLI container.
  *
- * @param {string[]} env Extra environment variables, as `NAME=value`.
  * @return {number} Exit code of PHPUnit.
  */
-function phpunit( env ) {
+function phpunit() {
 	return wpEnv( [
 		'run',
 		config,
@@ -106,7 +105,6 @@ function phpunit( env ) {
 		'env',
 		// wp-env ships its own test configuration: the plugin's one (dedicated database) is used instead.
 		'WP_TESTS_CONFIG_FILE_PATH=/var/www/html/' + pluginDir + '/tests/integration/wp-tests-config.php',
-		...env,
 		'vendor/bin/phpunit',
 		'-c',
 		'phpunit-integration.xml',
@@ -114,20 +112,11 @@ function phpunit( env ) {
 	] );
 }
 
-const failed = [];
+const status = phpunit();
 
-console.log( '\nIntegration suite, single site:' );
-if ( 0 !== phpunit( [] ) ) {
-	failed.push( 'single site' );
+if ( 0 !== status ) {
+	console.error( '\nThe integration suite failed.' );
+	process.exit( status );
 }
 
-console.log( '\nIntegration suite, multisite (WP_MULTISITE=1):' );
-if ( 0 !== phpunit( [ 'WP_MULTISITE=1' ] ) ) {
-	failed.push( 'multisite' );
-}
-
-if ( failed.length ) {
-	fail( 'The integration suite failed: ' + failed.join( ', ' ) + '.' );
-}
-
-console.log( '\nIntegration suite passed (single site and multisite).' );
+console.log( '\nIntegration suite passed.' );

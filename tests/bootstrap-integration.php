@@ -9,17 +9,13 @@ if ( ! defined( 'KKLPM_RUNNING_TESTS' ) ) {
 	define( 'KKLPM_RUNNING_TESTS', true );
 }
 
-// Get the WordPress tests framework directory (set by wp-env inside its containers).
+// The integration suite runs only in Docker: wp-env sets WP_TESTS_DIR inside its containers.
 $kklpm_tests_dir = rtrim( str_replace( '\\', '/', (string) getenv( 'WP_TESTS_DIR' ) ), '/' );
 
-if ( '' === $kklpm_tests_dir ) {
-	// Legacy local path, kept until the Docker suite replaces it.
-	$kklpm_tests_dir = 'C:/WordpressDEV/wordpress-develop/tests/phpunit';
-}
-
-// Verify the path exists. Exit with an error code: a missing library must never look like a passing run.
-if ( ! file_exists( $kklpm_tests_dir . '/includes/functions.php' ) ) {
-	fwrite( STDERR, "WordPress test library not found at: {$kklpm_tests_dir}\nRun the suite in Docker with `npm run test:integration` (see tests/integration/README.md).\n" );
+// Exit with an error code: a missing library must never look like a passing run.
+if ( '' === $kklpm_tests_dir || ! file_exists( $kklpm_tests_dir . '/includes/functions.php' ) ) {
+	$kklpm_tests_found = '' === $kklpm_tests_dir ? 'WP_TESTS_DIR is not set' : "not found at: {$kklpm_tests_dir}";
+	fwrite( STDERR, "WordPress test library {$kklpm_tests_found}.\nThe integration suite runs only in Docker: use `composer test:integration` (see tests/integration/README.md).\n" );
 	exit( 1 );
 }
 
