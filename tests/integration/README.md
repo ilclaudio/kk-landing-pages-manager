@@ -50,8 +50,7 @@ The command:
 3. creates the dedicated database `kklpm_wordpress_test`;
 4. runs PHPUnit inside the container, on a single site.
 
-Multisite is not part of the suite. The few tests that need a network (refusal
-of network activation, per-site activation) skip themselves on a single site.
+Multisite is not part of the suite.
 
 The first run downloads images and WordPress and takes a few minutes; later
 runs take less than a minute.

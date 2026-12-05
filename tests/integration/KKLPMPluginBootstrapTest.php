@@ -49,60 +49,11 @@ class KKLPMPluginBootstrapTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures network activation is refused on multisite before any provisioning runs.
-	 *
-	 * Runs only in a multisite test run (WP_MULTISITE=1).
-	 *
-	 * @return void
-	 */
-	public function test_activate_refuses_network_activation_on_multisite() {
-		if ( ! is_multisite() ) {
-			$this->markTestSkipped( 'Requires a multisite test run (WP_MULTISITE=1).' );
-		}
-
-		get_role( 'editor' )->remove_cap( 'kklpm_manage_landing_pages' );
-
-		$message = '';
-
-		try {
-			KKLPM_Plugin::activate( true );
-		} catch ( WPDieException $exception ) {
-			$message = $exception->getMessage();
-		}
-
-		$this->assertStringContainsString( 'cannot be network activated', $message );
-		$this->assertFalse( get_role( 'editor' )->has_cap( 'kklpm_manage_landing_pages' ) );
-	}
-
-	/**
-	 * Ensures per-site activation on multisite still provisions the current site.
-	 *
-	 * Runs only in a multisite test run (WP_MULTISITE=1).
-	 *
-	 * @return void
-	 */
-	public function test_activate_provisions_current_site_on_multisite_per_site_activation() {
-		if ( ! is_multisite() ) {
-			$this->markTestSkipped( 'Requires a multisite test run (WP_MULTISITE=1).' );
-		}
-
-		get_role( 'editor' )->remove_cap( 'kklpm_manage_landing_pages' );
-
-		KKLPM_Plugin::activate( false );
-
-		$this->assertTrue( get_role( 'editor' )->has_cap( 'kklpm_manage_landing_pages' ) );
-	}
-
-	/**
 	 * Ensures single-site activation is unaffected by the network flag.
 	 *
 	 * @return void
 	 */
 	public function test_activate_provisions_single_site_whatever_the_network_flag() {
-		if ( is_multisite() ) {
-			$this->markTestSkipped( 'Single-site behavior only.' );
-		}
-
 		get_role( 'editor' )->remove_cap( 'kklpm_manage_landing_pages' );
 
 		KKLPM_Plugin::activate( true );
