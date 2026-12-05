@@ -61,7 +61,16 @@ Extra arguments go to PHPUnit:
 composer test:integration -- --filter Canonical
 ```
 
-`composer test:all` runs the unit suite and then this suite.
+On Windows, Composer passes the arguments through `cmd`, which reads `|` as a
+pipe. For a filter with alternatives, call the runner directly:
+
+```bash
+node tests/bin/integration.mjs --filter '^(KKLPMDomainRouterModuleTest|KKLPMLandingPageModuleTest)'
+```
+
+The command exits with the status of PHPUnit, so a failure is never reported
+as success. `composer test:all` runs the unit suite and then this suite; the
+E2E suite runs only with `composer test:e2e`.
 
 ---
 

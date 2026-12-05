@@ -439,11 +439,16 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 			)
 		);
 
+		$this->set_permalink_structure( '/%postname%/' );
+
 		ob_start();
 		$this->admin_page->render_page();
 		$markup = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'data-link="' . esc_url( home_url( '/promo' ) ) . '"', $markup );
+		$this->set_permalink_structure( '' );
+
+		// Same address as the canonical: slashed, like the permalink structure.
+		$this->assertStringContainsString( 'data-link="' . esc_url( home_url( '/promo/' ) ) . '"', $markup );
 		$this->assertStringContainsString( 'data-link="http://promo.example.com/"', $markup );
 		$this->assertStringContainsString( 'data-link="http://www.example.org/"', $markup );
 	}

@@ -37,6 +37,10 @@ Multilingual support follows an **adapter-first** model: KKLPM ships one adapter
 3. Optionally mark one mapping as **canonical** (see above) when this page has more than one mapped host.
 4. Configure DNS and your web server so requests for that host reach this WordPress installation — the plugin does not automate DNS or virtual host setup.
 
+Setup and routing checks: [Local on Windows](DOC/System%20Configuration%20On%20Local.md),
+[XAMPP on Windows](DOC/System%20Configuration%20With%20Xampp.md),
+or [Apache on Linux](DOC/System%20Configuration%20With%20Apache%20On%20Linux.md).
+
 In the standard admin flow, the router does not expose a per-mapping language field: multilingual resolution is adapter-driven, not based on manually creating one route per language. A visitor can still request a specific language explicitly, or a landing page can offer a manual language switcher, via the `?kklpm_lang=xx` parameter — see [DOC/GestioneMultilingua.md](DOC/GestioneMultilingua.md) for the pattern.
 
 ## Permissions
@@ -54,11 +58,20 @@ composer lint:fix    # Auto-fix what PHPCBF can safely fix
 
 composer test:unit         # Locally: plain PHPUnit, no WordPress bootstrap
 composer test:integration  # In Docker (wp-env): WP_UnitTestCase on a single site
-composer test:all          # Unit and integration suites
+composer test:all          # Unit and integration suites (not E2E)
 composer test:e2e          # In Docker (wp-env): Playwright end-to-end tests in Chromium
 ```
 
 Integration and end-to-end tests run only in Docker and need Docker Desktop running; see [tests/integration/README.md](tests/integration/README.md) and [tests/e2e/README.md](tests/e2e/README.md). Unit tests run locally; see [tests/unit/README.md](tests/unit/README.md).
+
+Each Docker suite has its own wp-env environment. The test commands create it on the first run (about a minute and a half) and start it when it is stopped; the commands below manage it by hand and act only on this plugin's environments:
+
+| Suite | Configuration | Site | Start / stop / remove |
+|---|---|---|---|
+| Integration | `.wp-env.inttest.json` | http://localhost:8893 | `npm run env:tests:start` / `env:tests:stop` / `env:tests:destroy` |
+| E2E | `.wp-env.e2etest.json` | http://localhost:8892 | `npm run env:e2e:start` / `env:e2e:stop` / `env:e2e:destroy` |
+
+On Windows, run them from PowerShell or Git Bash, not from WSL on a Windows drive.
 
 ### Git hooks
 

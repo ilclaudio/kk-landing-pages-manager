@@ -659,7 +659,9 @@ class KKLPM_Domain_Router_Module {
 		}
 
 		if ( 'subpath' === $type ) {
-			return home_url( $value );
+			// Same final-slash rule as WordPress (redirect_canonical() uses it too), so the URL is the one
+			// that answers 200 and not one that WordPress redirects.
+			return home_url( user_trailingslashit( $value ) );
 		}
 
 		$scheme = is_ssl() ? 'https' : wp_parse_url( home_url(), PHP_URL_SCHEME );

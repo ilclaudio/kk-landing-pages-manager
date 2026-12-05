@@ -1,230 +1,116 @@
-# System Configuration With Xampp
+# System Configuration With XAMPP
 
-This document explains how to use XAMPP on Windows to test all three Domain Router mapping types implemented by KK Landing Pages Manager:
+Related guides: [Local on Windows](System%20Configuration%20On%20Local.md) · [Apache on Linux](System%20Configuration%20With%20Apache%20On%20Linux.md).
 
-- `subpath`
-- `subdomain`
-- `external`
+## 1. Scope and prerequisites
 
-It is written for the current local setup discussed during manual testing:
+Windows 11, XAMPP Apache/PHP/MySQL, one WordPress installation at `C:\xampp\htdocs\lpmanager`, and KK Landing Pages Manager active. Adapt paths if necessary. All hostnames use the same DocumentRoot and database.
 
-- XAMPP document root: `C:\xampp\htdocs`
-- WordPress site folder: `C:\xampp\htdocs\lpmanager`
-- Plugin folder can be the real folder or a junction/symlink pointing to the development copy
+Use a test installation and back up Apache/WordPress configuration before changes. This guide uses **HTTP on port 80**; stop conflicting listeners such as Local's router before starting XAMPP Apache. Changing the primary URL of a disposable copy is separate from changing the live Local site.
 
-## Goal
+## 2. Test URLs
 
-Make Apache answer multiple local hostnames that all point to the same WordPress install, so the plugin can test host-based routing in realistic conditions.
+| Type | Mapping Value | URL to visit |
+| --- | --- | --- |
+| `subpath` | `/promo-lpmanager` | `http://lpmanager.test/promo-lpmanager/` |
+| `subdomain` | `promo.lpmanager.test` | `http://promo.lpmanager.test/` |
+| `external` | `www.lpmanager.net` | `http://www.lpmanager.net/` |
 
-## Recommended setup
+The table assumes trailing-slash permalinks. Use **Copy link** in the mapping list for the current permalink convention. Host values contain no scheme, port or path; a subpath value starts with `/`.
 
-Use a single, consistent base URL for every hostname involved in testing:
+## 3. Configure the environment
 
-- primary local site URL: `http://lpmanager.test/`
-- additional local hostname for `subdomain` test: `http://promo.lpmanager.test/`
-- additional local hostname for `external` test: `http://www.lpmanager.net/`
+### Hosts
 
-All three point to the same document root, `C:\xampp\htdocs\lpmanager`, and WordPress `home`/`siteurl` must be `http://lpmanager.test` (Step 4).
+With an administrator editor, add these to `C:\Windows\System32\drivers\etc\hosts`:
 
-Do **not** mix this with `http://localhost/lpmanager/`. WordPress writes a `RewriteBase` into `.htaccess` derived from `home`/`siteurl`, and that base path only resolves correctly for the one Apache `DocumentRoot` it was generated for:
-
-- `home`/`siteurl` = `http://lpmanager.test` → `.htaccess` gets `RewriteBase /`, which only works when the vhost's `DocumentRoot` **is** `C:/xampp/htdocs/lpmanager` (i.e. `lpmanager.test`, `promo.lpmanager.test`, `www.lpmanager.net`).
-- `home`/`siteurl` = `http://localhost/lpmanager` → `.htaccess` gets `RewriteBase /lpmanager/`, which only works when the vhost's `DocumentRoot` is the *parent* folder `C:/xampp/htdocs` (i.e. `localhost`).
-
-Only one of the two can work at a time. This guide standardizes on `lpmanager.test`, so `http://localhost/lpmanager/...` is expected to stop working once Step 4 is applied — that's correct, not a bug.
-
-## Step 1: Update the Windows hosts file
-
-Edit `C:\Windows\System32\drivers\etc\hosts` and add:
-
-```txt
+```text
 127.0.0.1 lpmanager.test
 127.0.0.1 promo.lpmanager.test
 127.0.0.1 www.lpmanager.net
+127.0.0.1 www.astronomy.net
+127.0.0.1 www.landingpagemanager.net
 ```
 
-For IPv6 parity, also add:
+Use literal dots. These entries override public sites only on this PC; remove them when finished. Add IPv6 entries only if Apache listens on IPv6.
 
-```txt
-::1 lpmanager.test
-::1 promo.lpmanager.test
-::1 www.lpmanager.net
-```
+### Apache VirtualHost
 
-## Step 2: Configure Apache VirtualHosts in XAMPP
-
-Edit `C:\xampp\apache\conf\extra\httpd-vhosts.conf`.
-
-As soon as any `<VirtualHost *:80>` block exists in this file, Apache switches to name-based virtual hosting for port 80 and **stops using the default `DocumentRoot` from `httpd.conf`**. Any request whose `Host` header doesn't match a defined `ServerName`/`ServerAlias` (for example `localhost`, or any other project under `htdocs`) falls back to the *first* VirtualHost block in the file. Without an explicit default block, that first block silently becomes the catch-all for `localhost` too — breaking every other project under `htdocs`, not just this one.
-
-Add a default block first, then the three testing hostnames:
+In `C:\xampp\apache\conf\httpd.conf`, ensure `mod_rewrite` and `Include conf/extra/httpd-vhosts.conf` are enabled. In `conf\extra\httpd-vhosts.conf`, keep existing sites and their first/default VirtualHost. If there is no default, add this **before** the test site's block so `localhost` keeps its normal root:
 
 ```apache
 <VirtualHost *:80>
     ServerName localhost
     DocumentRoot "C:/xampp/htdocs"
-
     <Directory "C:/xampp/htdocs">
-        Options Indexes FollowSymLinks
         AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
-
-<VirtualHost *:80>
-    ServerName lpmanager.test
-    DocumentRoot "C:/xampp/htdocs/lpmanager"
-
-    <Directory "C:/xampp/htdocs/lpmanager">
-        Options Indexes FollowSymLinks
-        AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
-
-<VirtualHost *:80>
-    ServerName promo.lpmanager.test
-    DocumentRoot "C:/xampp/htdocs/lpmanager"
-
-    <Directory "C:/xampp/htdocs/lpmanager">
-        Options Indexes FollowSymLinks
-        AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
-
-<VirtualHost *:80>
-    ServerName www.lpmanager.net
-    DocumentRoot "C:/xampp/htdocs/lpmanager"
-
-    <Directory "C:/xampp/htdocs/lpmanager">
-        Options Indexes FollowSymLinks
-        AllowOverride All
-        Require all granted
+        Require local
     </Directory>
 </VirtualHost>
 ```
 
-Verify `C:\xampp\apache\conf\httpd.conf` includes this file:
+Add one test VirtualHost with aliases (separate blocks are unnecessary when all use identical settings):
 
 ```apache
-Include conf/extra/httpd-vhosts.conf
+<VirtualHost *:80>
+    ServerName lpmanager.test
+    ServerAlias promo.lpmanager.test www.lpmanager.net www.astronomy.net www.landingpagemanager.net
+    DocumentRoot "C:/xampp/htdocs/lpmanager"
+    <Directory "C:/xampp/htdocs/lpmanager">
+        Options FollowSymLinks
+        AllowOverride All
+        Require local
+    </Directory>
+</VirtualHost>
 ```
 
-## Step 3: Restart Apache
+Validate in PowerShell, then restart **only XAMPP Apache** using its Control Panel:
 
-Restart Apache from the XAMPP Control Panel after saving the config files.
+```powershell
+& 'C:\xampp\apache\bin\httpd.exe' -t
+if ($LASTEXITCODE -ne 0) { throw 'Fix the Apache configuration before restarting.' }
+```
 
-## Step 4: Point WordPress to the host-based local URL
+Keep the root-installed URL `http://lpmanager.test`; do not alternate with `http://localhost/lpmanager`. After setting the primary WordPress addresses, save Permalinks and check that generated rewrite rules correspond to `/`, not the previous `/lpmanager/` base.
 
-Set, via `wp-admin` or directly in the database:
+Optional HTTPS is outside this HTTP test procedure: configure a `:443` VirtualHost with these same names and root, plus a trusted local certificate covering every hostname. For the documented public HTTPS setup, see [Apache on Linux — DNS and HTTPS](System%20Configuration%20With%20Apache%20On%20Linux.md#dns-and-https).
 
-- `home = http://lpmanager.test`
-- `siteurl = http://lpmanager.test`
+## 4. Configure WordPress and the plugin
 
-Then **resave permalinks**: go to Settings → Permalinks and click "Save Changes" (no need to change the structure). This step is mandatory — updating `home`/`siteurl` alone (including via a direct DB query) does not touch `.htaccess`. WordPress only rewrites `.htaccess` when its rewrite rules are flushed, and until that happens it keeps using the old `RewriteBase`, silently breaking any path-based request (see "Recommended setup" above for why).
+1. Keep WordPress **Address** and **Site Address** on the primary URL, `http://lpmanager.test`, for this root-installed setup. Do not change them to each alias. Save **Settings → Permalinks** after changing the primary URL or rewrite configuration.
+2. Create a disposable published Page, enable **Landing Page**, and set its HTML to `<p>Domain Router test</p>`.
+3. In **Settings → Landing Domain Router**, create the three mappings from section 2. Select that Page and enable **Active**. Choose an unused subpath; existing native content has priority.
+4. Optionally add separate `external` mappings for `www.astronomy.net` and `www.landingpagemanager.net`, using the full hostname only. They must already reach this same WordPress installation.
 
-Confirm `.htaccess` now starts with `RewriteBase /` (not `/lpmanager/`), then verify these all reach the same WordPress install:
+## 5. Verify the three URL types
 
-- `http://lpmanager.test/`
-- `http://promo.lpmanager.test/`
-- `http://www.lpmanager.net/`
+1. Confirm the primary site and `/wp-admin/` still work. Open each table URL anonymously: expect HTTP 200, the test marker, and the requested host/path retained. A same-host trailing-slash adjustment or an intentional HTTP→HTTPS upgrade is acceptable; a redirect to the primary hostname is not the expected mapped result.
+2. Inspect the first response without following redirects:
 
-At this stage the plugin may still show the same homepage on each host — that's fine, the goal here is only to confirm Apache/WordPress routing before testing the plugin itself.
+   ```powershell
+   curl.exe -sS -D - -o NUL http://www.lpmanager.net/
+   ```
 
-## Step 5: Create the landing page test content
+3. Mark one active mapping **Canonical**. Across the mapped URLs, check that the HTML has one canonical tag for the page and that it points to the selected mapping. With no canonical mapping, expect the native Page permalink. Repeat with the theme/asset toggles used by the site.
+4. Edit a mapping to select a second test Page and check the response changes. Disable or delete it: normal WordPress handling resumes (native content, homepage or 404 depending on the URL). Trash the target of an active mapping: expect 404. Use disposable content only.
+5. Check a subpath colliding with a different native Page/post: native content must win. Confirm an unrelated URL still behaves normally. For language scenarios, use [Multilingual behavior](GestioneMultilingua.md).
 
-Create or reuse a published WordPress page, for example with slug `landing-page`. Optionally enable landing page mode for that page if the test case requires the isolated landing template.
+## 6. Troubleshooting and rollback
 
-## Step 6: Test the three mapping types
+| Symptom | Check |
+| --- | --- |
+| Apache cannot start | Configuration test and port 80 conflicts; inspect XAMPP's Apache error log. |
+| Wrong site or localhost broken | Keep the intended first/default VirtualHost; inspect `httpd.exe -S` and ServerName/ServerAlias matching. |
+| Root works but subpath returns 404 | Correct DocumentRoot, mod_rewrite, AllowOverride, primary addresses and regenerated `.htaccess`. |
+| Hostname unreachable | Hosts entry, actual listener and Apache running; hosts alone does not configure a VirtualHost. |
+| HTTPS/certificate failure | HTTP examples do not configure TLS; HSTS may require a proper certificate or different test alias. |
+| WordPress loads but wrong content | Check the plugin mapping and native-path collisions, then the response's Location header. |
 
-Mapping `Value` fields never include a scheme — only the bare host or the bare path. The form rejects a scheme-prefixed value with an explicit error. The scheme belongs only in the browser address bar.
+To undo, restore the previous VirtualHost configuration, validate and restart Apache, then remove only your added hosts entries. If reverting the test site's primary WordPress URL, restore both addresses and resave Permalinks; leave other sites untouched.
 
-URLs to visit for this test:
+Validation scope: both VirtualHost snippets passed Apache's configuration test in an isolated fixture. Expected routing was checked against the plugin. No active XAMPP configuration, database, hosts file or running server was changed; browser tests of these mappings were not performed for this refactor.
 
-1. Subpath → `http://lpmanager.test/promo-lpmanager`
-2. Subdomain → `http://promo.lpmanager.test/`
-3. External → `http://www.lpmanager.net/`
+## 7. References
 
-### 1. Subpath
-
-Mapping: `Type` = `subpath`, `Value` = `/promo-lpmanager`, `Page` = `landing-page`, `Active` = enabled.
-
-Visit `http://lpmanager.test/promo-lpmanager`.
-
-Expected: the `landing-page` page is served, the URL stays as-is, no redirect.
-
-### 2. Subdomain
-
-Mapping: `Type` = `subdomain`, `Value` = `promo.lpmanager.test`, `Page` = `landing-page`, `Active` = enabled.
-
-Visit `http://promo.lpmanager.test/`.
-
-Expected: the `landing-page` page is served, the URL stays as-is, no redirect to `lpmanager.test`.
-
-### 3. External
-
-Mapping: `Type` = `external`, `Value` = `www.lpmanager.net`, `Page` = `landing-page`, `Active` = enabled.
-
-Visit `http://www.lpmanager.net/`.
-
-Expected: the `landing-page` page is served, the URL stays as-is, no redirect to the main local hostname.
-
-## Additional checks
-
-These complement the core three mapping tests and mirror the manual checklist in `DEV/TODO/09-TODO_TestManuali.md`.
-
-### CRUD
-
-In the Domain Router admin page, verify you can create, edit, enable/disable, delete, and mark a mapping as canonical.
-
-### Canonical URL
-
-If the same page is reachable through multiple mappings, mark one of them as canonical and visit one of the alternative URLs.
-
-Expected:
-
-- the page is still served on the requested host/path, with no redirect;
-- the HTML contains a canonical `<link rel="canonical">` tag emitted by the plugin for that page;
-- that tag points to the mapping marked as canonical.
-
-### Inactive mapping
-
-Disable a working mapping and reload its URL. Expected: the mapping no longer hijacks the request; if no native content exists there, the result is a normal 404.
-
-### Invalid target fallback
-
-Point a mapping to a page, then trash that page. Expected: visiting the mapped URL returns a 404; the router must not serve unrelated content.
-
-### Subpath collision
-
-Create a `subpath` mapping matching an existing native WordPress path (e.g. value `/landing-page`). Expected: the real native WordPress content keeps winning; the router does not hijack the existing route.
-
-## Troubleshooting
-
-### `Site Not Found`
-
-The hostname is reaching your machine but isn't mapped to a VirtualHost. Check: the `hosts` entry exists, the `ServerName` exists in `httpd-vhosts.conf`, and Apache was restarted after the change.
-
-### `Internal Server Error` right after adding VirtualHost blocks
-
-Symptom: any URL under `http://localhost/`, not just `/lpmanager/`, breaks as soon as VirtualHost blocks are added. Cause: the default `localhost` block from Step 2 is missing, so Apache falls back to the first VirtualHost in the file, whose `DocumentRoot` doesn't match. Fix: add the default `ServerName localhost` block as the *first* block, then restart Apache.
-
-### A path-based URL 404s on one host but works on another
-
-Symptom: `http://lpmanager.test/promo-lpmanager` (or any non-root URL) doesn't load, while `http://localhost/lpmanager/promo-lpmanager` does (or vice versa). Cause: `home`/`siteurl` and the resulting `.htaccess` `RewriteBase` only match one `DocumentRoot` depth at a time — see "Recommended setup" and Step 4. Fix: confirm `home`/`siteurl` are `http://lpmanager.test`, then resave Permalinks to regenerate `.htaccess`.
-
-### Mapping saved but never matches
-
-The `Value` was typed with a scheme prefix (`http://...`) — the form now blocks this at save time (Step 6). If an old mapping was created before this validation existed, edit it and remove the prefix.
-
-### Host works but plugin mapping does not
-
-The Apache/WordPress layer is fine; the issue is in the plugin configuration. Check the mapping's type, value, target page, and active flag.
-
-## Suggested local verification order
-
-1. Verify `lpmanager.test` works as the primary site URL (Step 4, including the Permalinks resave).
-2. Verify `promo.lpmanager.test` and `www.lpmanager.net` both reach the same WordPress install.
-3. Test `subpath`, then `subdomain`, then `external`.
-4. Test inactive mapping, invalid target, and subpath collision.
+- [Apache name-based virtual hosts](https://httpd.apache.org/docs/2.4/vhosts/name-based.html) and [VirtualHost examples](https://httpd.apache.org/docs/2.4/vhosts/examples.html).
+- [WordPress permalink configuration](https://wordpress.org/documentation/article/customize-permalinks/).

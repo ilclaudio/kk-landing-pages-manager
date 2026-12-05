@@ -267,6 +267,25 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures a subpath URL follows the final-slash rule of the permalink structure, like WordPress itself:
+	 * the canonical and the copied link name the address that answers 200, not one that WordPress redirects.
+	 *
+	 * @return void
+	 */
+	public function test_build_mapping_url_follows_the_final_slash_of_the_permalink_structure() {
+		$mapping = array(
+			'type'  => 'subpath',
+			'value' => '/promo',
+		);
+
+		$this->set_permalink_structure( '/%postname%/' );
+		$this->assertSame( home_url( '/promo/' ), KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) );
+
+		$this->set_permalink_structure( '/%postname%' );
+		$this->assertSame( home_url( '/promo' ), KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) );
+	}
+
+	/**
 	 * Ensures get_canonical_url_for_request() returns nothing for a request the Domain Router did not route,
 	 * and the source page's native permalink for a routed request when no mapping is marked canonical.
 	 *

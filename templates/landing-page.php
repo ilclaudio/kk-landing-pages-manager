@@ -39,6 +39,8 @@ else :
 		<meta charset="<?php bloginfo( 'charset' ); ?>" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<?php if ( ! $kklpm_load_wp_assets ) : ?>
+			<?php // Without wp_head() WordPress prints no title: the document still needs one (WCAG 2.4.2). ?>
+			<title><?php echo esc_html( wp_get_document_title() ); ?></title>
 			<?php KKLPM_Domain_Router_Module::render_canonical_tag_for_current_page( $kklpm_post_id ); ?>
 		<?php endif; ?>
 		<?php if ( $kklpm_load_wp_assets ) : ?>

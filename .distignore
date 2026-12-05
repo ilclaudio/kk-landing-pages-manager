@@ -48,6 +48,7 @@ CHANGELOG.md
 VERSION.txt
 
 # AI assistant context
+.agents
 .claude
 .codex
 .codex-tmp

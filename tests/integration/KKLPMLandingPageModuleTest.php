@@ -927,7 +927,8 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
 
-		$expected_tag = '<link rel="canonical" href="' . esc_url( home_url( '/promo' ) ) . '" />';
+		// With a slashed permalink structure the canonical is the slashed address, the one that answers 200.
+		$expected_tag = '<link rel="canonical" href="' . esc_url( home_url( '/promo/' ) ) . '" />';
 
 		$this->assertSame( 1, substr_count( $markup, $expected_tag ) );
 	}
@@ -1030,6 +1031,29 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( $markup, 'rel="canonical"' ) );
 		$this->assertStringContainsString( '<link rel="canonical" href="' . esc_url( get_permalink( $translation ) ) . '" />', $markup );
 		$this->assertStringNotContainsString( 'landing.example.net', $markup );
+	}
+
+	/**
+	 * Ensures the isolated template always gives the document one title (WCAG 2.4.2): its own without
+	 * wp_head(), the one of WordPress with wp_head(), never both.
+	 *
+	 * @return void
+	 */
+	public function test_isolated_template_prints_exactly_one_document_title() {
+		$post = $this->create_page_for_administrator();
+
+		$markup = $this->render_direct_visit_in_mode( $post, '0', '0' );
+
+		$this->assertSame( 1, substr_count( $markup, '<title>' ) );
+		$this->assertMatchesRegularExpression( '#<title>[^<]*' . preg_quote( esc_html( get_the_title( $post ) ), '#' ) . '[^<]*</title>#', $markup );
+
+		// A theme that lets WordPress print the title; registered late on purpose, hence the expected notice.
+		$this->setExpectedIncorrectUsage( "add_theme_support( 'title-tag' )" );
+		add_theme_support( 'title-tag' );
+		$markup = $this->render_direct_visit_in_mode( $post, '0', '1' );
+		remove_theme_support( 'title-tag' );
+
+		$this->assertSame( 1, substr_count( $markup, '<title>' ) );
 	}
 
 	/**

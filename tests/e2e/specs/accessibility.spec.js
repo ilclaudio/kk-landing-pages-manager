@@ -24,8 +24,8 @@ const WCAG = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
  * @param {string[]}                        selectors Parts to check.
  * @return {Promise<Array<{id: string, impact: string, targets: string[]}>>} Violations.
  */
-async function violations( page, selectors, disabledRules = [] ) {
-	let builder = new AxeBuilder( { page } ).withTags( WCAG ).disableRules( disabledRules );
+async function violations( page, selectors ) {
+	let builder = new AxeBuilder( { page } ).withTags( WCAG );
 	for ( const selector of selectors ) {
 		builder = builder.include( selector );
 	}
@@ -100,18 +100,8 @@ test.describe( 'the isolated template', () => {
 		await page.goto( landing.url );
 		await expect( page.getByRole( 'heading', { name: 'KKLPM E2E accessible landing', level: 1 } ) ).toBeVisible();
 		await expect( page.locator( 'html' ) ).toHaveAttribute( 'lang', /.+/ );
+		await expect( page ).toHaveTitle( /KKLPM E2E accessible landing/ );
 
-		// The missing document title is an open issue, checked by the fixme test below.
-		expect( await violations( page, [ 'html' ], [ 'document-title' ] ) ).toEqual( [] );
-	} );
-
-	// Open issue found by this suite on 2026-12-05 (see the issue list): without "Load WordPress CSS/JS" the
-	// isolated template prints no <title>, so the page has no title (WCAG 2.4.2). Remove fixme once a fix is agreed.
-	test.fixme( 'gives the document a title', async ( { page } ) => {
-		const landing = createPage( 'a11y-title', { title: 'KKLPM E2E titled landing', enabled: true, html: '<main><h1>KKLPM E2E</h1></main>' } );
-
-		await page.goto( landing.url );
-		await expect( page ).toHaveTitle( /.+/ );
 		expect( await violations( page, [ 'html' ] ) ).toEqual( [] );
 	} );
 } );

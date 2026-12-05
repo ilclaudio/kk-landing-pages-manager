@@ -23,6 +23,9 @@ test.afterEach( () => {
 } );
 
 test( 'disabling and enabling Landing Page keeps the raw content and switches the frontend', async ( { page, browser, baseURL } ) => {
+	// Three block editor loads and two saves: close to the 60 s default on a slower run (timed out once on 2026-12-05).
+	test.slow();
+
 	const landing = createPage( 'persistence', { enabled: true, html: HTML, css: CSS, js: JS } );
 	const visitor = await browser.newContext( { baseURL, storageState: ANONYMOUS } );
 	const front = await visitor.newPage();

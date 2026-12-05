@@ -17,8 +17,8 @@ const { ANONYMOUS } = require( '../support/editor' );
 
 const SCREEN = '/wp-admin/options-general.php?page=kklpm-domain-router';
 
-// Canonical of a subpath mapping, with or without the final slash (open issue, see the fixme test).
-const MAPPED_CANONICAL = ( baseURL, name ) => new RegExp( '^' + ( baseURL + '/kklpm-e2e-' + name ).replace( /[.*+?^${}()|[\]\\/]/g, '\\$&' ) + '/?$' );
+// Canonical of a subpath mapping: with the final slash, like the permalink structure of the environment.
+const MAPPED_CANONICAL = ( baseURL, name ) => baseURL + '/kklpm-e2e-' + name + '/';
 
 test.afterEach( () => {
 	cleanupFixtures();
@@ -50,14 +50,16 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 		await expect( page.getByText( 'Mapping created.' ) ).toBeVisible();
 		await expect( row( '/kklpm-e2e-promo' ) ).toContainText( 'Active' );
 
-		// The mapped URL serves the landing, keeps its address and carries one canonical tag: the mapping itself.
-		// The form of the canonical (with or without the final slash) is an open issue: see the fixme test below.
+		// The mapped URL serves the landing, keeps its address and carries one canonical tag: the mapping itself,
+		// at the address that answers 200 and not at one that WordPress redirects.
 		let response = await front.goto( '/kklpm-e2e-promo/' );
 		expect( response.status() ).toBe( 200 );
 		expect( new URL( front.url() ).pathname ).toBe( '/kklpm-e2e-promo/' );
 		await expect( routed ).toBeVisible();
 		await expect( front.locator( 'link[rel="canonical"]' ) ).toHaveCount( 1 );
 		await expect( front.locator( 'link[rel="canonical"]' ) ).toHaveAttribute( 'href', MAPPED_CANONICAL( baseURL, 'promo' ) );
+		const canonicalAnswer = await front.request.get( MAPPED_CANONICAL( baseURL, 'promo' ), { maxRedirects: 0 } );
+		expect( canonicalAnswer.status() ).toBe( 200 );
 
 		// The page visited at its own address points to the canonical mapping.
 		await front.goto( landing.url );
@@ -124,22 +126,5 @@ test.describe( 'requests the router does not own', () => {
 		response = await page.goto( '/kklpm-e2e-unmapped/' );
 		expect( response.status() ).toBe( 404 );
 		await expect( page.getByRole( 'heading', { name: 'KKLPM E2E mapped' } ) ).toHaveCount( 0 );
-	} );
-} );
-
-// Open issue found by this suite on 2026-12-05 (see the issue list): WordPress redirects a mapped subpath without
-// the final slash to the slashed address (301, X-Redirect-By: WordPress), while the canonical tag names the address
-// without the slash. The canonical must name the address that answers 200. Remove fixme once a fix is agreed.
-test.describe( 'canonical of a subpath mapping', () => {
-	test.use( { storageState: ANONYMOUS } );
-
-	test.fixme( 'names the address that answers 200, not one that redirects', async ( { page, request } ) => {
-		const landing = createPage( 'router-canonical', { enabled: true, html: '<main><h1>KKLPM E2E canonical</h1></main>' } );
-		createMapping( { type: 'subpath', value: '/kklpm-e2e-canonical', page_id: landing.id, is_canonical: true } );
-
-		await page.goto( '/kklpm-e2e-canonical/' );
-		const canonical = await page.locator( 'link[rel="canonical"]' ).getAttribute( 'href' );
-		const answer = await request.get( canonical, { maxRedirects: 0 } );
-		expect( answer.status() ).toBe( 200 );
 	} );
 } );
