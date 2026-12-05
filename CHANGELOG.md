@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Reject duplicate active addresses, retain conflicting mapping forms and warn about existing duplicates.
+
 ## [0.1.0] - 2026-12-05
 ### Added
 - Separate permissions for landing pages and domain mappings.

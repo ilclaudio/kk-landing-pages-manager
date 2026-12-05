@@ -114,7 +114,10 @@ class KKLPM_Domain_Router_Admin_Page {
 								<?php foreach ( $group as $index => $mapping ) : ?>
 									<?php echo $index > 0 ? ', ' : ''; ?>
 									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>">
-										<?php printf( esc_html__( 'Mapping #%d', 'landing-pages-manager' ), (int) $mapping['id'] ); // translators: %d: mapping ID. ?>
+										<?php
+										/* translators: %d: mapping ID. */
+										printf( esc_html__( 'Mapping #%d', 'landing-pages-manager' ), (int) $mapping['id'] );
+										?>
 									</a>
 								<?php endforeach; ?>
 							</li>
@@ -479,13 +482,19 @@ class KKLPM_Domain_Router_Admin_Page {
 	 *
 	 * @param int   $mapping_id Mapping being edited, or zero for a new mapping.
 	 * @param array $data       Sanitized form fields.
+	 * @phpstan-param array<string, mixed> $data
 	 * @return void
 	 */
 	protected function remember_failed_form( $mapping_id, array $data ) {
 		$token = wp_generate_password( 24, false, false );
 		$key   = 'kklpm_form_' . get_current_user_id() . '_' . $token;
 
-		if ( set_transient( $key, array( 'mapping_id' => $mapping_id, 'mapping' => $data ), 10 * MINUTE_IN_SECONDS ) ) {
+		$state = array(
+			'mapping_id' => $mapping_id,
+			'mapping'    => $data,
+		);
+
+		if ( set_transient( $key, $state, 10 * MINUTE_IN_SECONDS ) ) {
 			$this->notice_args['kklpm_form'] = $token;
 		}
 
@@ -575,7 +584,7 @@ class KKLPM_Domain_Router_Admin_Page {
 				<div class="notice notice-error"><p>
 					<?php
 					/* translators: 1: address, 2: mapping ID. */
-					printf( esc_html__( 'Address "%1$s" is already handled by active mapping #%2$d.', 'landing-pages-manager' ), esc_html( $conflict['value'] ), $conflict_id );
+					printf( esc_html__( 'Address "%1$s" is already handled by active mapping #%2$d.', 'landing-pages-manager' ), esc_html( $conflict['value'] ), (int) $conflict_id );
 					?>
 					<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => $conflict_id ) ) ); ?>"><?php esc_html_e( 'Edit existing mapping', 'landing-pages-manager' ); ?></a>
 				</p></div>
@@ -753,7 +762,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			array_merge(
 				$this->notice_args,
 				array(
-				'kklpm_notice' => sanitize_key( $notice ),
+					'kklpm_notice' => sanitize_key( $notice ),
 				)
 			)
 		);

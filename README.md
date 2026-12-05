@@ -33,6 +33,8 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 ## Routing and canonical URLs
 
+Only one mapping per normalized address can be active; inactive alternatives are allowed. Conflicts are rejected with a link to the existing mapping. Older duplicates are reported for manual correction.
+
 Matching is exact. A native page or post takes precedence over a conflicting subpath. Missing, trashed or non-Page targets produce a 404 query. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Disabling the mapping restores normal WordPress handling.
 
 An active mapping marked **Canonical** takes precedence over the page's native permalink. For mapped translations, canonical selection belongs to the source page. See [Routing](DOC/Routing.md) for the full policy.

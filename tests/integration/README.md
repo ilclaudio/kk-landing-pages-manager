@@ -14,6 +14,7 @@ instead: see [tests/unit/README.md](../unit/README.md).
 - plugin bootstrap inside WordPress
 - hooks and filters
 - the Domain Router table and stored data
+- conflicting active addresses, inactive replacements, canonical safety and write locking
 - template loading and rendering of landing pages
 - capabilities, options and post meta
 

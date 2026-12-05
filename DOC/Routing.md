@@ -23,6 +23,8 @@ The router rewrites the query internally without issuing an HTTP redirect. Other
 
 Wildcards and prefix matching are not supported. Host mappings do not distinguish paths; subpath mappings compare paths without a host constraint. `X-Forwarded-Host` is not used.
 
+Only one mapping per normalized address can be active, including equivalent Subdomain/External hosts. Create, edit and enable actions reject conflicts; inactive alternatives are allowed. Existing duplicates are listed as warnings for manual correction, without changing routing or deleting data.
+
 For a subpath, native content other than the target page takes precedence: the check uses `get_page_by_path()` and `url_to_postid()`. This is not a general safeguard for all WordPress endpoints.
 
 ## Outcome and target page

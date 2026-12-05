@@ -154,13 +154,20 @@ class KKLPM_Domain_Map_Repository {
 		global $wpdb;
 
 		self::$last_write_error = null;
-		$prepared              = self::prepare_mapping_data( $data );
+		$prepared               = self::prepare_mapping_data( $data );
 
 		if ( empty( $prepared ) ) {
 			return false;
 		}
 
-		$lock_name = 'kklpm_mapping_' . md5( DB_NAME . ':' . self::get_table_name() );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Scope server-wide advisory locks to the actual database and table.
+		$database = $wpdb->get_var( 'SELECT DATABASE()' );
+
+		if ( ! is_string( $database ) || '' === $database ) {
+			return false;
+		}
+
+		$lock_name = 'kklpm_mapping_' . md5( $database . ':' . self::get_table_name() );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Serialize administrative writes, not frontend requests.
 		$locked = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock_name ) );

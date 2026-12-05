@@ -23,6 +23,7 @@ Features:
 * Store custom HTML, CSS and JavaScript on each landing page.
 * Choose an isolated template or the active theme's header and footer.
 * Manage active domain and path mappings under Settings > Landing Domain Router.
+* Prevent duplicate active addresses while allowing inactive replacements.
 * Select one active canonical mapping per page; otherwise use the native WordPress permalink.
 * Keep native content ahead of a conflicting subpath mapping.
 * Respect WordPress visibility and password protection rules.
