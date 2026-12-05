@@ -45,84 +45,50 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the router applies a mapped page request for a subdomain.
+	 * Provides one valid mapping per type with the request that matches it.
 	 *
+	 * @return array<string, array{0: string, 1: string, 2: string, 3: string}>
+	 */
+	public function valid_mapping_provider() {
+		return array(
+			'subdomain' => array( 'subdomain', 'promo.example.org', 'promo.example.org', '' ),
+			'external'  => array( 'external', 'landing.example.net', 'landing.example.net', '' ),
+			'subpath'   => array( 'subpath', '/promo', 'example.org', 'promo/' ),
+		);
+	}
+
+	/**
+	 * Ensures the router applies a mapped page request for each mapping type.
+	 *
+	 * @dataProvider valid_mapping_provider
+	 *
+	 * @param string $type    Mapping type.
+	 * @param string $value   Mapping value.
+	 * @param string $host    Host header of the request.
+	 * @param string $request Request path, as WordPress parses it.
 	 * @return void
 	 */
-	public function test_parse_request_routes_valid_subdomain_mapping() {
-		$page_id = $this->create_published_page( 'promo-page' );
+	public function test_parse_request_routes_valid_mapping( $type, $value, $host, $request ) {
+		$page_id = $this->create_published_page( 'mapped-page' );
 
 		KKLPM_Domain_Map_Repository::insert_mapping(
 			array(
-				'type'    => 'subdomain',
-				'value'   => 'promo.example.org',
+				'type'    => $type,
+				'value'   => $value,
 				'page_id' => $page_id,
 				'active'  => 1,
 			)
 		);
 
 		$wp = new WP();
-		$wp->request = '';
-		$_SERVER['HTTP_HOST'] = 'promo.example.org';
+		$wp->request = $request;
+		$_SERVER['HTTP_HOST'] = $host;
 
 		$this->module->handle_parse_request( $wp );
 
 		$this->assertSame( $page_id, (int) $wp->query_vars['page_id'] );
-		$this->assertSame( 'promo-page', $wp->query_vars['pagename'] );
+		$this->assertSame( 'mapped-page', $wp->query_vars['pagename'] );
 		$this->assertSame( KKLPM_Domain_Router_Module::MATCHED_RULE, $wp->matched_rule );
-	}
-
-	/**
-	 * Ensures the router applies a mapped page request for an external domain.
-	 *
-	 * @return void
-	 */
-	public function test_parse_request_routes_valid_external_mapping() {
-		$page_id = $this->create_published_page( 'external-landing' );
-
-		KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'external',
-				'value'   => 'landing.example.net',
-				'page_id' => $page_id,
-				'active'  => 1,
-			)
-		);
-
-		$wp = new WP();
-		$wp->request = '';
-		$_SERVER['HTTP_HOST'] = 'landing.example.net';
-
-		$this->module->handle_parse_request( $wp );
-
-		$this->assertSame( $page_id, (int) $wp->query_vars['page_id'] );
-		$this->assertSame( 'external-landing', $wp->query_vars['pagename'] );
-	}
-
-	/**
-	 * Ensures the router applies a mapped page request for a subpath.
-	 *
-	 * @return void
-	 */
-	public function test_parse_request_routes_valid_subpath_mapping() {
-		$page_id = $this->create_published_page( 'campaign' );
-
-		KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'subpath',
-				'value'   => '/promo',
-				'page_id' => $page_id,
-				'active'  => 1,
-			)
-		);
-
-		$wp = new WP();
-		$wp->request = 'promo/';
-
-		$this->module->handle_parse_request( $wp );
-
-		$this->assertSame( $page_id, (int) $wp->query_vars['page_id'] );
-		$this->assertSame( 'campaign', $wp->query_vars['pagename'] );
 	}
 
 	/**
@@ -301,49 +267,12 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures get_canonical_url_for_request() overrides nothing when the
-	 * current request was not routed by the Domain Router.
+	 * Ensures get_canonical_url_for_request() returns nothing for a request the Domain Router did not route,
+	 * and the source page's native permalink for a routed request when no mapping is marked canonical.
 	 *
 	 * @return void
 	 */
-	public function test_get_canonical_url_for_request_returns_empty_when_not_routed() {
-		$this->assertSame( '', KKLPM_Domain_Router_Module::get_canonical_url_for_request() );
-	}
-
-	/**
-	 * Ensures get_canonical_url_for_request() resolves the canonical mapping
-	 * belonging to the routed request's mapped source page.
-	 *
-	 * @return void
-	 */
-	public function test_get_canonical_url_for_request_resolves_canonical_from_source_page() {
-		$source_page_id = $this->create_published_page( 'source-page' );
-
-		KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'         => 'external',
-				'value'        => 'landing.example.net',
-				'page_id'      => $source_page_id,
-				'active'       => 1,
-				'is_canonical' => 1,
-			)
-		);
-
-		set_query_var( KKLPM_Domain_Router_Module::SOURCE_PAGE_ID_QUERY_VAR, $source_page_id );
-
-		$this->assertSame(
-			'http://landing.example.net/',
-			KKLPM_Domain_Router_Module::get_canonical_url_for_request()
-		);
-	}
-
-	/**
-	 * Ensures get_canonical_url_for_request() falls back to the source
-	 * page's native permalink when no mapping is marked canonical.
-	 *
-	 * @return void
-	 */
-	public function test_get_canonical_url_for_request_falls_back_to_permalink_without_canonical_mapping() {
+	public function test_get_canonical_url_for_request_is_empty_when_not_routed_and_falls_back_to_permalink() {
 		$source_page_id = $this->create_published_page( 'source-page' );
 
 		KKLPM_Domain_Map_Repository::insert_mapping(
@@ -356,6 +285,8 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 			)
 		);
 
+		$this->assertSame( '', KKLPM_Domain_Router_Module::get_canonical_url_for_request() );
+
 		set_query_var( KKLPM_Domain_Router_Module::SOURCE_PAGE_ID_QUERY_VAR, $source_page_id );
 
 		$this->assertSame(
@@ -365,9 +296,9 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures a translated page resolved at runtime still finds its
-	 * canonical through the mapped source page, never through its own ID —
-	 * mappings are always keyed by the source page.
+	 * Ensures a routed request resolves the canonical mapping of its mapped source page, also when a translated
+	 * page is resolved at runtime: the lookup never uses the translation's own ID, because mappings are always
+	 * keyed by the source page.
 	 *
 	 * @return void
 	 */
@@ -397,25 +328,12 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures filter_canonical_url() leaves WordPress core's value untouched
-	 * when the current request was not routed by the Domain Router.
+	 * Ensures filter_canonical_url() leaves WordPress core's value untouched when the request was not routed,
+	 * and overrides it with the routed request's resolved canonical.
 	 *
 	 * @return void
 	 */
-	public function test_filter_canonical_url_passes_through_when_not_routed() {
-		$this->assertSame(
-			'https://core.example.org/unrelated/',
-			$this->module->filter_canonical_url( 'https://core.example.org/unrelated/' )
-		);
-	}
-
-	/**
-	 * Ensures filter_canonical_url() overrides WordPress core's value with
-	 * the routed request's resolved canonical.
-	 *
-	 * @return void
-	 */
-	public function test_filter_canonical_url_overrides_when_routed() {
+	public function test_filter_canonical_url_overrides_only_when_routed() {
 		$source_page_id = $this->create_published_page( 'source-page' );
 
 		KKLPM_Domain_Map_Repository::insert_mapping(
@@ -426,6 +344,11 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 				'active'       => 1,
 				'is_canonical' => 1,
 			)
+		);
+
+		$this->assertSame(
+			'https://core.example.org/unrelated/',
+			$this->module->filter_canonical_url( 'https://core.example.org/unrelated/' )
 		);
 
 		set_query_var( KKLPM_Domain_Router_Module::SOURCE_PAGE_ID_QUERY_VAR, $source_page_id );
@@ -494,14 +417,14 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the isolated-template helper prefers the routed request's
-	 * mapped source page over the given fallback page ID.
+	 * Ensures the isolated-template helper looks up the given page when the request was not routed, and
+	 * prefers the routed request's mapped source page over it.
 	 *
 	 * @return void
 	 */
-	public function test_get_canonical_url_for_current_page_prefers_routed_request_over_fallback() {
-		$source_page_id    = $this->create_published_page( 'source-page' );
-		$unrelated_page_id = $this->create_published_page( 'unrelated-page' );
+	public function test_get_canonical_url_for_current_page_prefers_routed_request_over_given_page() {
+		$source_page_id = $this->create_published_page( 'source-page' );
+		$given_page_id  = $this->create_published_page( 'given-page' );
 
 		KKLPM_Domain_Map_Repository::insert_mapping(
 			array(
@@ -512,37 +435,26 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 				'is_canonical' => 1,
 			)
 		);
-
-		set_query_var( KKLPM_Domain_Router_Module::SOURCE_PAGE_ID_QUERY_VAR, $source_page_id );
-
-		$this->assertSame(
-			'http://landing.example.net/',
-			KKLPM_Domain_Router_Module::get_canonical_url_for_current_page( $unrelated_page_id )
-		);
-	}
-
-	/**
-	 * Ensures the isolated-template helper falls back to a direct lookup on
-	 * the given page ID when the current request was not routed.
-	 *
-	 * @return void
-	 */
-	public function test_get_canonical_url_for_current_page_falls_back_when_not_routed() {
-		$page_id = $this->create_published_page( 'source-page' );
-
 		KKLPM_Domain_Map_Repository::insert_mapping(
 			array(
 				'type'         => 'external',
-				'value'        => 'landing.example.net',
-				'page_id'      => $page_id,
+				'value'        => 'given.example.net',
+				'page_id'      => $given_page_id,
 				'active'       => 1,
 				'is_canonical' => 1,
 			)
 		);
 
 		$this->assertSame(
+			'http://given.example.net/',
+			KKLPM_Domain_Router_Module::get_canonical_url_for_current_page( $given_page_id )
+		);
+
+		set_query_var( KKLPM_Domain_Router_Module::SOURCE_PAGE_ID_QUERY_VAR, $source_page_id );
+
+		$this->assertSame(
 			'http://landing.example.net/',
-			KKLPM_Domain_Router_Module::get_canonical_url_for_current_page( $page_id )
+			KKLPM_Domain_Router_Module::get_canonical_url_for_current_page( $given_page_id )
 		);
 	}
 

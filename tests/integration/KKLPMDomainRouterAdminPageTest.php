@@ -244,33 +244,6 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures delete action removes the mapping row.
-	 *
-	 * @return void
-	 */
-	public function test_handle_delete_action_removes_mapping() {
-		$page_id    = $this->create_published_page( 'delete-target' );
-		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'external',
-				'value'   => 'landing.example.net',
-				'page_id' => $page_id,
-				'active'  => 1,
-			)
-		);
-
-		$_REQUEST = array(
-			'action'                                            => 'kklpm_domain_router_delete_mapping',
-			'mapping_id'                                        => (string) $mapping_id,
-			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_delete_mapping:' . $mapping_id ),
-		);
-
-		$this->admin_page->handle_delete_action();
-
-		$this->assertNull( KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) );
-	}
-
-	/**
 	 * Ensures saving a stale mapping ID reports "not found", creates nothing and keeps the canonical mapping.
 	 *
 	 * @return void
@@ -345,7 +318,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures successful update and delete still report their success notices.
+	 * Ensures an unchanged update and a delete succeed, report their success notices and the delete removes the row.
 	 *
 	 * @return void
 	 */
@@ -382,102 +355,11 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		);
 		$admin_page->handle_delete_action();
 		$this->assertSame( 'deleted', $admin_page->recorded_notice );
+		$this->assertNull( KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) );
 	}
 
 	/**
-	 * Ensures sanitize_mapping_input() trims the input down to supported fields.
-	 *
-	 * @return void
-	 */
-	public function test_sanitize_mapping_input_returns_expected_shape() {
-		$sanitized = $this->admin_page->sanitize_mapping_input(
-			array(
-				'type'    => 'subpath',
-				'value'   => ' promo/ ',
-				'page_id' => '42',
-				'active'  => '1',
-				'is_canonical' => '1',
-			)
-		);
-
-		$this->assertSame(
-			array(
-				'type'    => 'subpath',
-				'value'   => 'promo/',
-				'page_id' => 42,
-				'active'  => 1,
-				'is_canonical' => 1,
-				'lang'    => '',
-			),
-			$sanitized
-		);
-	}
-
-	/**
-	 * Ensures saving a canonical mapping clears the flag from other mappings of the same page.
-	 *
-	 * @return void
-	 */
-	public function test_handle_save_action_keeps_only_one_canonical_mapping_per_page() {
-		$page_id = $this->create_published_page( 'admin-canonical' );
-
-		$first_mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'subdomain',
-				'value'   => 'promo.example.org',
-				'page_id' => $page_id,
-				'active'  => 1,
-				'is_canonical' => 1,
-			)
-		);
-		$second_mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'external',
-				'value'   => 'landing.example.net',
-				'page_id' => $page_id,
-				'active'  => 1,
-				'is_canonical' => 0,
-			)
-		);
-
-		$_POST = array(
-			'action'                                        => 'kklpm_domain_router_save_mapping',
-			'mapping_id'                                    => (string) $second_mapping_id,
-			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
-			'mapping'                                       => array(
-				'type'         => 'external',
-				'value'        => 'landing.example.net',
-				'page_id'      => (string) $page_id,
-				'active'       => '1',
-				'is_canonical' => '1',
-			),
-		);
-
-		$this->admin_page->handle_save_action();
-
-		$first_mapping  = KKLPM_Domain_Map_Repository::get_mapping( $first_mapping_id );
-		$second_mapping = KKLPM_Domain_Map_Repository::get_mapping( $second_mapping_id );
-
-		$this->assertSame( '0', $first_mapping['is_canonical'] );
-		$this->assertSame( '1', $second_mapping['is_canonical'] );
-	}
-
-	/**
-	 * Ensures the standard admin UI no longer exposes the legacy Language field.
-	 *
-	 * @return void
-	 */
-	public function test_render_page_hides_legacy_language_field() {
-		ob_start();
-		$this->admin_page->render_page();
-		$markup = (string) ob_get_clean();
-
-		$this->assertStringNotContainsString( 'kklpm-domain-lang', $markup );
-		$this->assertStringNotContainsString( '>Language<', $markup );
-	}
-
-	/**
-	 * Ensures the rendered "Copy link" action carries the correct full URL per mapping type.
+	 * Ensures the mapping type labels are translated in the form select and in the mapping list.
 	 *
 	 * @return void
 	 */

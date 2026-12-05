@@ -40,48 +40,27 @@ class KKLPMLanguageAdapterPolylangTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the adapter detects the shimmed Polylang functions as active.
+	 * Ensures the adapter is active with the Polylang functions and reads the current and available languages.
 	 *
 	 * @return void
 	 */
-	public function test_adapter_is_active_when_polylang_functions_exist() {
+	public function test_adapter_reads_languages_from_polylang() {
+		$GLOBALS['kklpm_test_pll_current_language'] = 'fr';
+		$GLOBALS['kklpm_test_pll_languages_list']   = array( 'it', 'en', 'fr' );
+
 		$adapter = new KKLPM_Language_Adapter_Polylang();
 
 		$this->assertTrue( $adapter->is_active() );
-	}
-
-	/**
-	 * Ensures the adapter reads the current language from Polylang.
-	 *
-	 * @return void
-	 */
-	public function test_adapter_reads_current_language() {
-		$GLOBALS['kklpm_test_pll_current_language'] = 'fr';
-
-		$adapter = new KKLPM_Language_Adapter_Polylang();
-
 		$this->assertSame( 'fr', $adapter->get_current_language() );
-	}
-
-	/**
-	 * Ensures the adapter reads the configured languages list from Polylang.
-	 *
-	 * @return void
-	 */
-	public function test_adapter_reads_available_languages() {
-		$GLOBALS['kklpm_test_pll_languages_list'] = array( 'it', 'en', 'fr' );
-
-		$adapter = new KKLPM_Language_Adapter_Polylang();
-
 		$this->assertSame( array( 'it', 'en', 'fr' ), $adapter->get_available_languages() );
 	}
 
 	/**
-	 * Ensures the adapter resolves a translated page ID from Polylang.
+	 * Ensures the adapter resolves a translated page ID, and returns null for a language without translation.
 	 *
 	 * @return void
 	 */
-	public function test_adapter_resolves_translated_page_id() {
+	public function test_adapter_resolves_translated_page_id_or_null_without_a_translation() {
 		$source_id     = self::factory()->post->create( array( 'post_type' => 'page' ) );
 		$translated_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
 
@@ -92,118 +71,55 @@ class KKLPMLanguageAdapterPolylangTest extends WP_UnitTestCase {
 		$adapter = new KKLPM_Language_Adapter_Polylang();
 
 		$this->assertSame( $translated_id, $adapter->get_translated_page_id( $source_id, 'fr' ) );
+		$this->assertNull( $adapter->get_translated_page_id( $source_id, 'de' ) );
 	}
 
 	/**
-	 * Ensures the adapter returns null when Polylang has no translation.
+	 * Ensures the adapter returns the default-language source page of a translation, and null when the page is
+	 * the source itself or has no default-language translation.
 	 *
 	 * @return void
 	 */
-	public function test_adapter_returns_null_without_a_translation() {
-		$source_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
-
-		$adapter = new KKLPM_Language_Adapter_Polylang();
-
-		$this->assertNull( $adapter->get_translated_page_id( $source_id, 'fr' ) );
-	}
-
-	/**
-	 * Ensures the adapter resolves the default-language source page ID for a translation.
-	 *
-	 * @return void
-	 */
-	public function test_adapter_resolves_source_page_id() {
+	public function test_adapter_resolves_source_page_id_only_for_a_translation_of_another_page() {
 		$source_id     = self::factory()->post->create( array( 'post_type' => 'page' ) );
 		$translated_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$orphan_id     = self::factory()->post->create( array( 'post_type' => 'page' ) );
 
 		$GLOBALS['kklpm_test_pll_default_language'] = 'en';
 		$GLOBALS['kklpm_test_pll_translations']      = array(
 			$translated_id => array( 'en' => $source_id ),
+			$source_id     => array( 'en' => $source_id ),
 		);
 
 		$adapter = new KKLPM_Language_Adapter_Polylang();
 
 		$this->assertSame( $source_id, $adapter->get_source_page_id( $translated_id ) );
-	}
-
-	/**
-	 * Ensures the adapter returns null when the page is the default-language
-	 * page itself, i.e. there is no different source page to inherit from.
-	 *
-	 * @return void
-	 */
-	public function test_adapter_returns_null_for_source_page_id_when_page_is_already_the_source() {
-		$source_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
-
-		$GLOBALS['kklpm_test_pll_default_language'] = 'en';
-		$GLOBALS['kklpm_test_pll_translations']      = array(
-			$source_id => array( 'en' => $source_id ),
-		);
-
-		$adapter = new KKLPM_Language_Adapter_Polylang();
-
 		$this->assertNull( $adapter->get_source_page_id( $source_id ) );
+		$this->assertNull( $adapter->get_source_page_id( $orphan_id ) );
 	}
 
 	/**
-	 * Ensures the adapter returns null when there is no default-language
-	 * translation registered for the page at all.
+	 * Ensures `register()` hooks Polylang's canonical-redirect filter, which is suppressed only for requests
+	 * routed by the Domain Router.
 	 *
 	 * @return void
 	 */
-	public function test_adapter_returns_null_for_source_page_id_without_a_default_language_translation() {
-		$translated_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+	public function test_canonical_redirect_is_suppressed_only_for_routed_requests() {
+		global $wp;
 
-		$GLOBALS['kklpm_test_pll_default_language'] = 'en';
-
-		$adapter = new KKLPM_Language_Adapter_Polylang();
-
-		$this->assertNull( $adapter->get_source_page_id( $translated_id ) );
-	}
-
-	/**
-	 * Ensures `register()` hooks Polylang's own canonical-redirect filter.
-	 *
-	 * @return void
-	 */
-	public function test_register_hooks_canonical_redirect_filter() {
 		$adapter = new KKLPM_Language_Adapter_Polylang();
 		$adapter->register();
 
 		$this->assertNotFalse( has_filter( 'pll_check_canonical_url', array( $adapter, 'maybe_skip_canonical_redirect' ) ) );
-	}
 
-	/**
-	 * Ensures the canonical redirect is suppressed for requests already
-	 * routed by the Domain Router.
-	 *
-	 * @return void
-	 */
-	public function test_maybe_skip_canonical_redirect_suppresses_redirect_for_routed_requests() {
-		global $wp;
-		$wp->matched_rule = KKLPM_Domain_Router_Module::MATCHED_RULE;
-
-		$adapter = new KKLPM_Language_Adapter_Polylang();
-
-		$this->assertFalse( $adapter->maybe_skip_canonical_redirect( 'https://example.test/it/promo/' ) );
-	}
-
-	/**
-	 * Ensures the canonical redirect is left untouched for requests not
-	 * routed by the Domain Router.
-	 *
-	 * @return void
-	 */
-	public function test_maybe_skip_canonical_redirect_leaves_other_requests_untouched() {
-		global $wp;
 		unset( $wp->matched_rule );
-
-		$adapter = new KKLPM_Language_Adapter_Polylang();
-
 		$this->assertSame(
 			'https://example.test/it/some-post/',
 			$adapter->maybe_skip_canonical_redirect( 'https://example.test/it/some-post/' )
 		);
+
+		$wp->matched_rule = KKLPM_Domain_Router_Module::MATCHED_RULE;
+		$this->assertFalse( $adapter->maybe_skip_canonical_redirect( 'https://example.test/it/promo/' ) );
 	}
 
 	/**

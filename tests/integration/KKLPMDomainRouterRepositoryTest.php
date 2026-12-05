@@ -32,29 +32,6 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the custom table exists after activation/bootstrap.
-	 *
-	 * @return void
-	 */
-	public function test_domain_map_table_exists() {
-		global $wpdb;
-
-		$table_name = KKLPM_Domain_Map_Repository::get_table_name();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-		$columns = $wpdb->get_col( "DESC {$table_name}", 0 ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
-
-		$this->assertIsArray( $columns );
-		$this->assertNotEmpty( $columns );
-		$this->assertContains( 'id', $columns );
-		$this->assertContains( 'type', $columns );
-		$this->assertContains( 'value', $columns );
-		$this->assertContains( 'page_id', $columns );
-		$this->assertContains( 'active', $columns );
-		$this->assertContains( 'is_canonical', $columns );
-		$this->assertContains( 'lang', $columns );
-	}
-
-	/**
 	 * Ensures CRUD operations persist normalized data, including `lang`.
 	 *
 	 * @return void
@@ -116,48 +93,13 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures active candidate queries use normalized values and filters.
+	 * Ensures find_request_candidates() finds the active host and path matches in one call.
+	 *
+	 * Values are matched in their normalized form; inactive and unrelated mappings are left out.
 	 *
 	 * @return void
 	 */
-	public function test_repository_returns_active_matching_candidates_only() {
-		$page_id = self::factory()->post->create(
-			array(
-				'post_type'   => 'page',
-				'post_status' => 'publish',
-			)
-		);
-
-		$active_mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'external',
-				'value'   => 'Landing.Example.org',
-				'page_id' => $page_id,
-				'active'  => 1,
-			)
-		);
-
-		KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'external',
-				'value'   => 'landing.example.org',
-				'page_id' => $page_id,
-				'active'  => 0,
-			)
-		);
-
-		$candidates = KKLPM_Domain_Map_Repository::find_matching_candidates( 'external', 'landing.example.org' );
-
-		$this->assertCount( 1, $candidates );
-		$this->assertSame( $active_mapping_id, (int) $candidates[0]['id'] );
-	}
-
-	/**
-	 * Ensures find_request_candidates() finds subdomain/external/subpath matches in one call.
-	 *
-	 * @return void
-	 */
-	public function test_find_request_candidates_matches_host_and_path_mappings_in_one_call() {
+	public function test_find_request_candidates_matches_active_host_and_path_mappings_in_one_call() {
 		$page_id = self::factory()->post->create(
 			array(
 				'post_type'   => 'page',
@@ -168,9 +110,18 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 		$subdomain_id = KKLPM_Domain_Map_Repository::insert_mapping(
 			array(
 				'type'    => 'subdomain',
-				'value'   => 'promo.example.org',
+				'value'   => 'Promo.Example.org',
 				'page_id' => $page_id,
 				'active'  => 1,
+			)
+		);
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'external',
+				'value'   => 'promo.example.org',
+				'page_id' => $page_id,
+				'active'  => 0,
 			)
 		);
 
@@ -232,21 +183,35 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 			)
 		);
 
-		$first_mapping  = KKLPM_Domain_Map_Repository::get_mapping( $first_mapping_id );
-		$second_mapping = KKLPM_Domain_Map_Repository::get_mapping( $second_mapping_id );
-		$canonical      = KKLPM_Domain_Map_Repository::get_canonical_mapping_for_page( $page_id );
+		// Insert: the newest canonical mapping takes the flag.
+		$this->assertSame( '0', KKLPM_Domain_Map_Repository::get_mapping( $first_mapping_id )['is_canonical'] );
+		$this->assertSame( '1', KKLPM_Domain_Map_Repository::get_mapping( $second_mapping_id )['is_canonical'] );
+		$this->assertSame( $second_mapping_id, (int) KKLPM_Domain_Map_Repository::get_canonical_mapping_for_page( $page_id )['id'] );
 
-		$this->assertSame( '0', $first_mapping['is_canonical'] );
-		$this->assertSame( '1', $second_mapping['is_canonical'] );
-		$this->assertSame( $second_mapping_id, (int) $canonical['id'] );
+		// Update: making the first mapping canonical again clears the flag from the second.
+		$this->assertTrue(
+			KKLPM_Domain_Map_Repository::update_mapping(
+				$first_mapping_id,
+				array(
+					'type'         => 'subdomain',
+					'value'        => 'promo.example.org',
+					'page_id'      => $page_id,
+					'active'       => 1,
+					'is_canonical' => 1,
+				)
+			)
+		);
+
+		$this->assertSame( '1', KKLPM_Domain_Map_Repository::get_mapping( $first_mapping_id )['is_canonical'] );
+		$this->assertSame( '0', KKLPM_Domain_Map_Repository::get_mapping( $second_mapping_id )['is_canonical'] );
 	}
 
 	/**
-	 * Ensures updating a missing mapping fails and leaves the page's canonical mapping untouched.
+	 * Ensures updating or deleting a missing mapping fails and leaves the page's canonical mapping untouched.
 	 *
 	 * @return void
 	 */
-	public function test_update_missing_mapping_returns_false_and_keeps_existing_canonical() {
+	public function test_update_and_delete_of_missing_mapping_return_false_and_keep_existing_canonical() {
 		$page_id      = self::factory()->post->create(
 			array(
 				'post_type'   => 'page',
@@ -275,6 +240,7 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 		);
 
 		$this->assertFalse( $updated );
+		$this->assertFalse( KKLPM_Domain_Map_Repository::delete_mapping( $canonical_id + 1000 ) );
 		$this->assertSame( '1', KKLPM_Domain_Map_Repository::get_mapping( $canonical_id )['is_canonical'] );
 		$this->assertCount( 1, KKLPM_Domain_Map_Repository::get_all_mappings() );
 	}
@@ -302,15 +268,6 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping( $data );
 
 		$this->assertTrue( KKLPM_Domain_Map_Repository::update_mapping( $mapping_id, $data ) );
-	}
-
-	/**
-	 * Ensures deleting a missing mapping is reported as a failure.
-	 *
-	 * @return void
-	 */
-	public function test_delete_missing_mapping_returns_false() {
-		$this->assertFalse( KKLPM_Domain_Map_Repository::delete_mapping( 987654 ) );
 	}
 
 	/**

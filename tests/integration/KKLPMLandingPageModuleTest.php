@@ -117,7 +117,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the plugin template is used when the landing page is enabled.
+	 * Ensures the plugin template is used when the landing page is enabled, with no router mapping needed.
 	 *
 	 * @return void
 	 */
@@ -126,29 +126,6 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 			array(
 				'post_type'   => 'page',
 				'post_status' => 'publish',
-			)
-		);
-
-		update_post_meta( $page_id, KKLPM_Landing_Page_Meta::ENABLED, '1' );
-
-		$this->go_to( get_permalink( $page_id ) );
-
-		$resolved_template = $this->module->filter_template_include( 'theme-page.php' );
-
-		$this->assertSame( KKLPM_PLUGIN_DIR . 'templates/landing-page.php', $resolved_template );
-	}
-
-	/**
-	 * Ensures an enabled landing page uses the plugin template even without any router mapping.
-	 *
-	 * @return void
-	 */
-	public function test_template_include_returns_plugin_template_for_enabled_unmapped_page() {
-		$page_id = self::factory()->post->create(
-			array(
-				'post_type'   => 'page',
-				'post_status' => 'publish',
-				'post_name'   => 'standalone-landing',
 			)
 		);
 
@@ -240,25 +217,29 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures saving the meta box updates the landing page configuration.
+	 * Ensures saving the meta box stores every landing page setting: toggles and raw content.
 	 *
 	 * @return void
 	 */
-	public function test_save_meta_box_updates_enabled_and_raw_content_fields() {
+	public function test_save_meta_box_updates_toggles_and_raw_content_fields() {
 		$post = $this->create_page_for_administrator();
 
 		$_POST = $this->build_valid_post_payload(
 			array(
-				'kklpm_landing_enabled' => '1',
-				'kklpm_landing_html'    => '<section>Hero</section>',
-				'kklpm_landing_css'     => 'body { color: red; }',
-				'kklpm_landing_js'      => 'console.log("hero");',
+				'kklpm_landing_enabled'             => '1',
+				'kklpm_landing_theme_header_footer' => '1',
+				'kklpm_landing_wp_assets'           => '1',
+				'kklpm_landing_html'                => '<section>Hero</section>',
+				'kklpm_landing_css'                 => 'body { color: red; }',
+				'kklpm_landing_js'                  => 'console.log("hero");',
 			)
 		);
 
 		$this->module->save_meta_box( $post->ID, $post );
 
 		$this->assertSame( '1', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, true ) );
+		$this->assertSame( '1', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, true ) );
+		$this->assertSame( '1', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::WP_ASSETS, true ) );
 		$this->assertSame( '<section>Hero</section>', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, true ) );
 		$this->assertSame( 'body { color: red; }', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, true ) );
 		$this->assertSame( 'console.log("hero");', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, true ) );
@@ -315,28 +296,6 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->module->save_meta_box( $post->ID, $post );
 
 		$this->assertSame( $content, get_post_meta( $post->ID, $meta_key, true ) );
-	}
-
-	/**
-	 * Ensures saving the meta box persists the theme header/footer and wp_assets toggles.
-	 *
-	 * @return void
-	 */
-	public function test_save_meta_box_updates_theme_header_footer_and_wp_assets_toggles() {
-		$post = $this->create_page_for_administrator();
-
-		$_POST = $this->build_valid_post_payload(
-			array(
-				'kklpm_landing_enabled'             => '1',
-				'kklpm_landing_theme_header_footer' => '1',
-				'kklpm_landing_wp_assets'            => '1',
-			)
-		);
-
-		$this->module->save_meta_box( $post->ID, $post );
-
-		$this->assertSame( '1', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, true ) );
-		$this->assertSame( '1', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::WP_ASSETS, true ) );
 	}
 
 	/**
@@ -793,89 +752,16 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		$this->render_landing_template( $post );
 
-		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
-
 		$this->assertTrue( $header_called );
 		$this->assertTrue( $footer_called );
 	}
 
 	/**
-	 * Ensures block themes render template parts instead of calling classic theme wrappers.
-	 *
-	 * @return void
-	 */
-	public function test_landing_page_template_renders_block_theme_template_parts_when_enabled() {
-		$post = $this->create_page_for_administrator();
-		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, '1' );
-
-		$header_called = false;
-		$footer_called = false;
-
-		add_filter(
-			'kklpm_is_block_theme',
-			function () {
-				return true;
-			}
-		);
-
-		add_filter(
-			'pre_get_block_template',
-			function ( $template, $id, $template_type ) {
-				unset( $template_type );
-
-				if ( false !== strpos( $id, '//header' ) ) {
-					return (object) array(
-						'content' => '<div class="fake-block-header">Header Part</div>',
-					);
-				}
-
-				if ( false !== strpos( $id, '//footer' ) ) {
-					return (object) array(
-						'content' => '<div class="fake-block-footer">Footer Part</div>',
-					);
-				}
-
-				return $template;
-			},
-			10,
-			3
-		);
-
-		add_action(
-			'get_header',
-			function () use ( &$header_called ) {
-				$header_called = true;
-			}
-		);
-		add_action(
-			'get_footer',
-			function () use ( &$footer_called ) {
-				$footer_called = true;
-			}
-		);
-
-		// The block theme branch now calls wp_head(); same guards as the other wp_head() tests.
-		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-		$this->expect_inline_styles_notice_on_unbuilt_core();
-
-		$markup = $this->render_landing_template( $post );
-
-		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
-
-		$this->assertFalse( $header_called );
-		$this->assertFalse( $footer_called );
-		$this->assertStringContainsString( 'class="kklpm-theme-header"', $markup );
-		$this->assertStringContainsString( 'class="fake-block-header"', $markup );
-		$this->assertStringContainsString( 'class="kklpm-landing-content"', $markup );
-		$this->assertStringContainsString( 'class="kklpm-theme-footer"', $markup );
-		$this->assertStringContainsString( 'class="fake-block-footer"', $markup );
-	}
-
-	/**
 	 * Ensures the block theme branch outputs a complete document with WordPress hooks called once.
 	 *
-	 * Template parts are rendered before wp_head(), like core's template-canvas.php,
-	 * so that block assets they enqueue can be printed in the document head.
+	 * Block themes render their header/footer template parts instead of calling the classic
+	 * get_header()/get_footer(). The parts are rendered before wp_head(), like core's
+	 * template-canvas.php, so that block assets they enqueue can be printed in the document head.
 	 *
 	 * @return void
 	 */
@@ -893,18 +779,14 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		add_filter( 'kklpm_is_block_theme', '__return_true' );
 		$this->add_fake_block_template_parts( $events );
 
-		add_action(
-			'wp_head',
-			function () use ( &$events ) {
-				$events[] = 'wp_head';
-			}
-		);
-		add_action(
-			'wp_footer',
-			function () use ( &$events ) {
-				$events[] = 'wp_footer';
-			}
-		);
+		foreach ( array( 'wp_head', 'wp_footer', 'get_header', 'get_footer' ) as $hook ) {
+			add_action(
+				$hook,
+				function () use ( &$events, $hook ) {
+					$events[] = $hook;
+				}
+			);
+		}
 
 		$this->go_to( get_permalink( $post ) );
 
@@ -912,7 +794,11 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
 
+		// No get_header/get_footer event: the classic theme wrappers are never called.
 		$this->assertSame( array( 'header-part', 'footer-part', 'wp_head', 'wp_footer' ), $events );
+		$this->assertStringContainsString( 'class="kklpm-theme-header"', $markup );
+		$this->assertStringContainsString( 'class="kklpm-landing-content"', $markup );
+		$this->assertStringContainsString( 'class="kklpm-theme-footer"', $markup );
 		$this->assertMatchesRegularExpression( '/^\s*<!DOCTYPE html>/i', $markup );
 		$this->assertSame( 1, substr_count( $markup, '<head>' ) );
 		$this->assertSame( 1, substr_count( $markup, '</head>' ) );
@@ -1007,67 +893,6 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the isolated template prints a canonical tag directly when wp_head() is disabled.
-	 *
-	 * @return void
-	 */
-	public function test_landing_page_template_outputs_canonical_tag_without_wp_head() {
-		$post = $this->create_page_for_administrator();
-
-		KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'external',
-				'value'   => 'landing.example.net',
-				'page_id' => $post->ID,
-				'active'  => 1,
-				'is_canonical' => 1,
-			)
-		);
-
-		$markup = $this->render_landing_template( $post );
-
-		$this->assertStringContainsString(
-			'<link rel="canonical" href="http://landing.example.net/" />',
-			$markup
-		);
-	}
-
-	/**
-	 * Ensures the template emits exactly one canonical tag via wp_head() —
-	 * WordPress core's own rel_canonical(), not a second KKLPM-printed tag —
-	 * falling back to the page's native permalink when the visited URL was
-	 * not itself matched by the Domain Router.
-	 *
-	 * @return void
-	 */
-	public function test_landing_page_template_outputs_single_canonical_tag_via_wp_head() {
-		$post = $this->create_page_for_administrator();
-		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::WP_ASSETS, '1' );
-
-		KKLPM_Domain_Map_Repository::insert_mapping(
-			array(
-				'type'    => 'subpath',
-				'value'   => '/promo',
-				'page_id' => $post->ID,
-				'active'  => 1,
-				'is_canonical' => 0,
-			)
-		);
-
-		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-		$this->expect_inline_styles_notice_on_unbuilt_core();
-		$this->go_to( get_permalink( $post ) );
-
-		$markup = $this->render_landing_template( $post );
-
-		add_action( 'wp_head', 'print_emoji_detection_script', 7 );
-
-		$expected_tag = '<link rel="canonical" href="' . esc_url( get_permalink( $post ) ) . '" />';
-
-		$this->assertSame( 1, substr_count( $markup, $expected_tag ) );
-	}
-
-	/**
 	 * Ensures a request actually routed through a mapped URL emits exactly
 	 * one canonical tag via wp_head(), using the mapping's canonical URL —
 	 * not the page's native permalink — confirming both the duplicate-tag
@@ -1138,6 +963,8 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	/**
 	 * Ensures a direct visit without a canonical mapping declares the WordPress permalink in every rendering mode.
 	 *
+	 * The page has an active mapping that is not canonical: it must not be used.
+	 *
 	 * @dataProvider landing_rendering_modes_provider
 	 *
 	 * @param string $theme_header_footer Theme header/footer toggle.
@@ -1146,6 +973,16 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	 */
 	public function test_direct_visit_canonical_falls_back_to_permalink_in_every_rendering_mode( $theme_header_footer, $wp_assets ) {
 		$post = $this->create_page_for_administrator();
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'subpath',
+				'value'        => '/promo',
+				'page_id'      => $post->ID,
+				'active'       => 1,
+				'is_canonical' => 0,
+			)
+		);
 
 		$markup = $this->render_direct_visit_in_mode( $post, $theme_header_footer, $wp_assets );
 

@@ -8,6 +8,7 @@
 
 const { test, expect } = require( '@playwright/test' );
 const { cleanupFixtures } = require( '../support/wp' );
+const { openLandingBox, landingControls } = require( '../support/editor' );
 
 const TITLE = 'KKLPM E2E smoke';
 const HTML = '<main><h1 id="kklpm-e2e-heading">KKLPM E2E landing</h1></main>';
@@ -32,23 +33,14 @@ async function titleField( page ) {
 }
 
 test( 'an administrator publishes a landing page that the frontend serves in place of the theme', async ( { page } ) => {
-	await page.goto( '/wp-admin/post-new.php?post_type=page' );
+	const box = await openLandingBox( page );
 	await ( await titleField( page ) ).fill( TITLE );
 
-	// The block editor shows the meta boxes in a pane at the bottom, collapsed on the first visit. Its resize
-	// handle covers the middle of the toggle, so the toggle is pressed from the keyboard.
-	const box = page.locator( '#kklpm-landing-page-settings' );
-	const pane = page.getByRole( 'button', { name: 'Meta Boxes' } );
-	if ( 'false' === ( await pane.getAttribute( 'aria-expanded' ) ) ) {
-		await pane.focus();
-		await page.keyboard.press( 'Enter' );
-		await expect( pane ).toHaveAttribute( 'aria-expanded', 'true' );
-	}
-	await expect( box ).toBeVisible();
-	await box.getByLabel( 'Enable Landing Page' ).check();
-	await box.getByLabel( 'HTML', { exact: true } ).fill( HTML );
-	await box.getByLabel( 'CSS', { exact: true } ).fill( CSS );
-	await box.getByLabel( 'JavaScript', { exact: true } ).fill( JS );
+	const controls = landingControls( box );
+	await controls.enabled.check();
+	await controls.html.fill( HTML );
+	await controls.css.fill( CSS );
+	await controls.js.fill( JS );
 
 	// The block editor saves the post first, then posts the meta boxes in a separate request, which WordPress
 	// answers with a redirect (302) to the edit screen. What was saved is checked after the reload.
@@ -62,10 +54,10 @@ test( 'an administrator publishes a landing page that the frontend serves in pla
 	const pageId = Number( new URL( page.url() ).searchParams.get( 'post' ) );
 
 	await page.reload();
-	await expect( box.getByLabel( 'Enable Landing Page' ) ).toBeChecked();
-	await expect( box.getByLabel( 'HTML', { exact: true } ) ).toHaveValue( HTML );
-	await expect( box.getByLabel( 'CSS', { exact: true } ) ).toHaveValue( CSS );
-	await expect( box.getByLabel( 'JavaScript', { exact: true } ) ).toHaveValue( JS );
+	await expect( controls.enabled ).toBeChecked();
+	await expect( controls.html ).toHaveValue( HTML );
+	await expect( controls.css ).toHaveValue( CSS );
+	await expect( controls.js ).toHaveValue( JS );
 
 	await page.goto( '/?page_id=' + pageId );
 	const heading = page.getByRole( 'heading', { name: 'KKLPM E2E landing', level: 1 } );

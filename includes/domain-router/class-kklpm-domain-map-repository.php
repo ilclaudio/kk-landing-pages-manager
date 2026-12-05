@@ -283,35 +283,10 @@ class KKLPM_Domain_Map_Repository {
 	}
 
 	/**
-	 * Find active candidate mappings by type and normalized value.
-	 *
-	 * @param string $type             Mapping type.
-	 * @param string $normalized_value Normalized mapping value.
-	 * @return array
-	 */
-	public static function find_matching_candidates( $type, $normalized_value ) {
-		global $wpdb;
-		$table_name = self::get_table_name();
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Intentional repository read for plugin-owned table.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT * FROM {$table_name} WHERE active = 1 AND type = %s AND value = %s ORDER BY id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
-				sanitize_key( $type ),
-				(string) $normalized_value
-			),
-			ARRAY_A
-		);
-
-		return is_array( $rows ) ? $rows : array();
-	}
-
-	/**
 	 * Find active candidate mappings for a request's host and path in a single query.
 	 *
 	 * Matches `subdomain` and `external` mappings against the host and `subpath`
-	 * mappings against the path, replacing what would otherwise be three
-	 * separate calls to `find_matching_candidates()` with one round-trip.
+	 * mappings against the path, all in one round-trip.
 	 *
 	 * @param string $normalized_host Normalized request host.
 	 * @param string $normalized_path Normalized request path.

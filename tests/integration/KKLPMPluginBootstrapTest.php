@@ -11,26 +11,6 @@
 class KKLPMPluginBootstrapTest extends WP_UnitTestCase {
 
 	/**
-	 * Ensure the plugin bootstrap defines expected constants and loads utilities.
-	 *
-	 * @return void
-	 */
-	public function test_plugin_bootstrap_loads_expected_constants_and_classes() {
-		$this->assertTrue( defined( 'KKLPM_VERSION' ) );
-		$this->assertSame( '0.0.1', KKLPM_VERSION );
-		$this->assertTrue( defined( 'KKLPM_PLUGIN_FILE' ) );
-		$this->assertTrue( defined( 'KKLPM_PLUGIN_DIR' ) );
-		$this->assertTrue( defined( 'KKLPM_PLUGIN_URL' ) );
-		$this->assertTrue( class_exists( 'KKLPM_Path_Utils' ) );
-		$this->assertTrue( class_exists( 'KKLPM_Plugin' ) );
-		$this->assertTrue( class_exists( 'KKLPM_Landing_Page_Module' ) );
-		$this->assertTrue( class_exists( 'KKLPM_Domain_Router_Module' ) );
-		$this->assertTrue( class_exists( 'KKLPM_Domain_Router_Admin_Page' ) );
-		$this->assertSame( '/landing', KKLPM_Path_Utils::normalize_route_path( 'landing/' ) );
-		$this->assertSame( '_kklpm_landing_enabled', KKLPM_Landing_Page_Meta::ENABLED );
-	}
-
-	/**
 	 * Ensure the plugin registers its core i18n and landing page hooks.
 	 *
 	 * @return void

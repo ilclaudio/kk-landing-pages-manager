@@ -46,20 +46,41 @@ function lastJson( output ) {
  * Creates a published page of a test, with the `kklpm-e2e-` slug prefix.
  *
  * @param {string} name    Short name of the test (letters, digits, dashes).
- * @param {Object} options `title`, `enabled`, `theme_header_footer`, `wp_assets`, `html`, `css`, `js`.
- * @return {{id: number, slug: string, url: string}} The page.
+ * @param {Object} options `title`, `content`, `enabled`, `theme_header_footer`, `wp_assets`, `html`, `css`, `js`.
+ * @return {{id: number, slug: string, title: string, url: string}} The page.
  */
 function createPage( name, options = {} ) {
 	return lastJson( wp( [ 'eval-file', FIXTURES, 'create-page', name, JSON.stringify( options ) ] ) );
 }
 
 /**
- * Deletes every page and mapping of the suite (see tests/e2e/support/fixtures.php).
+ * Creates a Domain Router mapping; its value must contain `kklpm-e2e`.
  *
- * @return {{pages: number, mappings: number}} Objects deleted.
+ * @param {Object} options `type`, `value`, `page_id`, `active`, `is_canonical`.
+ * @return {{id: number, url: string}} The mapping.
+ */
+function createMapping( options ) {
+	return lastJson( wp( [ 'eval-file', FIXTURES, 'create-mapping', JSON.stringify( options ) ] ) );
+}
+
+/**
+ * Creates a user of a test, with the `kklpm-e2e-` login prefix.
+ *
+ * @param {string} name    Short name of the test (letters, digits, dashes).
+ * @param {Object} options `role` and `deny` (capabilities denied on the user).
+ * @return {{id: number, login: string, password: string}} The user.
+ */
+function createUser( name, options = {} ) {
+	return lastJson( wp( [ 'eval-file', FIXTURES, 'create-user', name, JSON.stringify( options ) ] ) );
+}
+
+/**
+ * Deletes every page, mapping and user of the suite (see tests/e2e/support/fixtures.php).
+ *
+ * @return {{pages: number, mappings: number, users: number}} Objects deleted.
  */
 function cleanupFixtures() {
 	return lastJson( wp( [ 'eval-file', FIXTURES, 'cleanup' ] ) );
 }
 
-module.exports = { wp, createPage, cleanupFixtures };
+module.exports = { wp, createPage, createMapping, createUser, cleanupFixtures };
