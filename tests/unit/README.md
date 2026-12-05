@@ -148,3 +148,7 @@ exists in the repository.
 The repository githooks are intended to run unit tests before commit.
 So keeping this suite fast and deterministic is important: it should stay small,
 reliable, and runnable on every machine after a fresh clone plus `composer install`.
+
+Git hook tooling has separate regression checks in
+[../hooks/README.md](../hooks/README.md), using temporary repositories and synthetic
+fixtures. They are not part of this PHP unit suite and do not require WordPress.

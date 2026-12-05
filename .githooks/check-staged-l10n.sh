@@ -1,38 +1,34 @@
 #!/usr/bin/env bash
-# Ensure staged languages/*.l10n.php files contain the ABSPATH guard.
-# Loco Translate regenerates these files and strips the guard on every export.
-# If the guard is missing it is injected automatically and the file is re-staged.
+# Validate staged translation guards without editing files or the index.
 set -euo pipefail
 
 echo "[KKLPM pre-commit] Running l10n guard check..." >&2
-
-if ! command -v git >/dev/null 2>&1; then
-	exit 0
-fi
-
-# Collect staged .l10n.php files under languages/.
-staged_l10n="$(git diff --cached --name-only --diff-filter=ACMR | grep '^languages/.*\.l10n\.php$' || true)"
-
-if [ -z "$staged_l10n" ]; then
-	exit 0
-fi
-
 repo_root="$(git rev-parse --show-toplevel)"
-fixed=0
-
-while IFS= read -r file; do
-	abs="$repo_root/$file"
-	if ! grep -q "defined.*ABSPATH" "$abs" 2>/dev/null; then
-		echo "[KKLPM pre-commit] ABSPATH guard missing — auto-fixing: $file" >&2
-		# Insert the guard on the line immediately after <?php.
-		awk 'NR==1 && /^<\?php$/ { print; print "defined( '"'"'ABSPATH'"'"' ) || exit;"; next } { print }' "$abs" > "$abs.tmp" && mv "$abs.tmp" "$abs"
-		git add "$abs"
-		fixed=1
+cd "$repo_root"
+staged_list="$(mktemp)"
+trap 'rm -f -- "$staged_list"' EXIT
+git diff --cached --name-only --diff-filter=ACMR -z > "$staged_list"
+failed=0
+while IFS= read -r -d '' file; do
+	case "$file" in
+		languages/*.l10n.php) ;;
+		*) continue ;;
+	esac
+	content="$(git show ":$file")"
+	# Require a standalone conventional guard, not a comment mentioning ABSPATH.
+	if grep -Eq "^[[:space:]]*defined[[:space:]]*\\([[:space:]]*['\"]ABSPATH['\"][[:space:]]*\\)[[:space:]]*\\|\\|[[:space:]]*(exit|die)[[:space:]]*(\\([[:space:]]*\\))?[[:space:]]*;" <<< "$content"; then
+		continue
+	else
+		status=$?
+		if [ "$status" -ne 1 ]; then
+			echo "[KKLPM pre-commit] Could not validate translation guard; commit blocked." >&2
+			exit 2
+		fi
+		printf '[KKLPM pre-commit] ABSPATH guard missing from staged file: %s\n' "$file" >&2
+		failed=1
 	fi
-done <<< "$staged_l10n"
-
-if [ "$fixed" -eq 1 ]; then
-	echo "[KKLPM pre-commit] ABSPATH guard added and files re-staged." >&2
+done < "$staged_list"
+if [ "$failed" -ne 0 ]; then
+	echo "Commit blocked. Add the ABSPATH guard explicitly, review the diff and stage the intended changes." >&2
+	exit 1
 fi
-
-exit 0

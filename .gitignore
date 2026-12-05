@@ -18,6 +18,10 @@ node_modules
 playwright-report
 test-results
 
+# wp-env local overrides (personal settings, never shared)
+.wp-env.override.json
+.wp-env.*.override.json
+
 # Composer
 /vendor/
 composer.lock

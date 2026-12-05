@@ -58,6 +58,18 @@ composer test:all          # Both suites
 
 Integration tests require a WordPress test library and a disposable test database; see `tests/integration/README.md` for setup instructions.
 
+### Git hooks
+
+The configured pre-commit hook checks staged additions for secrets, lints staged
+PHP with `php -l`, checks staged translation guards, then runs the PHP unit suite.
+It stops at the first failure without fixing or staging files. Secret diagnostics
+show added-line numbers, never matched values. `commit-msg` rejects AI attribution;
+the existing message convention remains under 72 characters.
+
+Check hook configuration with `git config --get core.hooksPath` (expected:
+`.githooks`). Hook tooling regressions run separately with Python 3, Bash, Git and
+PHP CLI; see [tests/hooks/README.md](tests/hooks/README.md).
+
 ## License
 
 GPL-2.0-or-later — the same license used by WordPress core. See [LICENSE](LICENSE) for the full text and [CHANGELOG.md](CHANGELOG.md) for release history.

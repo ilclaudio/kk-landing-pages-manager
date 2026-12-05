@@ -21,6 +21,10 @@
 		"test": "@php vendor/bin/phpunit",
 		"test:unit": "@php vendor/bin/phpunit --testsuite unit",
 		"test:integration": "@php vendor/bin/phpunit -c phpunit-integration.xml --testsuite integration",
+		"test:integration:docker": [
+			"Composer\\Config::disableProcessTimeout",
+			"npm run test:integration --"
+		],
 		"test:e2e": "npm run test:e2e",
 		"test:all": [
 			"@test:unit",

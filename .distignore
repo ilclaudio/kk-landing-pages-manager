@@ -20,6 +20,10 @@ composer.lock
 node_modules
 package.json
 package-lock.json
+.wp-env.inttest.json
+.wp-env.e2etest.json
+.wp-env.override.json
+.wp-env.*.override.json
 playwright.config.js
 playwright-report
 test-results

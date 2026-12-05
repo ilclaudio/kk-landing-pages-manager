@@ -2,8 +2,9 @@
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
-"$repo_root/.githooks/check-staged-secrets.sh"
-"$repo_root/.githooks/check-staged-l10n.sh"
+bash "$repo_root/.githooks/check-staged-secrets.sh"
+bash "$repo_root/.githooks/check-staged-php-lint.sh"
+bash "$repo_root/.githooks/check-staged-l10n.sh"
 
 echo "Running unit tests..."
 composer --working-dir="$repo_root" test:unit

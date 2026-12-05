@@ -9,16 +9,50 @@ if ( ! defined( 'KKLPM_RUNNING_TESTS' ) ) {
 	define( 'KKLPM_RUNNING_TESTS', true );
 }
 
-// Get the WordPress tests framework directory.
-$kklpm_tests_dir = getenv( 'WP_TESTS_DIR' );
+// Get the WordPress tests framework directory (set by wp-env inside its containers).
+$kklpm_tests_dir = rtrim( str_replace( '\\', '/', (string) getenv( 'WP_TESTS_DIR' ) ), '/' );
 
-if ( ! $kklpm_tests_dir ) {
+if ( '' === $kklpm_tests_dir ) {
+	// Legacy local path, kept until the Docker suite replaces it.
 	$kklpm_tests_dir = 'C:/WordpressDEV/wordpress-develop/tests/phpunit';
 }
 
-// Verify the path exists.
+// Verify the path exists. Exit with an error code: a missing library must never look like a passing run.
 if ( ! file_exists( $kklpm_tests_dir . '/includes/functions.php' ) ) {
-	die( "WordPress test library not found at: {$kklpm_tests_dir}\n" );
+	fwrite( STDERR, "WordPress test library not found at: {$kklpm_tests_dir}\nRun the suite in Docker with `npm run test:integration` (see tests/integration/README.md).\n" );
+	exit( 1 );
+}
+
+// Resolve the framework configuration the same way the framework does, unless one is given.
+$kklpm_tests_config = (string) getenv( 'WP_TESTS_CONFIG_FILE_PATH' );
+
+if ( '' === $kklpm_tests_config ) {
+	$kklpm_tests_config = dirname( $kklpm_tests_dir ) . '/wp-tests-config.php';
+
+	if ( ! file_exists( $kklpm_tests_config ) && 'phpunit' === basename( $kklpm_tests_dir ) && 'tests' === basename( dirname( $kklpm_tests_dir ) ) ) {
+		$kklpm_tests_config = dirname( $kklpm_tests_dir, 2 ) . '/wp-tests-config.php';
+	}
+}
+
+define( 'WP_TESTS_CONFIG_FILE_PATH', $kklpm_tests_config );
+
+// Safety net: the framework drops every table of the configured database. Load the configuration
+// first (the framework then skips it, it uses require_once) and refuse any database but the dedicated one.
+if ( ! is_readable( WP_TESTS_CONFIG_FILE_PATH ) ) {
+	fwrite( STDERR, 'WordPress test configuration not found: ' . WP_TESTS_CONFIG_FILE_PATH . "\n" );
+	exit( 1 );
+}
+
+require_once WP_TESTS_CONFIG_FILE_PATH;
+
+if ( ! defined( 'DB_NAME' ) || 'kklpm_wordpress_test' !== DB_NAME ) {
+	fwrite( STDERR, "Refusing to run: DB_NAME must be 'kklpm_wordpress_test' (the test framework empties the database).\n" );
+	exit( 1 );
+}
+
+// The framework requires the PHPUnit Polyfills; the copy shipped by wp-env has none, use the plugin's.
+if ( ! defined( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH' ) && is_dir( dirname( __DIR__ ) . '/vendor/yoast/phpunit-polyfills' ) ) {
+	define( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH', dirname( __DIR__ ) . '/vendor/yoast/phpunit-polyfills' );
 }
 
 // Give access to tests_add_filter() function.

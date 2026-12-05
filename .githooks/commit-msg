@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
+# Enforce AI-attribution policy; prefix/length automation remains deferred.
 set -euo pipefail
 
-echo "[KKLPM commit-msg] Check commit text ..." >&2
-
-if rg -qi '^Co-Authored-By:\s*Claude .*<noreply@anthropic\.com>$' "$1"; then
-	echo "Commit blocked: remove Co-Authored-By: Claude trailer" >&2
+echo "[KKLPM commit-msg] Checking AI attribution..." >&2
+ai_names='claude|chatgpt|codex|copilot|gemini|openai|anthropic'
+pattern="^Co-Authored-By:.*($ai_names)|^[[:space:]]*Generated with.*($ai_names)"
+if grep -Eiq "$pattern" "$1"; then
+	echo "Commit blocked: remove the AI attribution (Co-Authored-By or Generated with)." >&2
 	exit 1
+else
+	status=$?
+	if [ "$status" -ne 1 ]; then
+		echo "Commit blocked: the message could not be checked." >&2
+		exit 2
+	fi
 fi

@@ -719,7 +719,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		if ( '1' === $wp_assets ) {
 			// Same guards as the other wp_head() tests: the local test library ships an unbuilt `src/`.
 			remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-			$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+			$this->expect_inline_styles_notice_on_unbuilt_core();
 		}
 
 		$markup = $this->render_landing_template( $post );
@@ -856,7 +856,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		// The block theme branch now calls wp_head(); same guards as the other wp_head() tests.
 		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-		$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		$this->expect_inline_styles_notice_on_unbuilt_core();
 
 		$markup = $this->render_landing_template( $post );
 
@@ -886,7 +886,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		// Same guards as the other wp_head() tests: the local test library ships an unbuilt `src/`.
 		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-		$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		$this->expect_inline_styles_notice_on_unbuilt_core();
 
 		$events = array();
 
@@ -980,7 +980,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		// Same reason: block-library CSS is not built in this checkout, so
 		// wp_maybe_inline_styles() triggers a doing_it_wrong() notice on read failure.
-		$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		$this->expect_inline_styles_notice_on_unbuilt_core();
 
 		$head_called   = false;
 		$footer_called = false;
@@ -1055,7 +1055,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		);
 
 		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-		$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		$this->expect_inline_styles_notice_on_unbuilt_core();
 		$this->go_to( get_permalink( $post ) );
 
 		$markup = $this->render_landing_template( $post );
@@ -1095,7 +1095,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->set_permalink_structure( '/%postname%/' );
 
 		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-		$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		$this->expect_inline_styles_notice_on_unbuilt_core();
 		$this->go_to( home_url( '/promo/' ) );
 
 		$markup = $this->render_landing_template( $post );
@@ -1293,6 +1293,20 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Expects the wp_maybe_inline_styles incorrect-usage notice only on an unbuilt core.
+	 *
+	 * wordpress-develop's `src/` has no compiled block CSS, so wp_head() triggers that notice there;
+	 * a release build of WordPress (the Docker environment) ships the files and triggers nothing.
+	 *
+	 * @return void
+	 */
+	protected function expect_inline_styles_notice_on_unbuilt_core() {
+		if ( ! file_exists( ABSPATH . WPINC . '/css/dist/block-library/style.min.css' ) ) {
+			$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+		}
+	}
+
+	/**
 	 * Renders a direct (non-routed) visit to the page's permalink in the given rendering mode.
 	 *
 	 * The theme header/footer mode uses the block theme branch with fake template
@@ -1318,7 +1332,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		if ( $runs_wp_head ) {
 			// Same guards as the other wp_head() tests: the local test library ships an unbuilt `src/`.
 			remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-			$this->setExpectedIncorrectUsage( 'wp_maybe_inline_styles' );
+			$this->expect_inline_styles_notice_on_unbuilt_core();
 		}
 
 		$this->go_to( get_permalink( $post ) );
