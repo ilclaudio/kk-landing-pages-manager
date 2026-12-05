@@ -4,19 +4,21 @@ Questo documento descrive **come il plugin gestisce oggi il multilingua** (Step 
 
 ## Panoramica
 
-KKLPM non implementa una propria logica di traduzione. Si limita a fare da wrapper, dietro un confine interno stabile, verso i plugin di traduzione di terze parti gia` installati sul sito (WPML, Polylang, TranslatePress, Weglot, MultilingualPress).
+KKLPM non implementa una propria logica di traduzione. Si limita a fare da wrapper, dietro un confine interno stabile, verso i plugin di traduzione di terze parti gia` installati sul sito (WPML, Polylang, TranslatePress, Weglot).
+
+**MultilingualPress non e` supportato nella 1.0.0** (decisione del 2026-12-05): tiene ogni lingua su un sito diverso della rete multisite, mentre il Domain Router risolve le pagine solo nel sito corrente. La classe `KKLPM_Language_Adapter_MultilingualPress` resta nel codice per un supporto futuro, ma il resolver la esclude (costante `KKLPM_Language_Adapter_Resolver::EXCLUDED_ADAPTERS`, sottoclassi comprese) anche se aggiunta con il filtro di priorita`: con MultilingualPress attivo il plugin si comporta come su un sito monolingua (adapter Null).
 
 Il principio e` **adapter-first**: quando un plugin multilingua supportato e` attivo, il Domain Router chiede a quel plugin, tramite un adapter dedicato, quale sia la lingua corrente e quale sia la pagina tradotta corrispondente a un mapping. Quando nessun plugin multilingua e` attivo, un adapter Null lascia il comportamento identico a un sito monolingua.
 
 Il resto del plugin (matcher, repository, admin page) non conosce nessuna API di terze parti: parla solo con `KKLPM_Language_Adapter_Interface` tramite `KKLPM_Language_Adapter_Resolver`.
 
-**Un adapter per plugin, uno solo attivo per volta.** In `includes/language-adapters/` esiste una classe dedicata per ciascuno dei cinque plugin supportati (`KKLPM_Language_Adapter_WPML`, `..._Polylang`, `..._TranslatePress`, `..._Weglot`, `..._MultilingualPress`), piu` l'adapter Null di fallback: tutte e cinque le classi esistono sempre nel codice, indipendentemente da quali plugin siano installati. Ma su un sito reale e` normale che sia attivo un solo plugin di traduzione alla volta, quindi ad ogni richiesta il resolver seleziona **un solo adapter** — quello il cui plugin risulta effettivamente installato e attivo — e ignora gli altri quattro. Non c'e` nessuna logica che combina o interroga piu` plugin di traduzione insieme nella stessa richiesta.
+**Un adapter per plugin, uno solo attivo per volta.** In `includes/language-adapters/` esiste una classe dedicata per ciascuno dei cinque plugin supportati (`KKLPM_Language_Adapter_WPML`, `..._Polylang`, `..._TranslatePress`, `..._Weglot`, `..._MultilingualPress`), piu` l'adapter Null di fallback (l'adapter MultilingualPress e` escluso dalla selezione, vedi sopra): tutte e cinque le classi esistono sempre nel codice, indipendentemente da quali plugin siano installati. Ma su un sito reale e` normale che sia attivo un solo plugin di traduzione alla volta, quindi ad ogni richiesta il resolver seleziona **un solo adapter** — quello il cui plugin risulta effettivamente installato e attivo — e ignora gli altri quattro. Non c'e` nessuna logica che combina o interroga piu` plugin di traduzione insieme nella stessa richiesta.
 
 ## Come si configura
 
 Non c'e` nessuna configurazione dedicata da compilare nel plugin.
 
-1. Installa e attiva **uno solo** dei plugin supportati (WPML, Polylang, TranslatePress, Weglot, MultilingualPress).
+1. Installa e attiva **uno solo** dei plugin supportati (WPML, Polylang, TranslatePress, Weglot).
 2. Configuralo normalmente per conto suo (lingue attive, traduzioni delle pagine), seguendo la sua interfaccia abituale.
 3. Configura i mapping del Domain Router come sempre (`Settings -> Landing Domain Router`), puntando alla pagina sorgente. Il form non chiede e non mostra nessun campo lingua: la colonna `lang` esiste ancora nella tabella `wp_landing_domain_map` per compatibilita` tecnica, ma non viene letta da nessuna parte a runtime.
 4. Se non e` attivo nessun plugin multilingua, non serve fare nulla: il routing si comporta esattamente come prima dello Step 3.
@@ -24,7 +26,7 @@ Non c'e` nessuna configurazione dedicata da compilare nel plugin.
 Se sono installati piu` plugin multilingua contemporaneamente (caso non raccomandato), vince quello con priorita` piu` alta nell'ordine di default:
 
 ```
-WPML > Polylang > TranslatePress > Weglot > MultilingualPress > Null
+WPML > Polylang > TranslatePress > Weglot > Null
 ```
 
 L'ordine e` personalizzabile con un filtro standard WordPress, ad esempio per forzare Polylang anche se WPML risultasse tecnicamente rilevabile:
@@ -62,7 +64,7 @@ Ogni plugin ha un adapter dedicato in `includes/language-adapters/`, con rilevam
 | Polylang | `KKLPM_Language_Adapter_Polylang` | `function_exists('pll_current_language')` | `pll_current_language()` | `pll_get_post()` |
 | TranslatePress | `KKLPM_Language_Adapter_TranslatePress` | `defined('TRP_PLUGIN_VERSION')` | globale `$TRP_LANGUAGE` | stessa pagina fisica (TRP non ha una pagina separata per lingua) |
 | Weglot | `KKLPM_Language_Adapter_Weglot` | `defined('WEGLOT_VERSION')` | `weglot_get_current_language()` | stessa pagina fisica (Weglot non ha una pagina separata per lingua) |
-| MultilingualPress | `KKLPM_Language_Adapter_MultilingualPress` | `defined('MULTILINGUALPRESS_VERSION')` | lingua del sito corrente nella rete multisite | `mlp_get_linked_elements()`, filtrato per la lingua del sito collegato |
+| MultilingualPress (escluso nella 1.0.0, mai selezionato) | `KKLPM_Language_Adapter_MultilingualPress` | `defined('MULTILINGUALPRESS_VERSION')` | lingua del sito corrente nella rete multisite | `mlp_get_linked_elements()`, filtrato per la lingua del sito collegato |
 | Nessuno | `KKLPM_Language_Adapter_Null` | sempre attivo, ultima opzione | nessuna (`null`) | identity: restituisce sempre la stessa pagina sorgente |
 
 Per WPML e Polylang la traduzione e` un **post separato** (pagina tradotta con un proprio ID). Per TranslatePress e Weglot, invece, il contenuto viene tradotto dinamicamente sulla stessa pagina fisica tramite URL con prefisso lingua: l'adapter non ha nulla da tradurre a livello di ID pagina, quindi restituisce sempre l'ID sorgente. Per MultilingualPress la traduzione e` un post su un altro sito della rete multisite, collegato tramite le relazioni MLP.

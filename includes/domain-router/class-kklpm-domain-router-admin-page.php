@@ -115,7 +115,7 @@ class KKLPM_Domain_Router_Admin_Page {
 								<select name="mapping[type]" id="kklpm-domain-type">
 									<?php foreach ( KKLPM_Domain_Map_Repository::get_allowed_types() as $type ) : ?>
 										<option value="<?php echo esc_attr( $type ); ?>" <?php selected( $edit_mapping ? $edit_mapping['type'] : 'subdomain', $type ); ?>>
-											<?php echo esc_html( ucfirst( $type ) ); ?>
+											<?php echo esc_html( self::get_type_label( $type ) ); ?>
 										</option>
 									<?php endforeach; ?>
 								</select>
@@ -248,7 +248,7 @@ class KKLPM_Domain_Router_Admin_Page {
 						<?php foreach ( $mappings as $mapping ) : ?>
 							<tr>
 								<td><?php echo esc_html( (string) $mapping['id'] ); ?></td>
-								<td><?php echo esc_html( (string) $mapping['type'] ); ?></td>
+								<td><?php echo esc_html( self::get_type_label( (string) $mapping['type'] ) ); ?></td>
 								<td><code><?php echo esc_html( (string) $mapping['value'] ); ?></code></td>
 								<td><?php echo esc_html( $this->get_page_label( (int) $mapping['page_id'] ) ); ?></td>
 								<td><?php echo ! empty( $mapping['is_canonical'] ) ? esc_html__( 'Yes', 'landing-pages-manager' ) : esc_html__( 'No', 'landing-pages-manager' ); ?></td>
@@ -406,6 +406,22 @@ class KKLPM_Domain_Router_Admin_Page {
 		);
 
 		$this->redirect_with_notice( $updated ? 'toggled' : 'invalid' );
+	}
+
+	/**
+	 * Returns the translated label of a mapping type.
+	 *
+	 * @param string $type Mapping type (subdomain, subpath or external).
+	 * @return string Translated label, or the raw type when it is unknown.
+	 */
+	public static function get_type_label( $type ) {
+		$labels = array(
+			'subdomain' => __( 'Subdomain', 'landing-pages-manager' ),
+			'subpath'   => __( 'Subpath', 'landing-pages-manager' ),
+			'external'  => __( 'External', 'landing-pages-manager' ),
+		);
+
+		return isset( $labels[ $type ] ) ? $labels[ $type ] : (string) $type;
 	}
 
 	/**

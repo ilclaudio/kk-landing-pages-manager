@@ -47,6 +47,28 @@ class KKLPMLanguageAdapterRoutingTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures the priority filter cannot re-enable the excluded MultilingualPress adapter,
+	 * including subclasses of it.
+	 *
+	 * @return void
+	 */
+	public function test_priority_filter_cannot_select_multilingualpress_adapter() {
+		add_filter(
+			'kklpm_language_adapter_priority',
+			function () {
+				return array(
+					'KKLPM_Language_Adapter_MultilingualPress',
+					'KKLPM_Test_Active_MultilingualPress_Adapter',
+					'KKLPM_Language_Adapter_Null',
+				);
+			}
+		);
+
+		$this->assertTrue( ( new KKLPM_Test_Active_MultilingualPress_Adapter() )->is_active() );
+		$this->assertInstanceOf( KKLPM_Language_Adapter_Null::class, KKLPM_Language_Adapter_Resolver::get_active_adapter() );
+	}
+
+	/**
 	 * Ensures the router keeps resolving the source page unchanged when the
 	 * Null adapter is active, i.e. no multilingual plugin is present.
 	 *
@@ -439,5 +461,23 @@ class KKLPM_Test_Fake_Language_Adapter implements KKLPM_Language_Adapter_Interfa
 	 */
 	public function get_source_page_id( $page_id ) {
 		return isset( self::$source_pages[ $page_id ] ) ? (int) self::$source_pages[ $page_id ] : null;
+	}
+}
+
+
+if ( ! class_exists( 'KKLPM_Test_Active_MultilingualPress_Adapter' ) ) {
+	/**
+	 * MultilingualPress adapter forced active, to prove the resolver excludes it without defining the plugin constant.
+	 */
+	class KKLPM_Test_Active_MultilingualPress_Adapter extends KKLPM_Language_Adapter_MultilingualPress {
+
+		/**
+		 * Always active.
+		 *
+		 * @return bool
+		 */
+		public function is_active() {
+			return true;
+		}
 	}
 }

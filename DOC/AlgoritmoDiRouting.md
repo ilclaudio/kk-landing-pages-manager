@@ -309,7 +309,7 @@ Quindi il comportamento attuale e` volutamente semplice:
 
 Il router non usa "un mapping per ogni lingua" come flusso standard. Dopo aver risolto `host/path -> pagina sorgente` (sezioni 5-6), `KKLPM_Domain_Router_Module::resolve_translated_page_id()` chiede all'adapter multilingua attivo se esiste una traduzione:
 
-- se e` attivo un plugin supportato (WPML, Polylang, TranslatePress, Weglot o MultilingualPress), `KKLPM_Language_Adapter_Resolver` restituisce l'adapter corrispondente, che risolve lingua corrente e pagina tradotta;
+- se e` attivo un plugin supportato (WPML, Polylang, TranslatePress o Weglot), `KKLPM_Language_Adapter_Resolver` restituisce l'adapter corrispondente, che risolve lingua corrente e pagina tradotta; MultilingualPress e` escluso nella 1.0.0 e non viene mai selezionato;
 - se non e` attivo nessun plugin multilingua, il `Null adapter` lascia invariato il comportamento del router (nessuna risoluzione aggiuntiva, resta sulla pagina sorgente);
 - se l'adapter attivo non trova nessuna traduzione per la lingua corrente, il router resta comunque sulla pagina sorgente invece di fallire.
 

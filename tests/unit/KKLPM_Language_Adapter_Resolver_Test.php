@@ -77,6 +77,23 @@ class KKLPM_Language_Adapter_Resolver_Test extends TestCase {
 	}
 
 	/**
+	 * Ensure MultilingualPress is never selected in 1.0.0, even when the plugin is present.
+	 *
+	 * Runs in a separate process because defining the plugin marker constant is irreversible.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 *
+	 * @return void
+	 */
+	public function test_resolver_never_selects_multilingualpress_even_when_present() {
+		define( 'MULTILINGUALPRESS_VERSION', '5.0.0' );
+
+		$this->assertTrue( ( new KKLPM_Language_Adapter_MultilingualPress() )->is_active() );
+		$this->assertInstanceOf( KKLPM_Language_Adapter_Null::class, KKLPM_Language_Adapter_Resolver::get_active_adapter() );
+	}
+
+	/**
 	 * Ensure inactive concrete adapters return null/empty instead of touching
 	 * any WordPress or third-party API.
 	 *

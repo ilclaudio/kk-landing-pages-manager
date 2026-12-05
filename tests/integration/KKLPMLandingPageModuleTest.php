@@ -1238,6 +1238,11 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 			)
 		);
 
+		// On multisite only super admins have unfiltered_html, which the raw fields require.
+		if ( is_multisite() ) {
+			grant_super_admin( $admin_user_id );
+		}
+
 		wp_set_current_user( $admin_user_id );
 
 		return self::factory()->post->create_and_get(

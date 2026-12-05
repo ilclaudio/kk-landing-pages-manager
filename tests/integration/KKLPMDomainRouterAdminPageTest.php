@@ -481,6 +481,54 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
+	public function test_render_page_translates_mapping_type_labels_in_form_and_list() {
+		$page_id = $this->create_published_page( 'label-target' );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'external',
+				'value'   => 'www.example.org',
+				'page_id' => $page_id,
+				'active'  => 1,
+			)
+		);
+
+		$fake_translations = array(
+			'Subdomain' => 'Sottodominio-tradotto',
+			'Subpath'   => 'Percorso-tradotto',
+			'External'  => 'Esterno-tradotto',
+		);
+		$translate         = function ( $translation, $text, $domain ) use ( $fake_translations ) {
+			if ( 'landing-pages-manager' === $domain && isset( $fake_translations[ $text ] ) ) {
+				return $fake_translations[ $text ];
+			}
+
+			return $translation;
+		};
+
+		add_filter( 'gettext', $translate, 10, 3 );
+
+		ob_start();
+		$this->admin_page->render_page();
+		$markup = (string) ob_get_clean();
+
+		remove_filter( 'gettext', $translate, 10 );
+
+		// Form select: one translated option per type, technical values unchanged.
+		$this->assertMatchesRegularExpression( '#<option value="subdomain"[^>]*>\s*Sottodominio-tradotto\s*</option>#', $markup );
+		$this->assertMatchesRegularExpression( '#<option value="subpath"[^>]*>\s*Percorso-tradotto\s*</option>#', $markup );
+		$this->assertMatchesRegularExpression( '#<option value="external"[^>]*>\s*Esterno-tradotto\s*</option>#', $markup );
+
+		// Mapping list: the Type column shows the translated label, not the raw value.
+		$this->assertStringContainsString( '<td>Esterno-tradotto</td>', $markup );
+		$this->assertStringNotContainsString( '<td>external</td>', $markup );
+	}
+
+	/**
+	 * Ensures every mapping type renders its full URL in the list.
+	 *
+	 * @return void
+	 */
 	public function test_render_page_outputs_full_url_for_each_mapping_type() {
 		$page_id = $this->create_published_page( 'copy-link-target' );
 

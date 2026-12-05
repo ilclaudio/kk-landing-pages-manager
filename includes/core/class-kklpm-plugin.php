@@ -33,9 +33,23 @@ class KKLPM_Plugin {
 	/**
 	 * Runs plugin activation tasks.
 	 *
+	 * Network activation is refused in 1.0.0: provisioning (mapping table and
+	 * capabilities) only covers the current site, so the plugin must be
+	 * activated on each site individually. Dying here aborts activate_plugin()
+	 * before WordPress records the plugin as network-active.
+	 *
+	 * @param bool $network_wide Whether the plugin is being network activated.
 	 * @return void
 	 */
-	public static function activate() {
+	public static function activate( $network_wide = false ) {
+		if ( is_multisite() && $network_wide ) {
+			wp_die(
+				esc_html__( 'KK Landing Pages Manager cannot be network activated. Activate it on each site individually from that site\'s Plugins screen.', 'landing-pages-manager' ),
+				esc_html__( 'Network activation not supported', 'landing-pages-manager' ),
+				array( 'back_link' => true )
+			);
+		}
+
 		KKLPM_Domain_Map_Repository::create_table();
 		( new self() )->grant_default_capabilities();
 	}

@@ -13,6 +13,17 @@ defined( 'ABSPATH' ) || exit;
 class KKLPM_Language_Adapter_Resolver {
 
 	/**
+	 * Adapter classes excluded from selection, subclasses included.
+	 *
+	 * MultilingualPress keeps each language on a separate multisite site, while the
+	 * Domain Router only resolves pages on the current site: it is not supported in
+	 * 1.0.0 and cannot be re-enabled through the priority filter.
+	 *
+	 * @var string[]
+	 */
+	const EXCLUDED_ADAPTERS = array( 'KKLPM_Language_Adapter_MultilingualPress' );
+
+	/**
 	 * Cached active adapter instance for the current request.
 	 *
 	 * @var KKLPM_Language_Adapter_Interface|null
@@ -30,7 +41,7 @@ class KKLPM_Language_Adapter_Resolver {
 		}
 
 		foreach ( self::get_priority_order() as $adapter_class ) {
-			if ( ! class_exists( $adapter_class ) ) {
+			if ( ! is_string( $adapter_class ) || ! class_exists( $adapter_class ) || self::is_excluded_adapter( $adapter_class ) ) {
 				continue;
 			}
 
@@ -54,6 +65,22 @@ class KKLPM_Language_Adapter_Resolver {
 	}
 
 	/**
+	 * Whether an adapter class is excluded from selection.
+	 *
+	 * @param string $adapter_class Adapter class name.
+	 * @return bool
+	 */
+	protected static function is_excluded_adapter( $adapter_class ) {
+		foreach ( self::EXCLUDED_ADAPTERS as $excluded_class ) {
+			if ( is_a( $adapter_class, $excluded_class, true ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Resets the cached adapter selection. Intended for test isolation.
 	 *
 	 * @return void
@@ -73,7 +100,6 @@ class KKLPM_Language_Adapter_Resolver {
 			'KKLPM_Language_Adapter_Polylang',
 			'KKLPM_Language_Adapter_TranslatePress',
 			'KKLPM_Language_Adapter_Weglot',
-			'KKLPM_Language_Adapter_MultilingualPress',
 			'KKLPM_Language_Adapter_Null',
 		);
 
@@ -84,7 +110,8 @@ class KKLPM_Language_Adapter_Resolver {
 		/**
 		 * Filters the adapter class priority order.
 		 *
-		 * The first adapter whose `is_active()` returns true wins.
+		 * The first adapter whose `is_active()` returns true wins. Excluded
+		 * adapters (see EXCLUDED_ADAPTERS) are skipped even if listed here.
 		 *
 		 * @param string[] $default_order Adapter class names in priority order.
 		 */
