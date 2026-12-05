@@ -102,7 +102,7 @@ Optional HTTPS is outside this HTTP test procedure: it requires a trusted local 
 
 3. Mark one active mapping **Canonical**. Across the mapped URLs, check that the HTML has one canonical tag for the page and that it points to the selected mapping. With no canonical mapping, expect the native Page permalink. Repeat with the theme/asset toggles used by the site.
 4. Edit a mapping to select a second test Page and check the response changes. Disable or delete it: normal WordPress handling resumes (native content, homepage or 404 depending on the URL). Trash the target of an active mapping: expect 404. Use disposable content only.
-5. Check a subpath colliding with a different native Page/post: native content must win. Confirm an unrelated URL still behaves normally. For language scenarios, use [Multilingual behavior](GestioneMultilingua.md).
+5. Check a subpath colliding with a different native Page/post: native content must win. Confirm an unrelated URL still behaves normally. For language scenarios, use [Multilingual behavior](Multilingual.md).
 
 The historical `promo.lpmanager.test` alias can also be mapped to the test Page: add a full-host mapping for it and visit `http://promo.lpmanager.test/`. It is not a child of `lpmanager.local`; the current `subdomain` and `external` mapping types both match full hostnames exactly.
 

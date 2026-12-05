@@ -1,8 +1,8 @@
 === KK Landing Pages Manager ===
 Tags: landing page, custom html, domain mapping
-Requires at least: 6.2
+Requires at least: 7.1
 Tested up to: 7.1
-Requires PHP: 7.4
+Requires PHP: 8.3
 Stable tag: 0.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -76,7 +76,7 @@ No. Uninstalling retains landing-page content and the domain-mapping table. It r
 
 = Are the minimum WordPress and PHP versions fully tested? =
 
-The declared minimum requirements are WordPress 6.2 and PHP 7.4. The current Docker integration and browser test environments use WordPress 7.1.5 and PHP 8.3; verification at the declared minimum versions is still pending.
+The declared minimum requirements are WordPress 7.1 and PHP 8.3. The automated integration and browser tests run on WordPress 7.1.5 and PHP 8.3.
 
 == Changelog ==
 

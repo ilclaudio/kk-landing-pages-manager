@@ -1,41 +1,33 @@
 # Permissions
 
-KK Landing Pages Manager (KKLPM) does not define custom WordPress roles. Instead, it registers two custom capabilities and grants them to existing core roles. This keeps the Users screen unchanged and lets site administrators reassign access later with standard role-management tools.
+KKLPM adds capabilities to existing WordPress roles; it does not create custom roles.
 
-## Capabilities
+## Access
 
-| Capability | Purpose | Default roles |
-|---|---|---|
-| `kklpm_manage_landing_pages` | Enable/disable the landing page mode on a page and configure it: "Show theme header/footer", "Load WordPress CSS/JS". | Administrator, Editor |
-| `kklpm_manage_domain_router` | Access the Domain Router settings page and manage mappings (create, edit, enable/disable, delete, set canonical mapping). | Administrator |
+| Operation | Required capabilities | Default roles |
+| --- | --- | --- |
+| Enable landing mode and change rendering options | `kklpm_manage_landing_pages` and `edit_post` on the page | Administrator, Editor |
+| Edit raw HTML, CSS and JavaScript | The above, plus `unfiltered_html` | Administrator, Editor on single-site WordPress |
+| Manage domain mappings and canonical selection | `kklpm_manage_domain_router` | Administrator |
 
-Both capabilities are independent from each other. An Editor can manage landing pages but cannot access the Domain Router, unless an administrator explicitly grants `kklpm_manage_domain_router` to another role or user.
+WordPress normally grants `unfiltered_html` to Administrators and Editors on single-site installations. On multisite, only Super Admins can use it; site configuration can restrict it further.
 
-## Raw HTML/CSS/JS fields
+Without `unfiltered_html`, the raw fields are disabled and submitted changes to them are ignored. Landing settings remain editable with the other required permissions. Saves also check the page nonce and reject autosaves and revisions.
 
-The three raw content fields (HTML, CSS, JavaScript) in the Landing Page meta box are **not** gated by `kklpm_manage_landing_pages`. They remain gated by the native WordPress capability `unfiltered_html`, which by default only Administrators hold (on multisite, only Super Admins). This is intentional: these fields render unescaped markup and scripts, a materially higher-risk operation than toggling landing page settings, so it is kept on WordPress's own long-standing safeguard rather than the plugin's capability.
+## Enforcement and customization
 
-A user with `kklpm_manage_landing_pages` but without `unfiltered_html` can still enable the landing page and use the two boolean toggles; the raw fields are shown disabled and any submitted value for them is ignored on save.
+The landing module checks capabilities when registering its meta box and saving a page. The router checks its capability on the settings page and every save, delete and toggle handler. “Manage routes” links use the same router capability.
 
-## Where capabilities are enforced
+Default capabilities are granted on activation and checked again on every `admin_init`. Administrators can grant them to other roles or users, but removing a default grant from Administrator or Editor is temporary: the next check restores it.
 
-- `KKLPM_Landing_Page_Module::register_meta_box()` — the "Landing Page" meta box is only registered for users with `kklpm_manage_landing_pages`.
-- `KKLPM_Landing_Page_Module::can_save_meta_box()` — saving requires both `edit_post` on the specific page and `kklpm_manage_landing_pages`.
-- `KKLPM_Domain_Router_Admin_Page::CAPABILITY` (`kklpm_manage_domain_router`) — used by the settings page (`render_page()`) and by all three `admin-post.php` handlers (save, delete, toggle mapping).
-- The "Manage routes" links (Plugins list row, and inside the Landing Page meta box) are only rendered for users who hold `kklpm_manage_domain_router`.
+## Multisite and uninstall
 
-## Granting and upgrades
+Network activation is refused; activate separately on each site.
 
-Capabilities are granted through `KKLPM_Plugin::grant_default_capabilities()`, which adds each capability to its role only if not already present (no destructive writes, no removal of capabilities added manually by an administrator).
+Uninstall removes both plugin capabilities from roles on the **current site**. It retains page metadata and the mapping table, does not remove direct user grants, and does not clean up other sites in the network.
 
-This method runs in two places:
-- On plugin activation (`register_activation_hook`), for fresh installs.
-- On every `admin_init`, as a defensive fallback. `register_activation_hook` does not fire when a plugin is already active and its files are simply replaced during an update, so the `admin_init` check ensures existing installs receive the capabilities without requiring a manual deactivate/reactivate cycle.
+## Code and related guides
 
-## Uninstall
+Implementation: `includes/core/class-kklpm-plugin.php`, `class-kklpm-landing-page-module.php`, the domain-router admin class, and `uninstall.php`.
 
-`uninstall.php` removes both capabilities from every role that holds them when the plugin is deleted from the Plugins screen. It does not remove the Domain Router mapping table or any post meta; those are out of scope for this cleanup routine.
-
-## Custom roles in tests
-
-The automated test suite defines additional custom roles (for example `kklpm_limited_editor`) purely to isolate specific capability combinations in integration tests. These roles are created and removed within the test suite and are never registered by the plugin itself.
+See [Routing](Routing.md) and [Multilingual behavior](Multilingual.md).

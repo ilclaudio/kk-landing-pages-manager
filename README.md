@@ -10,12 +10,12 @@ The **Domain Router** lets a landing page be reached through a subdomain, a subp
 
 When the same landing page is reachable through multiple hosts, one mapping can be marked as **canonical**. The plugin resolves a single canonical URL for it — always from the mapped source page, even when a multilingual adapter serves a translated version — and emits exactly one `<link rel="canonical">` tag, integrating with WordPress core's own canonical output instead of printing a second one. Without a canonical mapping, it falls back to the page's native permalink.
 
-Multilingual support follows an **adapter-first** model: KKLPM ships one adapter per supported plugin (WPML, Polylang, TranslatePress, Weglot), each able to detect whether its own plugin is active. MultilingualPress is not supported in 1.0.0: it keeps each language on a separate multisite site, while the router only resolves pages on the current site, so its adapter is never selected (not even through the priority filter) and the plugin behaves as on a single-language site. At runtime only the adapter matching whichever plugin is actually active on the site is used — the others are simply not selected, not deleted or disabled. If none of them is active, a built-in Null adapter keeps routing behaving exactly as in a single-language site. See [DOC/GestioneMultilingua.md](DOC/GestioneMultilingua.md) for the full behavior (Italian).
+Multilingual support follows an **adapter-first** model: KKLPM ships one adapter per supported plugin (WPML, Polylang, TranslatePress, Weglot), each able to detect whether its own plugin is active. MultilingualPress is not supported in 1.0.0: it keeps each language on a separate multisite site, while the router only resolves pages on the current site, so its adapter is never selected (not even through the priority filter) and the plugin behaves as on a single-language site. At runtime only the adapter matching whichever plugin is actually active on the site is used — the others are simply not selected, not deleted or disabled. If none of them is active, a built-in Null adapter keeps routing behaving exactly as in a single-language site. See [DOC/Multilingual.md](DOC/Multilingual.md) for the full behavior.
 
 ## Requirements
 
-- WordPress 6.2 or later
-- PHP 7.4 or later
+- WordPress 7.1 or later
+- PHP 8.3 or later
 - No dependency on other plugins
 
 ## Installation
@@ -41,7 +41,7 @@ Setup and routing checks: [Local on Windows](DOC/System%20Configuration%20On%20L
 [XAMPP on Windows](DOC/System%20Configuration%20With%20Xampp.md),
 or [Apache on Linux](DOC/System%20Configuration%20With%20Apache%20On%20Linux.md).
 
-In the standard admin flow, the router does not expose a per-mapping language field: multilingual resolution is adapter-driven, not based on manually creating one route per language. A visitor can still request a specific language explicitly, or a landing page can offer a manual language switcher, via the `?kklpm_lang=xx` parameter — see [DOC/GestioneMultilingua.md](DOC/GestioneMultilingua.md) for the pattern.
+In the standard admin flow, the router does not expose a per-mapping language field: multilingual resolution is adapter-driven, not based on manually creating one route per language. A visitor can still request a specific language explicitly, or a landing page can offer a manual language switcher, via the `?kklpm_lang=xx` parameter — see [DOC/Multilingual.md](DOC/Multilingual.md) for the pattern.
 
 ## Permissions
 
