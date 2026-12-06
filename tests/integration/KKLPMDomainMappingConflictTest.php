@@ -2,7 +2,7 @@
 /**
  * Integration coverage for conflicting domain mappings.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

@@ -5,7 +5,7 @@
  * The plugin constants are defined in kk-landing-pages-manager.php when WordPress loads the plugin;
  * PHPStan does not execute that file, so they are declared here with their types.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 define( 'KKLPM_VERSION', '0.0.0' );

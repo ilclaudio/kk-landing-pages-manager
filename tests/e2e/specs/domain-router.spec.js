@@ -8,7 +8,7 @@
  * canonical per page, collisions with native content, canonical policy. Added here: the screen used as an
  * administrator uses it, and the answers of the web server to the mapped and unmapped URLs.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

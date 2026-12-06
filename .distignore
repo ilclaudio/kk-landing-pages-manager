@@ -65,6 +65,11 @@ VERSION.txt
 # Placeholder files of empty folders
 .gitkeep
 
+# Translations are supplied by translate.wordpress.org language packs; keep the POT source.
+*.po
+*.mo
+*.l10n.php
+
 # OS artifacts
 .DS_Store
 Thumbs.db

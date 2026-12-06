@@ -6,7 +6,7 @@
  * axe checks only the markup of the plugin (`.inside` of the meta box, the form and table of the router screen),
  * so issues of WordPress core around it do not hide or replace the result. Not covered by integration tests.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

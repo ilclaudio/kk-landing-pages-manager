@@ -2,7 +2,7 @@
 /**
  * Integration tests for the Domain Router admin page.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**
@@ -171,6 +171,31 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		$this->admin_page->handle_save_action();
 
 		$this->assertCount( 0, KKLPM_Domain_Map_Repository::get_all_mappings() );
+	}
+
+	/**
+	 * Ensures invalid subpaths cannot overwrite an existing mapping or its canonical flag.
+	 *
+	 * @return void
+	 */
+	public function test_handle_save_action_rejects_subpath_query_and_fragment() {
+		$page_id = $this->create_published_page( 'admin-invalid-subpath' );
+		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array( 'type' => 'subpath', 'value' => '/original', 'page_id' => $page_id, 'active' => 1, 'is_canonical' => 1 )
+		);
+		$original = KKLPM_Domain_Map_Repository::get_mapping( $mapping_id );
+
+		foreach ( array( '/promo?x=1', '/promo#details' ) as $value ) {
+			foreach ( array( 0, $mapping_id ) as $submitted_id ) {
+				$_POST = array(
+					'mapping_id' => $submitted_id,
+					KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+					'mapping' => array( 'type' => 'subpath', 'value' => $value, 'page_id' => $page_id, 'active' => 1, 'is_canonical' => 1 ),
+				);
+				$this->admin_page->handle_save_action();
+				$this->assertSame( array( $original ), KKLPM_Domain_Map_Repository::get_all_mappings() );
+			}
+		}
 	}
 
 	/**

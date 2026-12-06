@@ -2,7 +2,7 @@
 /**
  * Integration tests for runtime domain router behavior.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

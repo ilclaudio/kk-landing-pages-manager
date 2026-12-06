@@ -2,7 +2,7 @@
 /**
  * Landing page meta keys and helpers.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

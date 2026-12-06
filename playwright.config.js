@@ -5,7 +5,7 @@
  * One worker and no retries: tests share one WordPress, and a failure must be seen, not hidden by a retry.
  * Traces and screenshots are kept for failed tests only.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { defineConfig, devices } = require( '@playwright/test' );

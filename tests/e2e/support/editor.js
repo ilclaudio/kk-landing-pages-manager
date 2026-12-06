@@ -2,7 +2,7 @@
  * Helpers of the end-to-end suite for the WordPress admin: the Landing Page meta box in the block editor,
  * saving a page, signing in another user and the anonymous visitor.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { expect } = require( '@playwright/test' );

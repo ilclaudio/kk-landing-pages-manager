@@ -5,7 +5,7 @@
  * Add here only functions the code calls, always behind a `function_exists()` check in the adapters. WPML (filters)
  * and TranslatePress (global and option) need no stub.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /*

@@ -2,7 +2,7 @@
 /**
  * Language adapter for WPML.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

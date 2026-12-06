@@ -7,7 +7,7 @@
  * without the landing capability. Added here: the controls an Editor sees and can use, and the router screen
  * missing from the menu and refused by address.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

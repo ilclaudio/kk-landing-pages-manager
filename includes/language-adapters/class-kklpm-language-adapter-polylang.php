@@ -2,7 +2,7 @@
 /**
  * Language adapter for Polylang.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

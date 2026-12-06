@@ -3,7 +3,7 @@
  *
  * Arguments are passed as arrays to wp-env (never through a shell), so they behave the same on every system.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { spawnSync } = require( 'node:child_process' );

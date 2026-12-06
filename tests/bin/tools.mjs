@@ -5,7 +5,7 @@
  * Commands get their arguments as arrays and never run through a shell, so they behave the same on Windows,
  * Linux and macOS. Their output goes to the terminal as it is.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 import { spawnSync } from 'node:child_process';

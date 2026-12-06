@@ -7,7 +7,7 @@
  * only what needs a browser: the meta box script disables the WordPress CSS/JS option while the theme header/footer
  * is on.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

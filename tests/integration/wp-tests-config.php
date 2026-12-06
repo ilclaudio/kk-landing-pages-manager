@@ -9,7 +9,7 @@
  * Environment variables override the defaults: KKLPM_TEST_DB_HOST, KKLPM_TEST_DB_USER,
  * KKLPM_TEST_DB_PASSWORD, KKLPM_TEST_ABSPATH.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

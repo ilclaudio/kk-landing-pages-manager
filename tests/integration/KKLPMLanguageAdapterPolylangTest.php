@@ -6,7 +6,7 @@
  * tests exercise the adapter against the guarded pll_*() shims defined in
  * tests/bootstrap-integration.php, the same technique already used for ACF.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

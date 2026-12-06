@@ -2,7 +2,7 @@
 /**
  * Landing page editor and frontend module.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

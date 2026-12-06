@@ -10,7 +10,7 @@
  * Already covered by integration tests (KKLPMDomainRouterModuleTest): matching of subdomain and external mappings
  * with a simulated Host header, inactive mappings, invalid targets. Added here: the whole HTTP path.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

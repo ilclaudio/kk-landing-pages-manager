@@ -2,7 +2,7 @@
 /**
  * Main plugin bootstrap class.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -71,7 +71,6 @@ class KKLPM_Plugin {
 	 * @return void
 	 */
 	protected function register_hooks() {
-		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_action( 'admin_init', array( $this, 'maybe_upgrade_domain_router_schema' ) );
 		add_action( 'admin_init', array( $this, 'grant_default_capabilities' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( KKLPM_PLUGIN_FILE ), array( $this, 'add_plugin_action_links' ) );
@@ -142,18 +141,5 @@ class KKLPM_Plugin {
 		array_unshift( $links, $routes_link );
 
 		return $links;
-	}
-
-	/**
-	 * Loads the plugin text domain.
-	 *
-	 * @return void
-	 */
-	public function load_textdomain() {
-		load_plugin_textdomain(
-			'kk-landing-pages-manager',
-			false,
-			dirname( plugin_basename( KKLPM_PLUGIN_FILE ) ) . '/languages'
-		);
 	}
 }

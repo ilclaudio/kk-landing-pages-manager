@@ -2,7 +2,7 @@
 /**
  * Path utility helpers for Landing Pages Manager.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

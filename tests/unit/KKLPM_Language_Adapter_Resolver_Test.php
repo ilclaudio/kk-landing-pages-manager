@@ -2,7 +2,7 @@
 /**
  * Unit tests for the Language Adapter interface, Null adapter, and resolver.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 use PHPUnit\Framework\TestCase;

@@ -2,7 +2,7 @@
 /**
  * Integration tests for the landing page module behavior.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

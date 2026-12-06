@@ -2,7 +2,7 @@
 /**
  * Integration tests bootstrap.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 if ( ! defined( 'KKLPM_RUNNING_TESTS' ) ) {

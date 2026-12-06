@@ -106,34 +106,6 @@ class GitHooksTest(unittest.TestCase):
         self.stage("sample.txt", "ordinary text\n")
         self.assert_blocked(self.hook("check-staged-secrets.sh"))
 
-    def test_l10n_missing_guard_blocks_without_modifying_index_or_file(self):
-        name = "languages/sample.l10n.php"
-        target = self.stage(name, "<?php\nreturn array();\n")
-        target.write_text("<?php\n// Unstaged edit.\nreturn array();\n", encoding="utf-8")
-        before_file = target.read_bytes()
-        before_index = self.run_command("git", "show", ":" + name).stdout
-        result = self.hook("check-staged-l10n.sh")
-        self.assert_blocked(result)
-        self.assertEqual(before_file, target.read_bytes())
-        self.assertEqual(before_index, self.run_command("git", "show", ":" + name).stdout)
-
-    def test_l10n_checks_staged_guard_even_if_working_tree_is_fixed(self):
-        target = self.stage("languages/sample.l10n.php", "<?php\nreturn array();\n")
-        target.write_text("<?php\ndefined( 'ABSPATH' ) || exit;\nreturn array();\n", encoding="utf-8")
-        self.assert_blocked(self.hook("check-staged-l10n.sh"))
-
-    def test_l10n_accepts_staged_guard_despite_unstaged_changes(self):
-        target = self.stage(
-            "languages/path with spaces/sample.l10n.php",
-            "<?php\ndefined( 'ABSPATH' ) || exit;\nreturn array();\n",
-        )
-        target.write_text("<?php\nreturn array();\n", encoding="utf-8")
-        self.assertEqual(0, self.hook("check-staged-l10n.sh").returncode)
-
-    def test_l10n_comment_is_not_a_guard(self):
-        self.stage("languages/sample.l10n.php", "<?php\n// defined ABSPATH\nreturn array();\n")
-        self.assert_blocked(self.hook("check-staged-l10n.sh"))
-
     @unittest.skipUnless(shutil.which("php"), "PHP CLI is required")
     def test_php_syntax_checks_index_not_working_tree(self):
         target = self.stage("path with spaces/sample.php", "<?php\nfunction broken(\n")

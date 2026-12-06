@@ -2,7 +2,7 @@
 /**
  * Pure helpers for landing page view decisions.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

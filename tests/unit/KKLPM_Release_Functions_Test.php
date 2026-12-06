@@ -2,7 +2,7 @@
 /**
  * Unit tests for the pure helpers of the release build (bin/release-functions.php).
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 use PHPUnit\Framework\TestCase;
@@ -26,7 +26,7 @@ class KKLPM_Release_Functions_Test extends TestCase {
 			$this->assertFalse( kklpm_release_is_excluded( $kept, $patterns ), $kept );
 		}
 
-		foreach ( array( 'tests/unit/KKLPMPathUtilsTest.php', 'bin/build-zip.php', 'vendor/autoload.php', 'composer.json', 'composer.lock', 'package.json', 'phpstan.neon.dist', '.githooks/pre-commit', '.github/workflows/ci.yml', '.wp-env.inttest.json', 'README.md', 'DOC/Routing.md', 'languages/.gitkeep' ) as $dropped ) {
+		foreach ( array( 'tests/unit/KKLPMPathUtilsTest.php', 'bin/build-zip.php', 'vendor/autoload.php', 'composer.json', 'composer.lock', 'package.json', 'phpstan.neon.dist', '.githooks/pre-commit', '.github/workflows/ci.yml', '.wp-env.inttest.json', 'README.md', 'DOC/Routing.md', 'languages/.gitkeep', 'languages/kk-landing-pages-manager-it_IT.po', 'languages/kk-landing-pages-manager-it_IT.mo', 'languages/kk-landing-pages-manager-it_IT.l10n.php' ) as $dropped ) {
 			$this->assertTrue( kklpm_release_is_excluded( $dropped, $patterns ), $dropped );
 		}
 	}

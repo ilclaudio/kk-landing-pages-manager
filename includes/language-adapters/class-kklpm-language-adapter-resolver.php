@@ -2,7 +2,7 @@
 /**
  * Resolves the active multilingual plugin adapter.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

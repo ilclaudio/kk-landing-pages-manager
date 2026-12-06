@@ -2,7 +2,7 @@
 /**
  * Fallback adapter used when no multilingual plugin is active.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

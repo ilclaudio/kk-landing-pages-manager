@@ -12,7 +12,7 @@
  * for example `composer test:integration -- --filter Canonical`.
  * The guard of tests/bootstrap-integration.php refuses any database other than `kklpm_wordpress_test`.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 import { bin, fail, node, pluginDir, preflight } from './tools.mjs';

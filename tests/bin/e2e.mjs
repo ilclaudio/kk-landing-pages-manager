@@ -5,7 +5,7 @@
  * Started by `composer test:e2e` (or `npm run test:e2e`). Extra arguments go to Playwright, for example
  * `composer test:e2e -- -g "smoke"`; `npm run test:e2e:headed` and `npm run test:e2e:ui` pass `--headed` and `--ui`.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 import { bin, fail, node, preflight } from './tools.mjs';

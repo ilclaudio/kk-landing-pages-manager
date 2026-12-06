@@ -16,7 +16,7 @@
  *
  * Exit code 0 on success, 1 on any failure. Non-interactive (CI-ready).
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 require_once __DIR__ . '/release-functions.php';

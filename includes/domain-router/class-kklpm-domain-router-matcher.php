@@ -2,7 +2,7 @@
 /**
  * Pure matching helpers for the domain router.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -56,7 +56,7 @@ class KKLPM_Domain_Router_Matcher {
 	 *
 	 * @param string $type  Mapping type.
 	 * @param string $value Raw mapping value.
-	 * @return string|null Error code (`empty`, `scheme`, `host_format`), or null when valid.
+	 * @return string|null Error code (`empty`, `scheme`, `host_format`, `path_format`), or null when valid.
 	 */
 	public static function validate_mapping_value( $type, $value ) {
 		$value = trim( (string) $value );
@@ -67,6 +67,10 @@ class KKLPM_Domain_Router_Matcher {
 
 		if ( false !== strpos( $value, '://' ) ) {
 			return 'scheme';
+		}
+
+		if ( 'subpath' === $type && ( false !== strpos( $value, '?' ) || false !== strpos( $value, '#' ) ) ) {
+			return 'path_format';
 		}
 
 		if ( 'subdomain' === $type || 'external' === $type ) {

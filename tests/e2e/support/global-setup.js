@@ -3,7 +3,7 @@
  * by an interrupted run, turns off the welcome guide of the block editor and signs in the administrator once
  * (the session is reused by every test).
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { chromium } = require( '@playwright/test' );

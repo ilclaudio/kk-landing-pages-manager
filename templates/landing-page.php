@@ -2,7 +2,7 @@
 /**
  * Isolated landing page template.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

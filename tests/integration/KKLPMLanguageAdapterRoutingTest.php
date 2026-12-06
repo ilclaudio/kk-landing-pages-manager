@@ -2,7 +2,7 @@
 /**
  * Integration tests for language-aware routing in the Domain Router module.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

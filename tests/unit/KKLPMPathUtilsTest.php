@@ -2,7 +2,7 @@
 /**
  * Unit tests for KKLPM_Path_Utils.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 use PHPUnit\Framework\TestCase;

@@ -2,7 +2,7 @@
 /**
  * Integration smoke tests for plugin bootstrap.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**
@@ -11,12 +11,12 @@
 class KKLPMPluginBootstrapTest extends WP_UnitTestCase {
 
 	/**
-	 * Ensure the plugin registers its core i18n and landing page hooks.
+	 * Ensure the plugin registers its landing page hooks without a manual text-domain loader.
 	 *
 	 * @return void
 	 */
 	public function test_plugin_registers_expected_core_hooks() {
-		$this->assertTrue( $this->hook_has_callback( 'init', 'KKLPM_Plugin', 'load_textdomain' ) );
+		$this->assertFalse( $this->hook_has_callback( 'init', 'KKLPM_Plugin', 'load_textdomain' ) );
 		$this->assertTrue( $this->hook_has_callback( 'admin_init', 'KKLPM_Plugin', 'grant_default_capabilities' ) );
 		$this->assertTrue( $this->hook_has_callback( 'add_meta_boxes', 'KKLPM_Landing_Page_Module', 'register_meta_box' ) );
 		$this->assertTrue( $this->hook_has_callback( 'save_post_page', 'KKLPM_Landing_Page_Module', 'save_meta_box' ) );

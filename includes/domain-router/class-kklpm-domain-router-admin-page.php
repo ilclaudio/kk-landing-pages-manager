@@ -2,7 +2,7 @@
 /**
  * Admin CRUD page for domain router mappings.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -603,6 +603,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			'invalid_empty'       => __( 'The Value field cannot be empty.', 'kk-landing-pages-manager' ),
 			'invalid_scheme'      => __( 'Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo).', 'kk-landing-pages-manager' ),
 			'invalid_host_format' => __( 'Value contains characters that are not valid in a hostname.', 'kk-landing-pages-manager' ),
+			'invalid_path_format' => __( 'Subpath values must not include a query string (?) or a fragment (#). Enter only the path (e.g. /promo).', 'kk-landing-pages-manager' ),
 			'conflict'            => __( 'This address is already handled by another active mapping. Reload the list and check the existing mappings.', 'kk-landing-pages-manager' ),
 			'busy'                => __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'kk-landing-pages-manager' ),
 		);

@@ -13,10 +13,11 @@ from the PHP unit suite; they are not added to pre-commit automatically.
 The checks create temporary repositories and stage synthetic fixtures only there.
 They never commit, change the project's index or configure hooks. The scanner is
 tested with invented values, including assertions that diagnostics do not echo them.
-Other cases cover partially staged files, PHP syntax, translation guards without
-automatic edits/staging, and AI attribution while preserving human attribution.
+Other cases cover partially staged files, PHP syntax, and AI attribution while
+preserving human attribution. Translation catalogs are no longer bundled, so the
+former catalog-specific ABSPATH guard is removed; staged PHP syntax checks remain.
 
-The pre-commit hook runs the secret scan, staged PHP syntax, translation-guard check
-and existing PHP unit suite, stopping at the first failure. Prefix/length checks,
+The pre-commit hook runs the secret scan, staged PHP syntax and existing PHP unit
+suite, stopping at the first failure. Prefix/length checks,
 PHPCS and PHPStan automation remain deferred. The documented message convention
 remains under 72 characters; this change adds no length gate.

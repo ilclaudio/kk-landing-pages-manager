@@ -3,7 +3,7 @@
  * a page in the block editor, enables Landing Page with demo HTML, CSS and JavaScript, publishes, finds the
  * settings again after a reload, and the frontend serves the isolated landing instead of the theme.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

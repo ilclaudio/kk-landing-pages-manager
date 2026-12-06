@@ -2,7 +2,7 @@
 /**
  * Contract for multilingual plugin integrations.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

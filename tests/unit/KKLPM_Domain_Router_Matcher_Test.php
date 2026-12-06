@@ -2,7 +2,7 @@
 /**
  * Unit tests for KKLPM_Domain_Router_Matcher.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 use PHPUnit\Framework\TestCase;
@@ -62,6 +62,17 @@ class KKLPM_Domain_Router_Matcher_Test extends TestCase {
 		$this->assertSame( 'scheme', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subdomain', 'http://promo.example.com' ) );
 		$this->assertSame( 'scheme', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'external', 'https://www.example.org' ) );
 		$this->assertSame( 'scheme', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', 'http://example.com/promo' ) );
+	}
+
+	/**
+	 * Ensure query strings and fragments cannot become part of a subpath mapping.
+	 *
+	 * @return void
+	 */
+	public function test_validate_mapping_value_rejects_subpath_query_and_fragment() {
+		foreach ( array( '/promo?x=1', '/promo#details', '/promo?', '/promo#' ) as $value ) {
+			$this->assertSame( 'path_format', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', $value ), $value );
+		}
 	}
 
 	/**

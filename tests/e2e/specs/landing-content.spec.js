@@ -6,7 +6,7 @@
  * capabilities, raw content kept when disabled, backslashes preserved, template switch. Added here: the fields
  * shown and hidden by the meta box script, and the real save of the block editor followed by the frontend.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

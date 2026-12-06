@@ -4,7 +4,7 @@
  *
  * No WordPress, no network, no file writes: they are covered by tests/unit/KKLPM_Release_Functions_Test.php.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

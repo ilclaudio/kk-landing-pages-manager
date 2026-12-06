@@ -19,7 +19,7 @@
  *
  * Development only: never loaded by the plugin and never shipped (tests/ is left out of the ZIP).
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const KKLPM_E2E_PREFIX   = 'kklpm-e2e-';

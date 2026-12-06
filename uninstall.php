@@ -4,7 +4,7 @@
  *
  * Removes capabilities granted by the plugin from all roles that hold them.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;

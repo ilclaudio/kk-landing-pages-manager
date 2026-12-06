@@ -2,7 +2,7 @@
 /**
  * Runtime routing module for landing page domain mappings.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

@@ -2,7 +2,7 @@
 /**
  * Language adapter for TranslatePress.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

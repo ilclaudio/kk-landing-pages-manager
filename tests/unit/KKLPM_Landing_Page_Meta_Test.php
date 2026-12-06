@@ -2,7 +2,7 @@
 /**
  * Unit tests for KKLPM_Landing_Page_Meta constants.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 use PHPUnit\Framework\TestCase;

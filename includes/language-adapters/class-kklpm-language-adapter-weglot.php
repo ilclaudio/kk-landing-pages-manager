@@ -2,7 +2,7 @@
 /**
  * Language adapter for Weglot.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 defined( 'ABSPATH' ) || exit;

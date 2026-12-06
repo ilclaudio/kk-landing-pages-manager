@@ -6,7 +6,7 @@
  * Without arguments it walks the plugin directory, skipping dependencies, caches, reports and private
  * folders. Exit code 0 when every file is valid, 1 otherwise. Non-interactive (CI-ready).
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 $kklpm_root     = dirname( __DIR__ );

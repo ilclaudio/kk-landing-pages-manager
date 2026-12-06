@@ -2,7 +2,7 @@
  * Integration tests cover address equivalence, canonical safety and repository locking.
  * This browser test covers the actual redirect, retained form and corrective row actions.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );

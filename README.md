@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/ilclaudio/kk-landing-pages-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ilclaudio/kk-landing-pages-manager/actions/workflows/ci.yml)
 
-Create WordPress landing pages with custom HTML, CSS and JavaScript. Serve them through their native URL, a subpath, a subdomain or an external domain, using the same WordPress installation.
+Publish hand-coded landing pages from your existing WordPress site. Write the page in HTML, CSS and JavaScript (by hand, from a design tool or with an AI) and serve it on its normal URL, a subpath, a subdomain or an external domain, without a separate WordPress installation.
 
-The plugin provides isolated rendering, optional theme integration and canonical URL selection. It works without other plugins; multilingual integrations are optional.
+Typical uses: campaigns, product launches, events and small microsites. The plugin works without other plugins; multilingual integrations are optional.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 Only one mapping per normalized address can be active; inactive alternatives are allowed. Conflicts are rejected with a link to the existing mapping. Older duplicates are reported for manual correction.
 
-Matching is exact. A native page or post takes precedence over a conflicting subpath. Missing, trashed or non-Page targets produce a 404 query. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Disabling the mapping restores normal WordPress handling.
+Matching is exact. A native page or post takes precedence over a conflicting subpath. Missing, trashed or non-Page targets return a 404 page. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Disabling the mapping restores normal WordPress handling.
 
 An active mapping marked **Canonical** takes precedence over the page's native permalink. For mapped translations, canonical selection belongs to the source page. See [Routing](DOC/Routing.md) for the full policy.
 
@@ -45,6 +45,10 @@ An active mapping marked **Canonical** takes precedence over the page's native p
 - Polylang is verified with native permalinks and subpath mappings. WPML, TranslatePress and Weglot adapters are experimental; MultilingualPress is unsupported.
 - Network activation is refused; activate separately on each multisite site. Automated integration and browser tests cover single-site installations.
 - Uninstall retains page metadata and mappings; capability cleanup covers roles on the current site only.
+
+## Translations
+
+Translations come from WordPress.org language packs (text domain `kk-landing-pages-manager`). The plugin ships only the POT source; without a language pack the interface is in English.
 
 ## Documentation
 
@@ -106,7 +110,7 @@ GitHub Actions run the same commands (`.github/workflows/`):
 ### Git hooks
 
 The configured pre-commit hook checks staged additions for secrets, lints staged
-PHP with `php -l`, checks staged translation guards, then runs the PHP unit suite.
+PHP with `php -l`, then runs the PHP unit suite.
 It stops at the first failure without fixing or staging files. Secret diagnostics
 show added-line numbers, never matched values. `commit-msg` rejects AI attribution;
 the existing message convention remains under 72 characters.

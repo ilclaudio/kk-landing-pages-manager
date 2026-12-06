@@ -2,7 +2,7 @@
 /**
  * Integration tests for the domain map repository.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 /**

@@ -1,7 +1,7 @@
 /**
  * Paths and addresses shared by the configuration and the support files of the end-to-end suite.
  *
- * @package LandingPageManager
+ * @package KKLPM
  */
 
 const path = require( 'node:path' );
