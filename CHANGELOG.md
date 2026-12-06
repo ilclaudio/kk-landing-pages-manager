@@ -26,7 +26,7 @@ Planned first public release: **1.0.0**, matching the release notes prepared in 
 - Keep the mapped address when a mapping targets the static front page, instead of being redirected to the home URL by WordPress' canonical redirect.
 - Do not declare as canonical a subpath mapping that native content overrides; the page keeps its own permalink.
 - Print a document title in the isolated template with WordPress assets when the theme does not support `title-tag`.
-- Reject control characters in mapping values.
+- Reject control characters in mapping values, and escape them in debug log messages built from the request.
 - Pass the mapping table name as a `%i` identifier placeholder in every repository query.
 - Exit early when a plugin PHP file is requested directly.
 

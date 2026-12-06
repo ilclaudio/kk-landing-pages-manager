@@ -123,6 +123,36 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures visitor-controlled request data cannot add lines to the warning log: a subdomain mapping matches
+	 * any path, and the decoded path of %0D%0A would otherwise become a raw line break in the message.
+	 *
+	 * @return void
+	 */
+	public function test_warning_log_neutralizes_control_characters_from_the_request() {
+		$page_id = $this->create_published_page( 'theme-page' );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subdomain',
+				'value'   => 'promo.example.org',
+				'page_id' => $page_id,
+				'active'  => 1,
+			)
+		);
+
+		$_SERVER['HTTP_HOST'] = 'promo.example.org';
+		$wp                   = new WP();
+		$wp->request          = 'x%0D%0AKKLPM%20fake%20line';
+
+		$this->module->handle_parse_request( $wp );
+
+		$this->assertSame( $page_id, (int) $wp->query_vars['page_id'] );
+		$this->assertCount( 1, $this->module->warning_messages );
+		$this->assertDoesNotMatchRegularExpression( '/[\x00-\x1F\x7F]/', $this->module->warning_messages[0] );
+		$this->assertStringContainsString( 'KKLPM fake line', $this->module->warning_messages[0] );
+	}
+
+	/**
 	 * Ensures inactive mappings do not hijack normal requests.
 	 *
 	 * @return void
@@ -415,6 +445,40 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 
 		$this->assertSame( $landing_id, get_queried_object_id() );
 		$this->assertSame( 'http://example.org/promo/', redirect_canonical( $requested_url, false ) );
+	}
+
+	/**
+	 * Ensures a routed subpath request on the www variant of the home host keeps the native www/non-www redirect,
+	 * while the same path on an unrelated host is not sent to the home host.
+	 *
+	 * @return void
+	 */
+	public function test_redirect_canonical_keeps_www_normalization_for_routed_subpath() {
+		$this->set_permalink_structure( '/%postname%/' );
+		$landing_id = $this->create_published_page( 'routed-landing' );
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subpath',
+				'value'   => '/promo',
+				'page_id' => $landing_id,
+				'active'  => 1,
+			)
+		);
+
+		$_SERVER['HTTP_HOST'] = 'www.example.org';
+		$requested_url        = 'http://www.example.org/promo/';
+		$this->go_to( $requested_url );
+
+		$this->assertSame( $landing_id, get_queried_object_id() );
+		$this->assertSame( 'http://example.org/promo/', redirect_canonical( $requested_url, false ) );
+
+		$this->assertSame(
+			'http://example.org/promo/',
+			$this->module->filter_redirect_canonical( 'http://example.org/promo/', 'http://www.example.org/promo/' )
+		);
+		$this->assertFalse(
+			$this->module->filter_redirect_canonical( 'http://example.org/promo/', 'http://other.example.net/promo/' )
+		);
 	}
 
 	/**

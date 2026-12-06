@@ -57,8 +57,8 @@ class KKLPM_Domain_Router_Module {
 	 * Keeps the address of a request the router served, cancelling a WordPress canonical redirect that would leave it.
 	 *
 	 * Without this, redirect_canonical() sends a mapping that targets the static front page to
-	 * home_url( '/' ) before rendering. A redirect that keeps the same host and path, such as the one
-	 * adding the final slash, is preserved. Only requests with a resolved routed page are affected:
+	 * home_url( '/' ) before rendering. A redirect that keeps the mapped address is preserved: the same
+	 * path on the same host (such as adding the final slash) or on the www/non-www variant of the home host. Only requests with a resolved routed page are affected:
 	 * every other request, including the 404 of an invalid mapping, keeps the native redirects.
 	 *
 	 * @param string|false $redirect_url  Redirect URL computed by WordPress, or false.
@@ -70,30 +70,42 @@ class KKLPM_Domain_Router_Module {
 			return $redirect_url;
 		}
 
-		return self::is_same_address( (string) $redirect_url, (string) $requested_url ) ? $redirect_url : false;
+		return self::keeps_mapped_address( (string) $redirect_url, (string) $requested_url ) ? $redirect_url : false;
 	}
 
 	/**
-	 * Whether two URLs point to the same host and path, ignoring host case, percent-encoding and the final slash.
+	 * Whether a canonical redirect keeps the mapped address: the same path, ignoring percent-encoding and the
+	 * final slash, on the same host or, moving to the home host, on its www/non-www variant.
 	 *
-	 * @param string $first_url  First URL.
-	 * @param string $second_url Second URL.
+	 * @param string $redirect_url  Redirect URL computed by WordPress.
+	 * @param string $requested_url Requested URL.
 	 * @return bool
 	 */
-	protected static function is_same_address( $first_url, $second_url ) {
-		$first  = wp_parse_url( $first_url );
-		$second = wp_parse_url( $second_url );
+	protected static function keeps_mapped_address( $redirect_url, $requested_url ) {
+		$redirect  = wp_parse_url( $redirect_url );
+		$requested = wp_parse_url( $requested_url );
 
-		if ( ! is_array( $first ) || ! is_array( $second ) ) {
+		if ( ! is_array( $redirect ) || ! is_array( $requested ) ) {
 			return false;
 		}
 
-		$first_host  = KKLPM_Domain_Router_Matcher::normalize_host( isset( $first['host'] ) ? $first['host'] : '' );
-		$second_host = KKLPM_Domain_Router_Matcher::normalize_host( isset( $second['host'] ) ? $second['host'] : '' );
-		$first_path  = KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( isset( $first['path'] ) ? $first['path'] : '' );
-		$second_path = KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( isset( $second['path'] ) ? $second['path'] : '' );
+		$redirect_host  = KKLPM_Domain_Router_Matcher::normalize_host( isset( $redirect['host'] ) ? $redirect['host'] : '' );
+		$requested_host = KKLPM_Domain_Router_Matcher::normalize_host( isset( $requested['host'] ) ? $requested['host'] : '' );
+		$redirect_path  = KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( isset( $redirect['path'] ) ? $redirect['path'] : '' );
+		$requested_path = KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( isset( $requested['path'] ) ? $requested['path'] : '' );
 
-		return '' !== $first_host && $first_host === $second_host && $first_path === $second_path;
+		if ( '' === $redirect_host || $redirect_path !== $requested_path ) {
+			return false;
+		}
+
+		if ( $redirect_host === $requested_host ) {
+			return true;
+		}
+
+		$home_host = KKLPM_Domain_Router_Matcher::normalize_host( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+
+		return $redirect_host === $home_host
+			&& ( 'www.' . $redirect_host === $requested_host || 'www.' . $requested_host === $redirect_host );
 	}
 
 	/**
@@ -211,10 +223,10 @@ class KKLPM_Domain_Router_Module {
 			sprintf(
 				'KKLPM warning: matched mapping "%1$s:%2$s" to page %3$d, but landing page mode is disabled for that page. Request host="%4$s" path="%5$s".',
 				isset( $matched_mapping['type'] ) ? (string) $matched_mapping['type'] : '',
-				isset( $matched_mapping['value'] ) ? (string) $matched_mapping['value'] : '',
+				isset( $matched_mapping['value'] ) ? self::format_log_value( $matched_mapping['value'] ) : '',
 				(int) $page_id,
-				(string) $host,
-				(string) $normalized_path
+				self::format_log_value( $host ),
+				self::format_log_value( $normalized_path )
 			)
 		);
 	}
@@ -230,6 +242,17 @@ class KKLPM_Domain_Router_Module {
 		}
 
 		return defined( 'WP_DEBUG' ) && WP_DEBUG;
+	}
+
+	/**
+	 * Escapes control characters in a value written to a log message, so request data such as a decoded
+	 * %0D%0A cannot start a new, forged log line. Visible characters are kept for diagnosis.
+	 *
+	 * @param mixed $value Value to include in the message.
+	 * @return string
+	 */
+	protected static function format_log_value( $value ) {
+		return addcslashes( is_scalar( $value ) ? (string) $value : '', "\0..\37\177" );
 	}
 
 	/**
@@ -324,11 +347,11 @@ class KKLPM_Domain_Router_Module {
 				'KKLPM warning: translation fallback to source page %1$d because translated page %2$d for language "%3$s" is invalid for mapping "%4$s:%5$s". Request host="%6$s" path="%7$s".',
 				(int) $source_page_id,
 				(int) $translated_id,
-				(string) $lang,
+				self::format_log_value( $lang ),
 				isset( $matched_mapping['type'] ) ? (string) $matched_mapping['type'] : '',
-				isset( $matched_mapping['value'] ) ? (string) $matched_mapping['value'] : '',
-				(string) $host,
-				(string) $normalized_path
+				isset( $matched_mapping['value'] ) ? self::format_log_value( $matched_mapping['value'] ) : '',
+				self::format_log_value( $host ),
+				self::format_log_value( $normalized_path )
 			)
 		);
 	}
@@ -355,11 +378,11 @@ class KKLPM_Domain_Router_Module {
 				'KKLPM warning: translation fallback to source page %1$d because translated page %2$d for language "%3$s" is not enabled as a landing page for mapping "%4$s:%5$s". Request host="%6$s" path="%7$s".',
 				(int) $source_page_id,
 				(int) $translated_id,
-				(string) $lang,
+				self::format_log_value( $lang ),
 				isset( $matched_mapping['type'] ) ? (string) $matched_mapping['type'] : '',
-				isset( $matched_mapping['value'] ) ? (string) $matched_mapping['value'] : '',
-				(string) $host,
-				(string) $normalized_path
+				isset( $matched_mapping['value'] ) ? self::format_log_value( $matched_mapping['value'] ) : '',
+				self::format_log_value( $host ),
+				self::format_log_value( $normalized_path )
 			)
 		);
 	}
