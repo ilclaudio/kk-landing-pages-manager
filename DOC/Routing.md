@@ -11,7 +11,7 @@ The Domain Router selects the page; the Landing Page Module selects the template
 5. It sets the WordPress query to the resolved page, retaining both source and destination IDs.
 6. WordPress applies its visibility rules; on `template_include`, the plugin selects the rendering mode.
 
-The router rewrites the query internally without issuing an HTTP redirect. For a request it served, it also cancels WordPress' canonical redirect (`redirect_canonical`), so a mapping that targets the static front page keeps its address instead of moving to the home URL. Requests the router did not serve keep the native redirects; other components may still redirect requests.
+The router rewrites the query internally without issuing an HTTP redirect. For a request it served, it also cancels a WordPress canonical redirect (`redirect_canonical`) that would leave the mapped address, so a mapping that targets the static front page keeps its address instead of moving to the home URL. Redirects that keep the same host and path, such as adding the final slash, still apply. Requests the router did not serve keep the native redirects; other components may still redirect requests.
 
 ## Matching rules
 

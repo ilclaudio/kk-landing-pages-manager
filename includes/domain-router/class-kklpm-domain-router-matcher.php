@@ -89,7 +89,8 @@ class KKLPM_Domain_Router_Matcher {
 			return 'scheme';
 		}
 
-		if ( mb_strlen( $value ) > self::MAX_VALUE_LENGTH ) {
+		// Measure the value as it is stored: a subpath gains its leading slash when normalized.
+		if ( mb_strlen( self::normalize_mapping_value( $type, $value ) ) > self::MAX_VALUE_LENGTH ) {
 			return 'too_long';
 		}
 

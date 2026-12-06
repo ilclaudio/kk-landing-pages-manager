@@ -121,6 +121,18 @@ class KKLPM_Domain_Router_Matcher_Test extends TestCase {
 	}
 
 	/**
+	 * Ensure the limit applies to the stored, normalized value: a subpath without its leading slash gains one
+	 * character when normalized, and must not exceed the column after normalization.
+	 *
+	 * @return void
+	 */
+	public function test_validate_mapping_value_measures_the_normalized_value() {
+		$this->assertSame( 'too_long', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', str_repeat( 'a', 255 ) ) );
+		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', str_repeat( 'a', 254 ) ) );
+		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', '/' . str_repeat( 'a', 254 ) . '/' ) );
+	}
+
+	/**
 	 * Ensure the root subpath is rejected: subpath mappings ignore the host, so it would replace every front page.
 	 *
 	 * @return void

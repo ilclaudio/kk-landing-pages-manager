@@ -333,6 +333,30 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures a routed request keeps the native redirects that preserve its address, such as the final slash.
+	 *
+	 * @return void
+	 */
+	public function test_redirect_canonical_keeps_trailing_slash_redirect_for_routed_subpath() {
+		$this->set_permalink_structure( '/%postname%/' );
+		$landing_id = $this->create_published_page( 'routed-landing' );
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subpath',
+				'value'   => '/promo',
+				'page_id' => $landing_id,
+				'active'  => 1,
+			)
+		);
+
+		$requested_url = 'http://example.org/promo';
+		$this->go_to( $requested_url );
+
+		$this->assertSame( $landing_id, get_queried_object_id() );
+		$this->assertSame( 'http://example.org/promo/', redirect_canonical( $requested_url, false ) );
+	}
+
+	/**
 	 * Ensures requests the router did not handle keep the native front-page redirect.
 	 *
 	 * @return void

@@ -50,25 +50,50 @@ class KKLPM_Domain_Router_Module {
 	public function register() {
 		add_action( 'parse_request', array( $this, 'handle_parse_request' ) );
 		add_filter( 'get_canonical_url', array( $this, 'filter_canonical_url' ), 10, 2 );
-		add_filter( 'redirect_canonical', array( $this, 'filter_redirect_canonical' ) );
+		add_filter( 'redirect_canonical', array( $this, 'filter_redirect_canonical' ), 10, 2 );
 	}
 
 	/**
-	 * Keeps the address of a request the router served, cancelling WordPress' canonical redirect.
+	 * Keeps the address of a request the router served, cancelling a WordPress canonical redirect that would leave it.
 	 *
 	 * Without this, redirect_canonical() sends a mapping that targets the static front page to
-	 * home_url( '/' ) before rendering. Only requests with a resolved routed page are affected:
+	 * home_url( '/' ) before rendering. A redirect that keeps the same host and path, such as the one
+	 * adding the final slash, is preserved. Only requests with a resolved routed page are affected:
 	 * every other request, including the 404 of an invalid mapping, keeps the native redirects.
 	 *
-	 * @param string|false $redirect_url Redirect URL computed by WordPress, or false.
+	 * @param string|false $redirect_url  Redirect URL computed by WordPress, or false.
+	 * @param string       $requested_url Requested URL.
 	 * @return string|false
 	 */
-	public function filter_redirect_canonical( $redirect_url ) {
-		if ( (int) get_query_var( self::RESOLVED_PAGE_ID_QUERY_VAR, 0 ) > 0 ) {
+	public function filter_redirect_canonical( $redirect_url, $requested_url = '' ) {
+		if ( ! $redirect_url || (int) get_query_var( self::RESOLVED_PAGE_ID_QUERY_VAR, 0 ) <= 0 ) {
+			return $redirect_url;
+		}
+
+		return self::is_same_address( (string) $redirect_url, (string) $requested_url ) ? $redirect_url : false;
+	}
+
+	/**
+	 * Whether two URLs point to the same host and path, ignoring host case, percent-encoding and the final slash.
+	 *
+	 * @param string $first_url  First URL.
+	 * @param string $second_url Second URL.
+	 * @return bool
+	 */
+	protected static function is_same_address( $first_url, $second_url ) {
+		$first  = wp_parse_url( $first_url );
+		$second = wp_parse_url( $second_url );
+
+		if ( ! is_array( $first ) || ! is_array( $second ) ) {
 			return false;
 		}
 
-		return $redirect_url;
+		$first_host  = KKLPM_Domain_Router_Matcher::normalize_host( isset( $first['host'] ) ? $first['host'] : '' );
+		$second_host = KKLPM_Domain_Router_Matcher::normalize_host( isset( $second['host'] ) ? $second['host'] : '' );
+		$first_path  = KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( isset( $first['path'] ) ? $first['path'] : '' );
+		$second_path = KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( isset( $second['path'] ) ? $second['path'] : '' );
+
+		return '' !== $first_host && $first_host === $second_host && $first_path === $second_path;
 	}
 
 	/**
