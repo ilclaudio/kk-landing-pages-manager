@@ -58,12 +58,20 @@ class KKLPM_Domain_Router_Admin_Page {
 	protected $notice_args = array();
 
 	/**
+	 * Hook suffix of the settings page, used to load its script only there.
+	 *
+	 * @var string
+	 */
+	protected $page_hook = '';
+
+	/**
 	 * Registers admin hooks.
 	 *
 	 * @return void
 	 */
 	public function register() {
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_page_script' ) );
 		add_action( 'admin_post_kklpm_domain_router_save_mapping', array( $this, 'handle_save_action' ) );
 		add_action( 'admin_post_kklpm_domain_router_delete_mapping', array( $this, 'handle_delete_action' ) );
 		add_action( 'admin_post_kklpm_domain_router_toggle_mapping', array( $this, 'handle_toggle_action' ) );
@@ -75,12 +83,54 @@ class KKLPM_Domain_Router_Admin_Page {
 	 * @return void
 	 */
 	public function register_menu() {
-		add_options_page(
+		$this->page_hook = (string) add_options_page(
 			__( 'Landing Domain Router', 'kk-landing-pages-manager' ),
 			__( 'Landing Domain Router', 'kk-landing-pages-manager' ),
 			self::CAPABILITY,
 			self::PAGE_SLUG,
 			array( $this, 'render_page' )
+		);
+	}
+
+	/**
+	 * Enqueues the settings page script on that page only.
+	 *
+	 * @param string $hook_suffix Current admin page hook suffix.
+	 * @return void
+	 */
+	public function enqueue_page_script( $hook_suffix ) {
+		if ( '' === $this->page_hook || $this->page_hook !== $hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'kklpm-domain-router-admin',
+			KKLPM_PLUGIN_URL . 'assets/js/domain-router-admin.js',
+			array(),
+			KKLPM_VERSION,
+			array( 'in_footer' => true )
+		);
+	}
+
+	/**
+	 * Placeholder and hint shown for each mapping type.
+	 *
+	 * @return array<string, array{placeholder: string, hint: string}>
+	 */
+	public static function get_value_hints() {
+		return array(
+			'subdomain' => array(
+				'placeholder' => 'promo.example.com',
+				'hint'        => __( 'Full hostname only — no http:// or https:// prefix, no path.', 'kk-landing-pages-manager' ),
+			),
+			'external'  => array(
+				'placeholder' => 'www.example.org',
+				'hint'        => __( 'Full external hostname only — no http:// or https:// prefix, no path.', 'kk-landing-pages-manager' ),
+			),
+			'subpath'   => array(
+				'placeholder' => '/promo',
+				'hint'        => __( 'Path starting with / — no http:// or https:// prefix, no host.', 'kk-landing-pages-manager' ),
+			),
 		);
 	}
 
@@ -147,8 +197,9 @@ class KKLPM_Domain_Router_Admin_Page {
 							<th scope="row"><label for="kklpm-domain-type"><?php esc_html_e( 'Type', 'kk-landing-pages-manager' ); ?></label></th>
 							<td>
 								<select name="mapping[type]" id="kklpm-domain-type">
+									<?php $value_hints = self::get_value_hints(); ?>
 									<?php foreach ( KKLPM_Domain_Map_Repository::get_allowed_types() as $type ) : ?>
-										<option value="<?php echo esc_attr( $type ); ?>" <?php selected( $form_mapping ? $form_mapping['type'] : 'subdomain', $type ); ?>>
+										<option value="<?php echo esc_attr( $type ); ?>" data-placeholder="<?php echo esc_attr( $value_hints[ $type ]['placeholder'] ?? '' ); ?>" data-hint="<?php echo esc_attr( $value_hints[ $type ]['hint'] ?? '' ); ?>" <?php selected( $form_mapping ? $form_mapping['type'] : 'subdomain', $type ); ?>>
 											<?php echo esc_html( self::get_type_label( $type ) ); ?>
 										</option>
 									<?php endforeach; ?>
@@ -221,46 +272,6 @@ class KKLPM_Domain_Router_Admin_Page {
 				</table>
 				<?php submit_button( $edit_mapping ? __( 'Update Mapping', 'kk-landing-pages-manager' ) : __( 'Add Mapping', 'kk-landing-pages-manager' ) ); ?>
 			</form>
-			<script>
-				( function() {
-					var typeField  = document.getElementById( 'kklpm-domain-type' );
-					var valueField = document.getElementById( 'kklpm-domain-value' );
-					var hintField  = document.getElementById( 'kklpm-domain-value-hint' );
-
-					if ( ! typeField || ! valueField || ! hintField ) {
-						return;
-					}
-
-					var hints = {
-						subdomain: {
-							placeholder: 'promo.example.com',
-							hint: <?php echo wp_json_encode( __( 'Full hostname only — no http:// or https:// prefix, no path.', 'kk-landing-pages-manager' ) ); ?>
-						},
-						external: {
-							placeholder: 'www.example.org',
-							hint: <?php echo wp_json_encode( __( 'Full external hostname only — no http:// or https:// prefix, no path.', 'kk-landing-pages-manager' ) ); ?>
-						},
-						subpath: {
-							placeholder: '/promo',
-							hint: <?php echo wp_json_encode( __( 'Path starting with / — no http:// or https:// prefix, no host.', 'kk-landing-pages-manager' ) ); ?>
-						}
-					};
-
-					function syncValueHint() {
-						var config = hints[ typeField.value ];
-
-						if ( ! config ) {
-							return;
-						}
-
-						valueField.placeholder = config.placeholder;
-						hintField.textContent = config.hint;
-					}
-
-					typeField.addEventListener( 'change', syncValueHint );
-					syncValueHint();
-				}() );
-			</script>
 
 			<h2><?php esc_html_e( 'Existing Mappings', 'kk-landing-pages-manager' ); ?></h2>
 			<?php if ( empty( $mappings ) ) : ?>
@@ -298,7 +309,7 @@ class KKLPM_Domain_Router_Admin_Page {
 										<?php esc_html_e( 'Delete', 'kk-landing-pages-manager' ); ?>
 									</a>
 									|
-									<a href="#" class="kklpm-copy-link" data-link="<?php echo esc_url( KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) ); ?>">
+									<a href="#" class="kklpm-copy-link" data-link="<?php echo esc_url( KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) ); ?>" data-copied-label="<?php esc_attr_e( 'Copied!', 'kk-landing-pages-manager' ); ?>">
 										<?php esc_html_e( 'Copy link', 'kk-landing-pages-manager' ); ?>
 									</a>
 								</td>
@@ -306,49 +317,6 @@ class KKLPM_Domain_Router_Admin_Page {
 						<?php endforeach; ?>
 					</tbody>
 				</table>
-				<script>
-					( function() {
-						function copyText( text ) {
-							if ( navigator.clipboard && navigator.clipboard.writeText ) {
-								return navigator.clipboard.writeText( text );
-							}
-
-							var textarea = document.createElement( 'textarea' );
-							textarea.value = text;
-							textarea.style.position = 'fixed';
-							textarea.style.opacity = '0';
-							document.body.appendChild( textarea );
-							textarea.focus();
-							textarea.select();
-
-							try {
-								document.execCommand( 'copy' );
-							} catch ( error ) {
-								// Nothing more we can do here; the user can still select the link manually.
-							}
-
-							document.body.removeChild( textarea );
-
-							return Promise.resolve();
-						}
-
-						document.querySelectorAll( '.kklpm-copy-link' ).forEach( function( link ) {
-							link.addEventListener( 'click', function( event ) {
-								event.preventDefault();
-
-								var originalText = link.textContent;
-
-								copyText( link.getAttribute( 'data-link' ) ).then( function() {
-									link.textContent = <?php echo wp_json_encode( __( 'Copied!', 'kk-landing-pages-manager' ) ); ?>;
-
-									setTimeout( function() {
-										link.textContent = originalText;
-									}, 1500 );
-								} );
-							} );
-						} );
-					}() );
-				</script>
 			<?php endif; ?>
 		</div>
 		<?php

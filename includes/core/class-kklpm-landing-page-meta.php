@@ -108,7 +108,9 @@ class KKLPM_Landing_Page_Meta {
 	 * @return string
 	 */
 	public static function get_content( $post_id, $meta_key ) {
-		return (string) get_post_meta( $post_id, $meta_key, true );
+		$content = get_post_meta( $post_id, $meta_key, true );
+
+		return is_string( $content ) ? $content : '';
 	}
 
 	/**

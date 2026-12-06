@@ -12,6 +12,7 @@ Planned first public release: **1.0.0**, matching the release notes prepared in 
 - Respect page passwords, preserve backslashes in saved code, and render complete theme documents and isolated page titles.
 - Keep canonical URLs consistent and reject duplicate active mapping addresses.
 - Reject query strings and fragments in domain-router subpath values before saving.
+- Preserve existing HTML, CSS and JavaScript when malformed non-string values are submitted; read corrupt stored values safely.
 
 ### Changed
 - Use WordPress.org language packs instead of bundled translations and a manual text-domain loader. Keep the POT source for translators.

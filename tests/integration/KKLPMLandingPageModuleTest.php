@@ -299,6 +299,92 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Supplies malformed raw field values, including an explicit null distinct from an absent field.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public function non_string_raw_input_provider() {
+		return array(
+			'nested array' => array( array( 'nested' => array( 'value' ) ) ),
+			'integer'      => array( 7 ),
+			'explicit null' => array( null ),
+		);
+	}
+
+	/**
+	 * Ensures malformed raw values cannot replace existing code despite valid authorization.
+	 *
+	 * @dataProvider non_string_raw_input_provider
+	 *
+	 * @param mixed $value Malformed submitted value.
+	 * @return void
+	 */
+	public function test_save_meta_box_rejects_non_string_raw_fields( $value ) {
+		$post   = $this->create_page_for_administrator();
+		$fields = array(
+			'kklpm_landing_html' => KKLPM_Landing_Page_Meta::HTML,
+			'kklpm_landing_css'  => KKLPM_Landing_Page_Meta::CSS,
+			'kklpm_landing_js'   => KKLPM_Landing_Page_Meta::JS,
+		);
+		$_POST = $this->build_valid_post_payload( array() );
+		foreach ( $fields as $input => $meta_key ) {
+			update_post_meta( $post->ID, $meta_key, 'original' );
+			$_POST[ $input ] = $value;
+		}
+		$_POST = wp_slash( $_POST );
+		$this->module->save_meta_box( $post->ID, $post );
+		foreach ( $fields as $meta_key ) {
+			$this->assertSame( 'original', get_post_meta( $post->ID, $meta_key, true ) );
+		}
+	}
+
+	/**
+	 * Supplies corrupt persisted values that cannot safely be cast to a code string.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public function corrupt_raw_meta_provider() {
+		return array(
+			'array'  => array( array( 'nested' => array( 'value' ) ) ),
+			'object' => array( (object) array( 'value' => 'corrupt' ) ),
+		);
+	}
+
+	/**
+	 * Ensures corrupt stored content is read safely without mutating persisted data.
+	 *
+	 * @dataProvider corrupt_raw_meta_provider
+	 *
+	 * @param mixed $value Corrupt persisted value.
+	 * @return void
+	 */
+	public function test_get_content_ignores_corrupt_raw_meta_without_rewriting_it( $value ) {
+		$post = $this->create_page_for_administrator();
+		foreach ( array( KKLPM_Landing_Page_Meta::HTML, KKLPM_Landing_Page_Meta::CSS, KKLPM_Landing_Page_Meta::JS ) as $meta_key ) {
+			update_post_meta( $post->ID, $meta_key, $value );
+			$this->assertSame( '', KKLPM_Landing_Page_Meta::get_content( $post->ID, $meta_key ) );
+			$this->assertEquals( $value, get_post_meta( $post->ID, $meta_key, true ) );
+		}
+	}
+
+	/**
+	 * Ensures explicit empty strings and absent fields retain the existing form contract.
+	 *
+	 * @return void
+	 */
+	public function test_save_meta_box_keeps_empty_and_absent_raw_field_behavior() {
+		$post = $this->create_page_for_administrator();
+		foreach ( array( KKLPM_Landing_Page_Meta::HTML, KKLPM_Landing_Page_Meta::CSS, KKLPM_Landing_Page_Meta::JS ) as $meta_key ) {
+			update_post_meta( $post->ID, $meta_key, 'original' );
+		}
+		$_POST = $this->build_valid_post_payload( array( 'kklpm_landing_css' => '', 'kklpm_landing_js' => '0' ) );
+		$this->module->save_meta_box( $post->ID, $post );
+		$this->assertSame( '', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, true ) );
+		$this->assertSame( '', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, true ) );
+		$this->assertSame( '0', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, true ) );
+	}
+
+	/**
 	 * Ensures enabling theme header/footer does not silently reset the stored wp_assets preference.
 	 *
 	 * @return void
@@ -351,26 +437,46 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures an invalid nonce blocks every landing page update.
+	 * Supplies invalid and absent nonce values without loading WordPress.
 	 *
+	 * @return array<string, array{0: string|null}>
+	 */
+	public function refused_nonce_provider() {
+		return array( 'invalid' => array( 'invalid' ), 'absent' => array( null ) );
+	}
+
+	/**
+	 * Ensures an invalid or absent nonce blocks every landing page update.
+	 *
+	 * @dataProvider refused_nonce_provider
+	 *
+	 * @param string|null $nonce Nonce to submit, or null to omit it.
 	 * @return void
 	 */
-	public function test_save_meta_box_rejects_invalid_nonce() {
+	public function test_save_meta_box_rejects_invalid_nonce( $nonce ) {
 		$post = $this->create_page_for_administrator();
 
 		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, '0' );
 		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, '<p>Original</p>' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, 'body { color: red; }' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, 'console.log("original");' );
 
 		$_POST = array(
-			KKLPM_Landing_Page_Module::NONCE_NAME => 'invalid',
 			'kklpm_landing_enabled'               => '1',
 			'kklpm_landing_html'                  => '<p>Changed</p>',
+			'kklpm_landing_css'                   => 'body { color: blue; }',
+			'kklpm_landing_js'                    => 'console.log("changed");',
 		);
+		if ( null !== $nonce ) {
+			$_POST[ KKLPM_Landing_Page_Module::NONCE_NAME ] = $nonce;
+		}
 
 		$this->module->save_meta_box( $post->ID, $post );
 
 		$this->assertSame( '0', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, true ) );
 		$this->assertSame( '<p>Original</p>', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, true ) );
+		$this->assertSame( 'body { color: red; }', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, true ) );
+		$this->assertSame( 'console.log("original");', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, true ) );
 	}
 
 	/**
@@ -427,6 +533,8 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		);
 
 		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, '<p>Original</p>' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, 'body { color: red; }' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, 'console.log("original");' );
 
 		wp_set_current_user( self::$limited_editor_user_id );
 
@@ -443,8 +551,39 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		$this->assertSame( '1', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, true ) );
 		$this->assertSame( '<p>Original</p>', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, true ) );
-		$this->assertSame( '', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, true ) );
-		$this->assertSame( '', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, true ) );
+		$this->assertSame( 'body { color: red; }', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, true ) );
+		$this->assertSame( 'console.log("original");', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, true ) );
+	}
+
+	/**
+	 * Ensures the core constant denies raw writes even for an administrator.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 *
+	 * @return void
+	 */
+	public function test_save_meta_box_honors_disallow_unfiltered_html() {
+		$post = $this->create_page_for_administrator();
+		$this->assertTrue( current_user_can( 'unfiltered_html' ) );
+		define( 'DISALLOW_UNFILTERED_HTML', true );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+
+		$fields = array(
+			'kklpm_landing_html' => KKLPM_Landing_Page_Meta::HTML,
+			'kklpm_landing_css'  => KKLPM_Landing_Page_Meta::CSS,
+			'kklpm_landing_js'   => KKLPM_Landing_Page_Meta::JS,
+		);
+		$_POST = $this->build_valid_post_payload( array( 'kklpm_landing_enabled' => '1' ) );
+		foreach ( $fields as $input => $meta_key ) {
+			update_post_meta( $post->ID, $meta_key, 'original' );
+			$_POST[ $input ] = 'changed';
+		}
+		$this->module->save_meta_box( $post->ID, $post );
+		foreach ( $fields as $meta_key ) {
+			$this->assertSame( 'original', get_post_meta( $post->ID, $meta_key, true ) );
+		}
+		$this->assertSame( '1', get_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, true ) );
 	}
 
 	/**
@@ -555,6 +694,23 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'checked=\'checked\'', $markup );
 		$this->assertStringContainsString( 'id="kklpm-landing-fields" >', $markup );
 		$this->assertStringContainsString( '&lt;section&gt;Visible&lt;/section&gt;', $markup );
+	}
+
+	/**
+	 * Ensures raw code cannot close a textarea and inject script markup into the editor.
+	 *
+	 * @return void
+	 */
+	public function test_render_meta_box_escapes_raw_textarea_terminators() {
+		$post    = $this->create_page_for_administrator();
+		$payload = '</textarea><script>window.kklpmInjected=true</script><textarea>';
+		foreach ( array( KKLPM_Landing_Page_Meta::HTML, KKLPM_Landing_Page_Meta::CSS, KKLPM_Landing_Page_Meta::JS ) as $meta_key ) {
+			update_post_meta( $post->ID, $meta_key, $payload );
+		}
+		$markup = $this->render_meta_box_markup( $post );
+		$this->assertSame( 3, substr_count( $markup, esc_textarea( $payload ) ) );
+		$this->assertStringNotContainsString( $payload, $markup );
+		$this->assertSame( 3, substr_count( $markup, '</textarea>' ) );
 	}
 
 	/**

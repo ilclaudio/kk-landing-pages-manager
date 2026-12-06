@@ -37,6 +37,33 @@ class KKLPM_Landing_Page_Module {
 		add_action( 'add_meta_boxes', array( $this, 'register_meta_box' ) );
 		add_action( 'save_post_page', array( $this, 'save_meta_box' ), 10, 2 );
 		add_filter( 'template_include', array( $this, 'filter_template_include' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_meta_box_script' ) );
+	}
+
+	/**
+	 * Enqueues the meta box script on the page editor screens only.
+	 *
+	 * @param string $hook_suffix Current admin page hook suffix.
+	 * @return void
+	 */
+	public function enqueue_meta_box_script( $hook_suffix ) {
+		if ( 'post.php' !== $hook_suffix && 'post-new.php' !== $hook_suffix ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+
+		if ( ! $screen || 'page' !== $screen->post_type || ! current_user_can( 'kklpm_manage_landing_pages' ) ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'kklpm-landing-meta-box',
+			KKLPM_PLUGIN_URL . 'assets/js/landing-meta-box.js',
+			array(),
+			KKLPM_VERSION,
+			array( 'in_footer' => true )
+		);
 	}
 
 	/**
@@ -181,31 +208,6 @@ class KKLPM_Landing_Page_Module {
 				</p>
 			<?php endif; ?>
 		</div>
-		<script>
-			( function() {
-				var toggle = document.getElementById( 'kklpm-landing-enabled' );
-				var fields = document.getElementById( 'kklpm-landing-fields' );
-				var themeHeaderFooterToggle = document.getElementById( 'kklpm-landing-theme-header-footer' );
-				var wpAssetsToggle = document.getElementById( 'kklpm-landing-wp-assets' );
-
-				if ( ! toggle || ! fields || ! themeHeaderFooterToggle || ! wpAssetsToggle ) {
-					return;
-				}
-
-				function syncLandingFieldsVisibility() {
-					fields.hidden = ! toggle.checked;
-				}
-
-				function syncWpAssetsAvailability() {
-					wpAssetsToggle.disabled = themeHeaderFooterToggle.checked;
-				}
-
-				toggle.addEventListener( 'change', syncLandingFieldsVisibility );
-				themeHeaderFooterToggle.addEventListener( 'change', syncWpAssetsAvailability );
-				syncLandingFieldsVisibility();
-				syncWpAssetsAvailability();
-			}() );
-		</script>
 		<?php
 	}
 
@@ -319,7 +321,11 @@ class KKLPM_Landing_Page_Module {
 	 * @return void
 	 */
 	protected function update_raw_meta_field( $post_id, $meta_key, $input_name ) {
-		$value = isset( $_POST[ $input_name ] ) ? wp_unslash( $_POST[ $input_name ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified in can_save_meta_box(); raw content is intentionally stored for users with unfiltered_html.
+		$value = array_key_exists( $input_name, $_POST ) ? wp_unslash( $_POST[ $input_name ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified in can_save_meta_box(); raw content is intentionally stored for users with unfiltered_html.
+		// Reject malformed values, including explicit null, without replacing previously saved code.
+		if ( ! is_string( $value ) ) {
+			return;
+		}
 		// update_post_meta() expects slashed data and unslashes it again: re-slash so backslashes in raw code survive.
 		update_post_meta( $post_id, $meta_key, wp_slash( $value ) );
 	}
