@@ -76,7 +76,7 @@ class KKLPM_Domain_Router_Matcher {
 	 *
 	 * @param string $type  Mapping type.
 	 * @param string $value Raw mapping value.
-	 * @return string|null Error code (`empty`, `scheme`, `too_long`, `path_format`, `root_path`, `host_format`), or null when valid.
+	 * @return string|null Error code (`empty`, `scheme`, `control_chars`, `too_long`, `path_format`, `root_path`, `host_format`), or null when valid.
 	 */
 	public static function validate_mapping_value( $type, $value ) {
 		$value = trim( (string) $value );
@@ -87,6 +87,11 @@ class KKLPM_Domain_Router_Matcher {
 
 		if ( false !== strpos( $value, '://' ) ) {
 			return 'scheme';
+		}
+
+		// Percent-decoding can turn %00 or %1F into raw control characters: they never belong in a host or path.
+		if ( preg_match( '/[\x00-\x1F\x7F]/', $value ) ) {
+			return 'control_chars';
 		}
 
 		// Measure the value as it is stored: a subpath gains its leading slash when normalized.

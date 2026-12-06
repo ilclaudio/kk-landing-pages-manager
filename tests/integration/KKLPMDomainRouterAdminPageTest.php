@@ -248,6 +248,8 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 			'root subpath'        => array( array( 'value' => '/' ), 'invalid_root_path' ),
 			'too long'            => array( array( 'value' => '/' . str_repeat( 'a', 255 ) ), 'invalid_too_long' ),
 			'malformed host'      => array( array( 'type' => 'subdomain', 'value' => '-a..b-' ), 'invalid_host_format' ),
+			'control character'   => array( array( 'value' => '/a%01b' ), 'invalid_control_chars' ),
+			'null byte'           => array( array( 'value' => '/a%00b' ), 'invalid_control_chars' ),
 		);
 	}
 

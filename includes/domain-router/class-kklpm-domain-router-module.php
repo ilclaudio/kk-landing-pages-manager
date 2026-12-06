@@ -467,7 +467,7 @@ class KKLPM_Domain_Router_Module {
 		}
 
 		if ( $post_id > 0 ) {
-			$canonical_mapping = KKLPM_Domain_Map_Repository::get_canonical_mapping_for_page( $post_id );
+			$canonical_mapping = self::get_reachable_canonical_mapping( $post_id );
 
 			if ( is_array( $canonical_mapping ) ) {
 				return self::build_mapping_url( $canonical_mapping );
@@ -514,7 +514,7 @@ class KKLPM_Domain_Router_Module {
 			return '';
 		}
 
-		$canonical_mapping = KKLPM_Domain_Map_Repository::get_canonical_mapping_for_page( $page_id );
+		$canonical_mapping = self::get_reachable_canonical_mapping( $page_id );
 
 		if ( is_array( $canonical_mapping ) ) {
 			return self::build_mapping_url( $canonical_mapping );
@@ -529,6 +529,32 @@ class KKLPM_Domain_Router_Module {
 		$permalink = get_permalink( $page_id );
 
 		return is_string( $permalink ) ? $permalink : '';
+	}
+
+	/**
+	 * Returns the page's active canonical mapping, unless native content overrides its address.
+	 *
+	 * A subpath that collides with native content serves that content, not the page (see
+	 * is_colliding_subpath_mapping()), so it must not be declared as the page's canonical URL.
+	 * The collision is checked at render time, so content created after the mapping is covered too.
+	 *
+	 * @param int $page_id Page ID.
+	 * @return array<string, mixed>|null
+	 */
+	protected static function get_reachable_canonical_mapping( $page_id ) {
+		$canonical_mapping = KKLPM_Domain_Map_Repository::get_canonical_mapping_for_page( $page_id );
+
+		if ( ! is_array( $canonical_mapping ) ) {
+			return null;
+		}
+
+		$normalized_path = KKLPM_Domain_Router_Matcher::normalize_request_path( (string) $canonical_mapping['value'] );
+
+		if ( self::is_colliding_subpath_mapping( $canonical_mapping, $normalized_path, (int) $page_id ) ) {
+			return null;
+		}
+
+		return $canonical_mapping;
 	}
 
 	/**
@@ -670,7 +696,7 @@ class KKLPM_Domain_Router_Module {
 	 * @phpstan-param KKLPMMappingRow $matched_mapping
 	 * @return bool
 	 */
-	protected function is_colliding_subpath_mapping( array $matched_mapping, $normalized_path, $target_page_id ) {
+	protected static function is_colliding_subpath_mapping( array $matched_mapping, $normalized_path, $target_page_id ) {
 		if ( 'subpath' !== (string) $matched_mapping['type'] ) {
 			return false;
 		}

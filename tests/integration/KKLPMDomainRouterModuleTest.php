@@ -229,6 +229,67 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures a native page with a non-ASCII slug keeps precedence over a subpath mapping on the same path.
+	 *
+	 * @return void
+	 */
+	public function test_parse_request_keeps_native_page_when_non_ascii_subpath_mapping_collides() {
+		// Cyrillic, not accented Latin: WordPress transliterates "città" to the slug "citta" on save.
+		$native_page_id = $this->create_published_page( 'акция' );
+		$target_page_id = $this->create_published_page( 'mapped-target' );
+
+		$this->assertSame( strtolower( rawurlencode( 'акция' ) ), get_post_field( 'post_name', $native_page_id ) );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subpath',
+				'value'   => '/акция',
+				'page_id' => $target_page_id,
+				'active'  => 1,
+			)
+		);
+
+		$wp             = new WP();
+		$wp->request    = rawurlencode( 'акция' );
+		$wp->query_vars = array(
+			'pagename' => 'акция',
+		);
+
+		$this->module->handle_parse_request( $wp );
+
+		$this->assertArrayNotHasKey( 'page_id', $wp->query_vars );
+		$this->assertSame( 'акция', $wp->query_vars['pagename'] );
+		$this->assertNotSame( $target_page_id, $native_page_id );
+	}
+
+	/**
+	 * Ensures a canonical subpath mapping that native content overrides is not declared as canonical:
+	 * the router serves the native page there, so the landing keeps its own permalink.
+	 *
+	 * @return void
+	 */
+	public function test_canonical_ignores_subpath_mapping_that_collides_with_native_content() {
+		$this->set_permalink_structure( '/%postname%/' );
+		$this->create_published_page( 'promo' );
+		$landing_id = $this->create_published_page( 'landing-b' );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'subpath',
+				'value'        => '/promo',
+				'page_id'      => $landing_id,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+
+		$permalink = (string) get_permalink( $landing_id );
+
+		$this->assertSame( $permalink, KKLPM_Domain_Router_Module::get_canonical_url_for_page( $landing_id ) );
+		$this->assertSame( $permalink, KKLPM_Domain_Router_Module::apply_canonical_policy( $permalink, get_post( $landing_id ) ) );
+	}
+
+	/**
 	 * Ensures a subpath mapping does not hijack a non-page post at the same path.
 	 *
 	 * @return void

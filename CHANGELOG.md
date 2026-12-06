@@ -24,6 +24,9 @@ Planned first public release: **1.0.0**, matching the release notes prepared in 
 - Match subpath mappings with non-ASCII characters (for example `/città`): requests are decoded before comparison, percent-encoded values are saved decoded instead of truncated, and canonical URLs and copied links are percent-encoded.
 - Validate mappings before saving: the target must be an existing page not in the trash; values are limited to 255 characters; hostnames must have valid labels; the root path `/` is rejected; malformed non-text fields are refused without PHP warnings.
 - Keep the mapped address when a mapping targets the static front page, instead of being redirected to the home URL by WordPress' canonical redirect.
+- Do not declare as canonical a subpath mapping that native content overrides; the page keeps its own permalink.
+- Print a document title in the isolated template with WordPress assets when the theme does not support `title-tag`.
+- Reject control characters in mapping values.
 - Pass the mapping table name as a `%i` identifier placeholder in every repository query.
 - Exit early when a plugin PHP file is requested directly.
 

@@ -595,21 +595,22 @@ class KKLPM_Domain_Router_Admin_Page {
 		}
 
 		$messages = array(
-			'created'             => __( 'Mapping created.', 'kk-landing-pages-manager' ),
-			'updated'             => __( 'Mapping updated.', 'kk-landing-pages-manager' ),
-			'toggled'             => __( 'Mapping status updated.', 'kk-landing-pages-manager' ),
-			'deleted'             => __( 'Mapping deleted.', 'kk-landing-pages-manager' ),
-			'not_found'           => __( 'The mapping no longer exists. It may have been deleted in the meantime; reload the list and try again.', 'kk-landing-pages-manager' ),
-			'invalid'             => __( 'Unable to save the mapping. Check the submitted values.', 'kk-landing-pages-manager' ),
-			'invalid_empty'       => __( 'The Value field cannot be empty.', 'kk-landing-pages-manager' ),
-			'invalid_scheme'      => __( 'Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo).', 'kk-landing-pages-manager' ),
-			'invalid_host_format' => __( 'Value is not a valid hostname. Use letters, digits, hyphens and dots, as in promo.example.com.', 'kk-landing-pages-manager' ),
-			'invalid_path_format' => __( 'Subpath values must not include a query string (?) or a fragment (#). Enter only the path (e.g. /promo).', 'kk-landing-pages-manager' ),
-			'invalid_root_path'   => __( 'The root path (/) cannot be mapped: it would replace the front page on every host. To use a landing page as the front page, set it in Settings > Reading.', 'kk-landing-pages-manager' ),
-			'invalid_too_long'    => __( 'Value is too long. Enter at most 255 characters.', 'kk-landing-pages-manager' ),
-			'invalid_page'        => __( 'Select an existing page that is not in the trash.', 'kk-landing-pages-manager' ),
-			'conflict'            => __( 'This address is already handled by another active mapping. Reload the list and check the existing mappings.', 'kk-landing-pages-manager' ),
-			'busy'                => __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'kk-landing-pages-manager' ),
+			'created'               => __( 'Mapping created.', 'kk-landing-pages-manager' ),
+			'updated'               => __( 'Mapping updated.', 'kk-landing-pages-manager' ),
+			'toggled'               => __( 'Mapping status updated.', 'kk-landing-pages-manager' ),
+			'deleted'               => __( 'Mapping deleted.', 'kk-landing-pages-manager' ),
+			'not_found'             => __( 'The mapping no longer exists. It may have been deleted in the meantime; reload the list and try again.', 'kk-landing-pages-manager' ),
+			'invalid'               => __( 'Unable to save the mapping. Check the submitted values.', 'kk-landing-pages-manager' ),
+			'invalid_empty'         => __( 'The Value field cannot be empty.', 'kk-landing-pages-manager' ),
+			'invalid_scheme'        => __( 'Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo).', 'kk-landing-pages-manager' ),
+			'invalid_host_format'   => __( 'Value is not a valid hostname. Use letters, digits, hyphens and dots, as in promo.example.com.', 'kk-landing-pages-manager' ),
+			'invalid_path_format'   => __( 'Subpath values must not include a query string (?) or a fragment (#). Enter only the path (e.g. /promo).', 'kk-landing-pages-manager' ),
+			'invalid_root_path'     => __( 'The root path (/) cannot be mapped: it would replace the front page on every host. To use a landing page as the front page, set it in Settings > Reading.', 'kk-landing-pages-manager' ),
+			'invalid_control_chars' => __( 'Value contains control characters, which are not allowed in a host or path.', 'kk-landing-pages-manager' ),
+			'invalid_too_long'      => __( 'Value is too long. Enter at most 255 characters.', 'kk-landing-pages-manager' ),
+			'invalid_page'          => __( 'Select an existing page that is not in the trash.', 'kk-landing-pages-manager' ),
+			'conflict'              => __( 'This address is already handled by another active mapping. Reload the list and check the existing mappings.', 'kk-landing-pages-manager' ),
+			'busy'                  => __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'kk-landing-pages-manager' ),
 		);
 
 		if ( ! isset( $messages[ $notice ] ) ) {

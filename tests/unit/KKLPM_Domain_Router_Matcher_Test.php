@@ -121,6 +121,19 @@ class KKLPM_Domain_Router_Matcher_Test extends TestCase {
 	}
 
 	/**
+	 * Ensure control characters, which percent-decoding can introduce, are rejected for every mapping type.
+	 *
+	 * @return void
+	 */
+	public function test_validate_mapping_value_rejects_control_characters() {
+		$this->assertSame( 'control_chars', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', "/a\0b" ) );
+		$this->assertSame( 'control_chars', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', "/a\x1Fb" ) );
+		$this->assertSame( 'control_chars', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', "/a\x7Fb" ) );
+		$this->assertSame( 'control_chars', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subdomain', "promo\0.example.com" ) );
+		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', '/città offerta' ) );
+	}
+
+	/**
 	 * Ensure the limit applies to the stored, normalized value: a subpath without its leading slash gains one
 	 * character when normalized, and must not exceed the column after normalization.
 	 *

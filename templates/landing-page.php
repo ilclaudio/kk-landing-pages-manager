@@ -49,6 +49,10 @@ else :
 			<?php KKLPM_Domain_Router_Module::render_canonical_tag_for_current_page( $kklpm_post_id ); ?>
 		<?php endif; ?>
 		<?php if ( $kklpm_load_wp_assets ) : ?>
+			<?php if ( ! current_theme_supports( 'title-tag' ) ) : ?>
+				<?php // wp_head() prints a title only for themes with title-tag; the theme header that would print it is not loaded here. ?>
+				<title><?php echo esc_html( wp_get_document_title() ); ?></title>
+			<?php endif; ?>
 			<?php wp_head(); ?>
 		<?php endif; ?>
 	</head>

@@ -1213,6 +1213,22 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures the isolated template with WordPress assets keeps a title when the theme does not support title-tag:
+	 * wp_head() prints none in that case, and the theme header that would print it is not loaded.
+	 *
+	 * @return void
+	 */
+	public function test_isolated_template_with_assets_prints_title_without_theme_title_tag() {
+		$post = $this->create_page_for_administrator();
+		remove_theme_support( 'title-tag' );
+
+		$markup = $this->render_direct_visit_in_mode( $post, '0', '1' );
+
+		$this->assertSame( 1, substr_count( $markup, '<title>' ) );
+		$this->assertMatchesRegularExpression( '#<title>[^<]*' . preg_quote( esc_html( get_the_title( $post ) ), '#' ) . '[^<]*</title>#', $markup );
+	}
+
+	/**
 	 * Ensures the template skips wp_head() and wp_footer() when the toggle is disabled.
 	 *
 	 * @return void

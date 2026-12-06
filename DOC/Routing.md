@@ -25,7 +25,7 @@ Wildcards and prefix matching are not supported. Host mappings do not distinguis
 
 Subpath values are stored decoded (for example `/città`); the request path, which WordPress keeps percent-encoded, is decoded once before comparison. Canonical URLs and copied links encode each path segment again.
 
-Before saving, the mapping form rejects: a target that is not an existing page outside the trash; values longer than 255 characters; URL schemes; query strings and fragments in subpaths; the root subpath `/`, which would replace the front page on every host (use *Settings > Reading* instead); hostnames with invalid labels.
+Before saving, the mapping form rejects: a target that is not an existing page outside the trash; values longer than 255 characters; URL schemes; control characters; query strings and fragments in subpaths; the root subpath `/`, which would replace the front page on every host (use *Settings > Reading* instead); hostnames with invalid labels.
 
 Only one mapping per normalized address can be active, including equivalent Subdomain/External hosts. Create, edit and enable actions reject conflicts; inactive alternatives are allowed. Existing duplicates are listed as warnings for manual correction, without changing routing or deleting data.
 
@@ -49,7 +49,7 @@ The runtime method is `resolve_target_page_context()`; `resolve_target_page_id()
 A singular Page with landing mode enabled uses `templates/landing-page.php`; other requests keep the theme template.
 
 - **Show theme header/footer**: inserts content into the theme structure, including block themes.
-- **Load WordPress CSS/JS**: enables `wp_head()` and `wp_footer()` in the isolated template; it has no effect when the theme structure is enabled.
+- **Load WordPress CSS/JS**: enables `wp_head()` and `wp_footer()` in the isolated template; it has no effect when the theme structure is enabled. If the theme does not support `title-tag`, the template prints the title itself, since `wp_head()` does not.
 - Without these options, the plugin generates an isolated document with a title and the saved HTML/CSS/JS. It does not execute blocks or shortcodes in the HTML field.
 - Before password verification, it shows the WordPress password form without sending protected raw content.
 
@@ -58,7 +58,7 @@ A singular Page with landing mode enabled uses `templates/landing-page.php`; oth
 The same policy applies in every rendering mode:
 
 1. A mapped request uses the **source page's** canonical, even when serving a translation.
-2. The active mapping marked Canonical takes precedence; otherwise, the source permalink is used.
+2. The active mapping marked Canonical takes precedence; otherwise, the source permalink is used. A subpath mapping that native content overrides (see Matching rules) is skipped, because that address serves the native content.
 3. Outside a mapped request, the visited page's own canonical mapping takes precedence if present; otherwise, the WordPress canonical is retained.
 
 With `wp_head()`, the plugin filters `get_canonical_url` and leaves output to WordPress. In the isolated template without `wp_head()`, it prints the canonical directly using the same policy, when available. It does not add a second tag alongside the core tag.
