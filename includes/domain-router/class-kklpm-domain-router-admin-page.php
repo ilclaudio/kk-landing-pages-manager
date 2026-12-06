@@ -358,6 +358,11 @@ class KKLPM_Domain_Router_Admin_Page {
 			return;
 		}
 
+		if ( ! self::is_valid_target_page( $data['page_id'] ) ) {
+			$this->redirect_with_notice( 'invalid_page' );
+			return;
+		}
+
 		$success = $mapping_id > 0
 			? KKLPM_Domain_Map_Repository::update_mapping( $mapping_id, $data )
 			: KKLPM_Domain_Map_Repository::insert_mapping( $data );
@@ -525,16 +530,34 @@ class KKLPM_Domain_Router_Admin_Page {
 	}
 
 	/**
+	 * Whether a mapping can target this page: an existing Page not in the trash, the same rule the router applies.
+	 *
+	 * @param int $page_id Page ID.
+	 * @return bool
+	 */
+	protected static function is_valid_target_page( $page_id ) {
+		$page = $page_id > 0 ? get_post( $page_id ) : null;
+
+		return $page instanceof WP_Post && 'page' === $page->post_type && 'trash' !== $page->post_status;
+	}
+
+	/**
 	 * Sanitizes mapping input coming from the admin form.
 	 *
 	 * @param array<string, mixed> $input Raw input array.
 	 * @return array{type: string, value: string, page_id: int, active: int, is_canonical: int, lang: string}
 	 */
 	public function sanitize_mapping_input( array $input ) {
+		// Non-scalar fields are malformed: they become empty values that validation rejects, never "Array" or ID 1.
+		$type    = isset( $input['type'] ) && is_scalar( $input['type'] ) ? (string) $input['type'] : '';
+		$value   = isset( $input['value'] ) && is_scalar( $input['value'] ) ? (string) $input['value'] : '';
+		$page_id = isset( $input['page_id'] ) && is_scalar( $input['page_id'] ) ? (int) $input['page_id'] : 0;
+
 		return array(
-			'type'         => isset( $input['type'] ) ? sanitize_key( $input['type'] ) : '',
-			'value'        => isset( $input['value'] ) ? sanitize_text_field( (string) $input['value'] ) : '',
-			'page_id'      => isset( $input['page_id'] ) ? (int) $input['page_id'] : 0,
+			'type'         => sanitize_key( $type ),
+			// Decode first: sanitize_text_field() strips percent-encoded octets, which would turn /citt%C3%A0 into /citt.
+			'value'        => sanitize_text_field( rawurldecode( $value ) ),
+			'page_id'      => $page_id,
 			'active'       => empty( $input['active'] ) ? 0 : 1,
 			'is_canonical' => empty( $input['is_canonical'] ) ? 0 : 1,
 			'lang'         => '',
@@ -580,8 +603,11 @@ class KKLPM_Domain_Router_Admin_Page {
 			'invalid'             => __( 'Unable to save the mapping. Check the submitted values.', 'kk-landing-pages-manager' ),
 			'invalid_empty'       => __( 'The Value field cannot be empty.', 'kk-landing-pages-manager' ),
 			'invalid_scheme'      => __( 'Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo).', 'kk-landing-pages-manager' ),
-			'invalid_host_format' => __( 'Value contains characters that are not valid in a hostname.', 'kk-landing-pages-manager' ),
+			'invalid_host_format' => __( 'Value is not a valid hostname. Use letters, digits, hyphens and dots, as in promo.example.com.', 'kk-landing-pages-manager' ),
 			'invalid_path_format' => __( 'Subpath values must not include a query string (?) or a fragment (#). Enter only the path (e.g. /promo).', 'kk-landing-pages-manager' ),
+			'invalid_root_path'   => __( 'The root path (/) cannot be mapped: it would replace the front page on every host. To use a landing page as the front page, set it in Settings > Reading.', 'kk-landing-pages-manager' ),
+			'invalid_too_long'    => __( 'Value is too long. Enter at most 255 characters.', 'kk-landing-pages-manager' ),
+			'invalid_page'        => __( 'Select an existing page that is not in the trash.', 'kk-landing-pages-manager' ),
 			'conflict'            => __( 'This address is already handled by another active mapping. Reload the list and check the existing mappings.', 'kk-landing-pages-manager' ),
 			'busy'                => __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'kk-landing-pages-manager' ),
 		);

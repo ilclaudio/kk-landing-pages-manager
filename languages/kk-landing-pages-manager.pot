@@ -69,7 +69,7 @@ msgstr ""
 
 #. translators: 1: language code, 2: translated page ID.
 #: includes/core/class-kklpm-landing-page-module.php:352
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:693
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:719
 #, php-format
 msgid "%1$s -> page #%2$d is missing or invalid"
 msgstr ""
@@ -77,13 +77,13 @@ msgstr ""
 #. translators: 1: language code, 2: translated page title, 3: translated page
 #. ID.
 #: includes/core/class-kklpm-landing-page-module.php:361
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:702
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:728
 #, php-format
 msgid "%1$s -> %2$s (#%3$d) has Landing Page disabled"
 msgstr ""
 
 #: includes/core/class-kklpm-landing-page-module.php:363
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:704
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:730
 msgid "Untitled page"
 msgstr ""
 
@@ -96,7 +96,7 @@ msgid "Network activation not supported"
 msgstr ""
 
 #: includes/domain-router/class-kklpm-domain-map-repository.php:176
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:586
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:612
 msgid "Another mapping change is in progress or the write lock is unavailable. Please try again."
 msgstr ""
 
@@ -123,7 +123,7 @@ msgid "Path starting with / — no http:// or https:// prefix, no host."
 msgstr ""
 
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:144
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:783
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:809
 msgid "You are not allowed to manage domain router mappings."
 msgstr ""
 
@@ -254,114 +254,126 @@ msgstr ""
 msgid "Copy link"
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:388
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:393
 msgid "Invalid delete request."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:519
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:524
 msgid "Subdomain"
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:520
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:525
 msgid "Subpath"
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:521
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:526
 msgid "External"
 msgstr ""
 
 #. translators: 1: address, 2: mapping ID.
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:565
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:588
 #, php-format
 msgid "Address \"%1$s\" is already handled by active mapping #%2$d."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:567
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:590
 msgid "Edit existing mapping"
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:575
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:598
 msgid "Mapping created."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:576
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:599
 msgid "Mapping updated."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:577
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:600
 msgid "Mapping status updated."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:578
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:601
 msgid "Mapping deleted."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:579
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:602
 msgid "The mapping no longer exists. It may have been deleted in the meantime; reload the list and try again."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:580
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:603
 msgid "Unable to save the mapping. Check the submitted values."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:581
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:604
 msgid "The Value field cannot be empty."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:582
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:605
 msgid "Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo)."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:583
-msgid "Value contains characters that are not valid in a hostname."
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:606
+msgid "Value is not a valid hostname. Use letters, digits, hyphens and dots, as in promo.example.com."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:584
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:607
 msgid "Subpath values must not include a query string (?) or a fragment (#). Enter only the path (e.g. /promo)."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:585
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:608
+msgid "The root path (/) cannot be mapped: it would replace the front page on every host. To use a landing page as the front page, set it in Settings > Reading."
+msgstr ""
+
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:609
+msgid "Value is too long. Enter at most 255 characters."
+msgstr ""
+
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:610
+msgid "Select an existing page that is not in the trash."
+msgstr ""
+
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:611
 msgid "This address is already handled by another active mapping. Reload the list and check the existing mappings."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:624
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:650
 msgid "Missing page"
 msgstr ""
 
 #. translators: 1: page title, 2: page ID.
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:629
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:655
 #, php-format
 msgid "%1$s (#%2$d)"
 msgstr ""
 
 #. translators: 1: mapped page label, 2: translation gap summary.
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:665
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:691
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:796
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:822
 msgid "Invalid save request."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:810
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:820
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:836
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:846
 msgid "Delete mapping"
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:812
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:838
 msgid "Mapping not found."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:814
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:840
 msgid "Delete this mapping? This cannot be undone. The landing page and its content will be kept."
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:823
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:849
 msgid "Cancel"
 msgstr ""
 
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:842
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:868
 msgid "Invalid action request."
 msgstr ""
 

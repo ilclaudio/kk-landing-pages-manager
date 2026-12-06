@@ -23,6 +23,17 @@ class KKLPM_Domain_Router_Matcher_Test extends TestCase {
 	}
 
 	/**
+	 * Ensure the raw request path, which WordPress keeps percent-encoded, is decoded exactly once.
+	 *
+	 * @return void
+	 */
+	public function test_normalize_incoming_request_path_decodes_percent_encoding_once() {
+		$this->assertSame( '/città', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( 'citt%C3%A0/' ) );
+		$this->assertSame( '/promo', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( 'promo' ) );
+		$this->assertSame( '/a%41', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( 'a%2541' ) );
+	}
+
+	/**
 	 * Ensure request paths are normalized with the shared path helper.
 	 *
 	 * @return void
@@ -86,14 +97,52 @@ class KKLPM_Domain_Router_Matcher_Test extends TestCase {
 	}
 
 	/**
+	 * Ensure hostnames with empty labels, edge hyphens or overlong labels are rejected.
+	 *
+	 * @return void
+	 */
+	public function test_validate_mapping_value_rejects_malformed_hostnames() {
+		$values = array( '-a..b-', 'promo..example.com', '-promo.example.com', 'promo-.example.com', str_repeat( 'a', 64 ) . '.example.com', '...' );
+
+		foreach ( $values as $value ) {
+			$this->assertSame( 'host_format', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subdomain', $value ), $value );
+		}
+	}
+
+	/**
+	 * Ensure values longer than the 255-character database column are rejected instead of truncated.
+	 *
+	 * @return void
+	 */
+	public function test_validate_mapping_value_rejects_values_longer_than_the_column() {
+		$this->assertSame( 'too_long', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', '/' . str_repeat( 'a', 255 ) ) );
+		$this->assertSame( 'too_long', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', '/' . str_repeat( 'à', 255 ) ) );
+		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', '/' . str_repeat( 'à', 254 ) ) );
+	}
+
+	/**
+	 * Ensure the root subpath is rejected: subpath mappings ignore the host, so it would replace every front page.
+	 *
+	 * @return void
+	 */
+	public function test_validate_mapping_value_rejects_root_subpath() {
+		foreach ( array( '/', '//', ' / ', '\\' ) as $value ) {
+			$this->assertSame( 'root_path', KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', $value ), $value );
+		}
+	}
+
+	/**
 	 * Ensure valid values pass validation for every mapping type.
 	 *
 	 * @return void
 	 */
 	public function test_validate_mapping_value_accepts_valid_values() {
 		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subdomain', 'promo.example.com' ) );
+		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subdomain', 'Promo-1.Example.com.' ) );
 		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'external', 'www.example.org' ) );
+		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'external', 'xn--caf-dma.example' ) );
 		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', '/promo' ) );
+		$this->assertNull( KKLPM_Domain_Router_Matcher::validate_mapping_value( 'subpath', '/città/offerta' ) );
 	}
 
 	/**

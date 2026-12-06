@@ -50,6 +50,25 @@ class KKLPM_Domain_Router_Module {
 	public function register() {
 		add_action( 'parse_request', array( $this, 'handle_parse_request' ) );
 		add_filter( 'get_canonical_url', array( $this, 'filter_canonical_url' ), 10, 2 );
+		add_filter( 'redirect_canonical', array( $this, 'filter_redirect_canonical' ) );
+	}
+
+	/**
+	 * Keeps the address of a request the router served, cancelling WordPress' canonical redirect.
+	 *
+	 * Without this, redirect_canonical() sends a mapping that targets the static front page to
+	 * home_url( '/' ) before rendering. Only requests with a resolved routed page are affected:
+	 * every other request, including the 404 of an invalid mapping, keeps the native redirects.
+	 *
+	 * @param string|false $redirect_url Redirect URL computed by WordPress, or false.
+	 * @return string|false
+	 */
+	public function filter_redirect_canonical( $redirect_url ) {
+		if ( (int) get_query_var( self::RESOLVED_PAGE_ID_QUERY_VAR, 0 ) > 0 ) {
+			return false;
+		}
+
+		return $redirect_url;
 	}
 
 	/**
@@ -591,7 +610,7 @@ class KKLPM_Domain_Router_Module {
 	protected function get_request_path( $wp ) {
 		$request = (string) $wp->request;
 
-		return KKLPM_Domain_Router_Matcher::normalize_request_path( $request );
+		return KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( $request );
 	}
 
 	/**
@@ -666,9 +685,12 @@ class KKLPM_Domain_Router_Module {
 		}
 
 		if ( 'subpath' === $type ) {
+			// Values are stored decoded (e.g. /città): encode each segment so the URL is valid as canonical and link.
+			$encoded_path = implode( '/', array_map( 'rawurlencode', explode( '/', $value ) ) );
+
 			// Same final-slash rule as WordPress (redirect_canonical() uses it too), so the URL is the one
 			// that answers 200 and not one that WordPress redirects.
-			return home_url( user_trailingslashit( $value ) );
+			return home_url( user_trailingslashit( $encoded_path ) );
 		}
 
 		$scheme = is_ssl() ? 'https' : wp_parse_url( home_url(), PHP_URL_SCHEME );

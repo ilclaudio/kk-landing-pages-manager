@@ -5,6 +5,8 @@
  * @package KKLPM
  */
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Utility methods for normalizing landing page route paths.
  */

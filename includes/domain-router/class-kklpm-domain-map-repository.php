@@ -291,12 +291,12 @@ class KKLPM_Domain_Map_Repository {
 	 */
 	public static function get_mapping( $id ) {
 		global $wpdb;
-		$table_name = self::get_table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Intentional repository read for plugin-owned table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM {$table_name} WHERE id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
+				'SELECT * FROM %i WHERE id = %d',
+				self::get_table_name(),
 				(int) $id
 			),
 			ARRAY_A
@@ -312,11 +312,10 @@ class KKLPM_Domain_Map_Repository {
 	 */
 	public static function get_all_mappings() {
 		global $wpdb;
-		$table_name = self::get_table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table name.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table.
 		$rows = $wpdb->get_results(
-			"SELECT * FROM {$table_name} ORDER BY id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
+			$wpdb->prepare( 'SELECT * FROM %i ORDER BY id ASC', self::get_table_name() ),
 			ARRAY_A
 		);
 
@@ -330,11 +329,10 @@ class KKLPM_Domain_Map_Repository {
 	 */
 	public static function get_active_mappings() {
 		global $wpdb;
-		$table_name = self::get_table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table name.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table.
 		$rows = $wpdb->get_results(
-			"SELECT * FROM {$table_name} WHERE active = 1 ORDER BY id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
+			$wpdb->prepare( 'SELECT * FROM %i WHERE active = 1 ORDER BY id ASC', self::get_table_name() ),
 			ARRAY_A
 		);
 
@@ -349,12 +347,12 @@ class KKLPM_Domain_Map_Repository {
 	 */
 	public static function get_active_mappings_for_page( $page_id ) {
 		global $wpdb;
-		$table_name = self::get_table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table name.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table_name} WHERE page_id = %d AND active = 1 ORDER BY id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
+				'SELECT * FROM %i WHERE page_id = %d AND active = 1 ORDER BY id ASC',
+				self::get_table_name(),
 				(int) $page_id
 			),
 			ARRAY_A
@@ -371,12 +369,12 @@ class KKLPM_Domain_Map_Repository {
 	 */
 	public static function get_canonical_mapping_for_page( $page_id ) {
 		global $wpdb;
-		$table_name = self::get_table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Intentional repository read for plugin-owned table name.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM {$table_name} WHERE page_id = %d AND active = 1 AND is_canonical = 1 ORDER BY id ASC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
+				'SELECT * FROM %i WHERE page_id = %d AND active = 1 AND is_canonical = 1 ORDER BY id ASC LIMIT 1',
+				self::get_table_name(),
 				(int) $page_id
 			),
 			ARRAY_A
@@ -397,12 +395,12 @@ class KKLPM_Domain_Map_Repository {
 	 */
 	public static function find_request_candidates( $normalized_host, $normalized_path ) {
 		global $wpdb;
-		$table_name = self::get_table_name();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository read for plugin-owned table.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table_name} WHERE active = 1 AND ( ( type = 'subdomain' AND value = %s ) OR ( type = 'external' AND value = %s ) OR ( type = 'subpath' AND value = %s ) ) ORDER BY id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
+				"SELECT * FROM %i WHERE active = 1 AND ( ( type = 'subdomain' AND value = %s ) OR ( type = 'external' AND value = %s ) OR ( type = 'subpath' AND value = %s ) ) ORDER BY id ASC",
+				self::get_table_name(),
 				(string) $normalized_host,
 				(string) $normalized_host,
 				(string) $normalized_path
@@ -476,7 +474,14 @@ class KKLPM_Domain_Map_Repository {
 	 * @return KKLPMPreparedMapping|array{}
 	 */
 	protected static function prepare_mapping_data( array $data ) {
-		$type = isset( $data['type'] ) ? sanitize_key( $data['type'] ) : '';
+		// A non-scalar field is malformed: refuse the write instead of casting it to "Array" or ID 1.
+		foreach ( array( 'type', 'value', 'page_id', 'lang' ) as $field ) {
+			if ( isset( $data[ $field ] ) && ! is_scalar( $data[ $field ] ) ) {
+				return array();
+			}
+		}
+
+		$type = isset( $data['type'] ) ? sanitize_key( (string) $data['type'] ) : '';
 
 		if ( ! self::is_allowed_type( $type ) ) {
 			return array();
@@ -512,12 +517,12 @@ class KKLPM_Domain_Map_Repository {
 	 */
 	protected static function clear_other_canonical_mappings( $page_id, $excluded_mapping_id ) {
 		global $wpdb;
-		$table_name = self::get_table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Intentional repository write for plugin-owned table name.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Intentional repository write for plugin-owned table.
 		$wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$table_name} SET is_canonical = 0 WHERE page_id = %d AND id != %d AND is_canonical = 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table name.
+				'UPDATE %i SET is_canonical = 0 WHERE page_id = %d AND id != %d AND is_canonical = 1',
+				self::get_table_name(),
 				(int) $page_id,
 				(int) $excluded_mapping_id
 			)

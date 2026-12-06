@@ -296,6 +296,22 @@ class KKLPMDomainRouterRepositoryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures non-scalar fields are rejected without PHP warnings instead of being cast ("Array", page ID 1).
+	 *
+	 * @return void
+	 */
+	public function test_repository_rejects_non_scalar_fields() {
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$valid   = array( 'type' => 'subpath', 'value' => '/scalar-only', 'page_id' => $page_id, 'active' => 1 );
+
+		foreach ( array( 'type', 'value', 'page_id', 'lang' ) as $field ) {
+			$this->assertFalse( KKLPM_Domain_Map_Repository::insert_mapping( array_merge( $valid, array( $field => array( 'x' ) ) ) ), $field );
+		}
+
+		$this->assertCount( 0, KKLPM_Domain_Map_Repository::get_all_mappings() );
+	}
+
+	/**
 	 * Removes all rows from the plugin-owned custom table.
 	 *
 	 * @return void

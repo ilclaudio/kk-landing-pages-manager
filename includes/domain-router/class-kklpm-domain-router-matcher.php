@@ -13,6 +13,13 @@ defined( 'ABSPATH' ) || exit;
 class KKLPM_Domain_Router_Matcher {
 
 	/**
+	 * Maximum length of a mapping value, in characters: the size of the `value` database column.
+	 *
+	 * @var int
+	 */
+	const MAX_VALUE_LENGTH = 255;
+
+	/**
 	 * Normalize a host value for exact matching.
 	 *
 	 * @param string $host Raw host value, optionally including a port.
@@ -37,6 +44,19 @@ class KKLPM_Domain_Router_Matcher {
 	}
 
 	/**
+	 * Normalize the raw path of an incoming request for exact matching.
+	 *
+	 * WordPress keeps `WP::$request` percent-encoded, as the browser sends it, while mapping values are
+	 * stored decoded (e.g. `/città`). Decode the request exactly once so both sides use the same form.
+	 *
+	 * @param string $path Raw, percent-encoded request path.
+	 * @return string
+	 */
+	public static function normalize_incoming_request_path( $path ) {
+		return self::normalize_request_path( rawurldecode( (string) $path ) );
+	}
+
+	/**
 	 * Normalize a mapping value based on its routing type.
 	 *
 	 * @param string $type  Mapping type.
@@ -56,7 +76,7 @@ class KKLPM_Domain_Router_Matcher {
 	 *
 	 * @param string $type  Mapping type.
 	 * @param string $value Raw mapping value.
-	 * @return string|null Error code (`empty`, `scheme`, `host_format`, `path_format`), or null when valid.
+	 * @return string|null Error code (`empty`, `scheme`, `too_long`, `path_format`, `root_path`, `host_format`), or null when valid.
 	 */
 	public static function validate_mapping_value( $type, $value ) {
 		$value = trim( (string) $value );
@@ -69,17 +89,49 @@ class KKLPM_Domain_Router_Matcher {
 			return 'scheme';
 		}
 
-		if ( 'subpath' === $type && ( false !== strpos( $value, '?' ) || false !== strpos( $value, '#' ) ) ) {
-			return 'path_format';
+		if ( mb_strlen( $value ) > self::MAX_VALUE_LENGTH ) {
+			return 'too_long';
 		}
 
-		if ( 'subdomain' === $type || 'external' === $type ) {
-			if ( ! preg_match( '/^[a-z0-9.-]+$/i', $value ) ) {
-				return 'host_format';
+		if ( 'subpath' === $type ) {
+			if ( false !== strpos( $value, '?' ) || false !== strpos( $value, '#' ) ) {
+				return 'path_format';
+			}
+
+			// Subpath mappings ignore the host: the root path would replace the front page on every host.
+			if ( '/' === self::normalize_request_path( $value ) ) {
+				return 'root_path';
 			}
 		}
 
+		if ( ( 'subdomain' === $type || 'external' === $type ) && ! self::is_valid_hostname( $value ) ) {
+			return 'host_format';
+		}
+
 		return null;
+	}
+
+	/**
+	 * Whether a value is a valid DNS hostname: dot-separated labels of 1-63 letters, digits or hyphens,
+	 * without a hyphen at either end, 253 characters at most. A final dot is accepted, as normalize_host() drops it.
+	 *
+	 * @param string $value Raw hostname.
+	 * @return bool
+	 */
+	protected static function is_valid_hostname( $value ) {
+		$host = rtrim( strtolower( $value ), '.' );
+
+		if ( '' === $host || strlen( $host ) > 253 ) {
+			return false;
+		}
+
+		foreach ( explode( '.', $host ) as $label ) {
+			if ( ! preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $label ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

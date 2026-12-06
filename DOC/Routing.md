@@ -11,7 +11,7 @@ The Domain Router selects the page; the Landing Page Module selects the template
 5. It sets the WordPress query to the resolved page, retaining both source and destination IDs.
 6. WordPress applies its visibility rules; on `template_include`, the plugin selects the rendering mode.
 
-The router rewrites the query internally without issuing an HTTP redirect. Other components may still redirect requests.
+The router rewrites the query internally without issuing an HTTP redirect. For a request it served, it also cancels WordPress' canonical redirect (`redirect_canonical`), so a mapping that targets the static front page keeps its address instead of moving to the home URL. Requests the router did not serve keep the native redirects; other components may still redirect requests.
 
 ## Matching rules
 
@@ -22,6 +22,10 @@ The router rewrites the query internally without issuing an HTTP redirect. Other
 | `external` | Same exact host comparison |
 
 Wildcards and prefix matching are not supported. Host mappings do not distinguish paths; subpath mappings compare paths without a host constraint. `X-Forwarded-Host` is not used.
+
+Subpath values are stored decoded (for example `/città`); the request path, which WordPress keeps percent-encoded, is decoded once before comparison. Canonical URLs and copied links encode each path segment again.
+
+Before saving, the mapping form rejects: a target that is not an existing page outside the trash; values longer than 255 characters; URL schemes; query strings and fragments in subpaths; the root subpath `/`, which would replace the front page on every host (use *Settings > Reading* instead); hostnames with invalid labels.
 
 Only one mapping per normalized address can be active, including equivalent Subdomain/External hosts. Create, edit and enable actions reject conflicts; inactive alternatives are allowed. Existing duplicates are listed as warnings for manual correction, without changing routing or deleting data.
 

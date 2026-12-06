@@ -54,6 +54,8 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 			'subdomain' => array( 'subdomain', 'promo.example.org', 'promo.example.org', '' ),
 			'external'  => array( 'external', 'landing.example.net', 'landing.example.net', '' ),
 			'subpath'   => array( 'subpath', '/promo', 'example.org', 'promo/' ),
+			// WordPress keeps the request path percent-encoded, as the browser sends it.
+			'subpath with non-ASCII characters' => array( 'subpath', '/città', 'example.org', 'citt%C3%A0/' ),
 		);
 	}
 
@@ -283,6 +285,87 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 
 		$this->set_permalink_structure( '/%postname%' );
 		$this->assertSame( home_url( '/promo' ), KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) );
+	}
+
+	/**
+	 * Provides mappings whose request must keep its address when the target is the static front page.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string, 3: string}>
+	 */
+	public function front_page_mapping_provider() {
+		return array(
+			'subpath'   => array( 'subpath', '/promo', 'example.org', '/promo/' ),
+			'subdomain' => array( 'subdomain', 'promo.example.org', 'promo.example.org', '/' ),
+		);
+	}
+
+	/**
+	 * Ensures WordPress does not redirect a routed request to the home URL when the target is the static front page.
+	 *
+	 * @dataProvider front_page_mapping_provider
+	 *
+	 * @param string $type  Mapping type.
+	 * @param string $value Mapping value.
+	 * @param string $host  Host header of the request.
+	 * @param string $path  Requested path.
+	 * @return void
+	 */
+	public function test_redirect_canonical_keeps_routed_request_to_static_front_page( $type, $value, $host, $path ) {
+		$this->set_permalink_structure( '/%postname%/' );
+		$front_id = $this->create_published_page( 'front-landing' );
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $front_id );
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => $type,
+				'value'   => $value,
+				'page_id' => $front_id,
+				'active'  => 1,
+			)
+		);
+
+		$_SERVER['HTTP_HOST'] = $host;
+		$requested_url        = 'http://' . $host . $path;
+		$this->go_to( $requested_url );
+
+		$this->assertSame( $front_id, get_queried_object_id() );
+		$this->assertNull( redirect_canonical( $requested_url, false ) );
+	}
+
+	/**
+	 * Ensures requests the router did not handle keep the native front-page redirect.
+	 *
+	 * @return void
+	 */
+	public function test_redirect_canonical_keeps_native_redirect_for_unrouted_front_page_request() {
+		$this->set_permalink_structure( '/%postname%/' );
+		$front_id = $this->create_published_page( 'front-landing' );
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $front_id );
+
+		$requested_url = home_url( '/?page_id=' . $front_id );
+		$this->go_to( $requested_url );
+
+		$this->assertSame( home_url( '/' ), redirect_canonical( $requested_url, false ) );
+	}
+
+	/**
+	 * Ensures a subpath with non-ASCII characters produces a percent-encoded URL, valid as canonical and copied link.
+	 *
+	 * @return void
+	 */
+	public function test_build_mapping_url_percent_encodes_non_ascii_subpath() {
+		$this->set_permalink_structure( '/%postname%/' );
+
+		$this->assertSame(
+			home_url( '/citt%C3%A0/offerta/' ),
+			KKLPM_Domain_Router_Module::build_mapping_url(
+				array(
+					'type'  => 'subpath',
+					'value' => '/città/offerta',
+				)
+			)
+		);
 	}
 
 	/**

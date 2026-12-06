@@ -21,6 +21,11 @@ Planned first public release: **1.0.0**, matching the release notes prepared in 
 - Reject query strings and fragments in domain-router subpath values before saving.
 - Preserve existing HTML, CSS and JavaScript when malformed non-string values are submitted; read corrupt stored values safely.
 - Require a server-side confirmation before deleting a domain mapping, with cancellation and a nonce-protected POST that preserves the landing page and its content.
+- Match subpath mappings with non-ASCII characters (for example `/città`): requests are decoded before comparison, percent-encoded values are saved decoded instead of truncated, and canonical URLs and copied links are percent-encoded.
+- Validate mappings before saving: the target must be an existing page not in the trash; values are limited to 255 characters; hostnames must have valid labels; the root path `/` is rejected; malformed non-text fields are refused without PHP warnings.
+- Keep the mapped address when a mapping targets the static front page, instead of being redirected to the home URL by WordPress' canonical redirect.
+- Pass the mapping table name as a `%i` identifier placeholder in every repository query.
+- Exit early when a plugin PHP file is requested directly.
 
 ### Changed
 - Use WordPress.org language packs instead of bundled translations and a manual text-domain loader. Keep the POT source for translators.

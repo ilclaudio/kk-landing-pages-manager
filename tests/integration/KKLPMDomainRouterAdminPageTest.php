@@ -213,6 +213,105 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures a percent-encoded subpath is stored decoded, not stripped into a different path.
+	 *
+	 * @return void
+	 */
+	public function test_handle_save_action_decodes_percent_encoded_subpath() {
+		$page_id = $this->create_published_page( 'admin-encoded-subpath' );
+
+		$_POST = array(
+			'mapping_id' => '0',
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'    => array( 'type' => 'subpath', 'value' => '/citt%C3%A0', 'page_id' => (string) $page_id, 'active' => '1', 'is_canonical' => '0' ),
+		);
+
+		$this->admin_page->handle_save_action();
+
+		$mappings = KKLPM_Domain_Map_Repository::get_all_mappings();
+		$this->assertCount( 1, $mappings );
+		$this->assertSame( '/città', $mappings[0]['value'] );
+	}
+
+	/**
+	 * Provides invalid submissions with the notice each one must produce.
+	 *
+	 * @return array<string, array{0: array<string, mixed>, 1: string}>
+	 */
+	public function invalid_mapping_submission_provider() {
+		return array(
+			'missing page'        => array( array( 'page_id' => '999999' ), 'invalid_page' ),
+			'post instead of page' => array( array( 'page_id' => 'post' ), 'invalid_page' ),
+			'trashed page'        => array( array( 'page_id' => 'trash' ), 'invalid_page' ),
+			'array as page'       => array( array( 'page_id' => array( '1' ) ), 'invalid_page' ),
+			'array as value'      => array( array( 'value' => array( '/promo' ) ), 'invalid_empty' ),
+			'root subpath'        => array( array( 'value' => '/' ), 'invalid_root_path' ),
+			'too long'            => array( array( 'value' => '/' . str_repeat( 'a', 255 ) ), 'invalid_too_long' ),
+			'malformed host'      => array( array( 'type' => 'subdomain', 'value' => '-a..b-' ), 'invalid_host_format' ),
+		);
+	}
+
+	/**
+	 * Ensures invalid submissions are rejected with a specific notice, without PHP warnings or saved rows.
+	 *
+	 * @dataProvider invalid_mapping_submission_provider
+	 *
+	 * @param array<string, mixed> $overrides       Fields that replace the valid defaults.
+	 * @param string               $expected_notice Expected notice slug.
+	 * @return void
+	 */
+	public function test_handle_save_action_rejects_invalid_submission( $overrides, $expected_notice ) {
+		$page_id = $this->create_published_page( 'admin-invalid-submission' );
+
+		if ( isset( $overrides['page_id'] ) && 'post' === $overrides['page_id'] ) {
+			$overrides['page_id'] = (string) self::factory()->post->create( array( 'post_type' => 'post' ) );
+		} elseif ( isset( $overrides['page_id'] ) && 'trash' === $overrides['page_id'] ) {
+			$overrides['page_id'] = (string) self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'trash' ) );
+		}
+
+		$admin = new class() extends KKLPM_Domain_Router_Admin_Page {
+			/**
+			 * Last notice slug passed to the redirect.
+			 *
+			 * @var string
+			 */
+			public $notice = '';
+
+			/**
+			 * Records the notice instead of redirecting.
+			 *
+			 * @param string $notice Notice slug.
+			 * @return void
+			 */
+			protected function redirect_with_notice( $notice ) {
+				$this->notice = $notice;
+			}
+		};
+
+		$_POST = array(
+			'mapping_id' => '0',
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'    => array_merge(
+				array( 'type' => 'subpath', 'value' => '/valid-promo', 'page_id' => (string) $page_id, 'active' => '1', 'is_canonical' => '0' ),
+				$overrides
+			),
+		);
+
+		$admin->handle_save_action();
+
+		$this->assertSame( $expected_notice, $admin->notice );
+		$this->assertCount( 0, KKLPM_Domain_Map_Repository::get_all_mappings() );
+
+		$_GET = array( 'kklpm_notice' => $expected_notice );
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'notice notice-error', $html );
+		$this->assertStringNotContainsString( 'Unable to save the mapping. Check the submitted values.', $html );
+	}
+
+	/**
 	 * Ensures update action overwrites an existing mapping safely.
 	 *
 	 * @return void
