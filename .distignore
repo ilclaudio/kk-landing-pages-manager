@@ -73,3 +73,7 @@ VERSION.txt
 # OS artifacts
 .DS_Store
 Thumbs.db
+
+# WordPress.org directory assets (published via SVN /assets)
+/assets/img
+/assets/screenshots

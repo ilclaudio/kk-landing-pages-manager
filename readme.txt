@@ -81,6 +81,13 @@ The active mapping marked Canonical; without one, the page's normal WordPress ad
 
 No. Landing page content and mappings are kept. Only the plugin's permissions are removed, on the current site.
 
+== Screenshots ==
+
+1. The Landing Page box in the Page editor: enable the landing page, choose the display options and add custom HTML, CSS and JavaScript.
+2. Settings > Landing Domain Router: add a subpath, subdomain or external domain mapping and optionally mark it as canonical.
+3. The mapping list with type, address, target page, canonical flag, status and quick actions such as Copy link.
+4. An isolated landing page rendered without the theme layout.
+
 == Changelog ==
 
 = 1.0.0 =

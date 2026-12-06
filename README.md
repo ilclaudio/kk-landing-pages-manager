@@ -21,6 +21,15 @@ Typical uses: campaigns, product launches, events and small microsites. The plug
 
 No extra DNS record is needed for this subpath example. For a subdomain or external domain, configure DNS, the web server and HTTPS first; use a hostname without a scheme, port or path. Keep the primary WordPress addresses unchanged.
 
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Landing Page box in the Page editor](assets/screenshots/screenshot-1.png) | ![Add Mapping form in Settings → Landing Domain Router](assets/screenshots/screenshot-2.png) |
+| Landing Page box in the Page editor: enable the landing page, choose the display options and add custom HTML, CSS and JavaScript. | **Settings → Landing Domain Router**: add a subpath, subdomain or external domain mapping and optionally mark it as canonical. |
+| ![Mapping list](assets/screenshots/screenshot-3.png) | ![Isolated landing page](assets/screenshots/screenshot-4.png) |
+| Mapping list with type, address, target page, canonical flag, status and quick actions such as **Copy link**. | An isolated landing page rendered without the theme layout. |
+
 ## Rendering modes
 
 | Mode | Show theme header/footer | Load WordPress CSS/JS | Result |
