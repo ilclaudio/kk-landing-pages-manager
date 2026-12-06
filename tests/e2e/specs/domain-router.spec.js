@@ -70,7 +70,7 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 		await expect( front.locator( 'link[rel="canonical"]' ) ).toHaveAttribute( 'href', MAPPED_CANONICAL( baseURL, 'promo' ) );
 
 		// Edit: the new path answers, the old one does not.
-		await row( '/kklpm-e2e-promo' ).getByRole( 'link', { name: 'Edit' } ).click();
+		await row( '/kklpm-e2e-promo' ).getByRole( 'link', { name: 'Edit mapping', exact: true } ).click();
 		await page.getByLabel( 'Value' ).fill( '/kklpm-e2e-offer' );
 		await page.getByRole( 'button', { name: 'Update Mapping' } ).click();
 		await expect( page.getByText( 'Mapping updated.' ) ).toBeVisible();

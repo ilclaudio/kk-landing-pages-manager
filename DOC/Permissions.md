@@ -16,7 +16,7 @@ Without `unfiltered_html`, the raw fields are disabled and submitted changes to 
 
 ## Enforcement and customization
 
-The landing module checks capabilities when registering its meta box and saving a page. The router checks its capability on the settings page and every save, delete and toggle handler. “Manage routes” links use the same router capability.
+The landing module checks capabilities when registering its meta box and saving a page. The router checks its capability on the settings page and every save, delete and toggle handler. “Manage routes” links use the same router capability. In the mapping list, “Edit page” appears only when the target page exists outside the trash and the current user has `edit_post` on it.
 
 Default capabilities are granted on activation and checked again on every `admin_init`. Administrators can grant them to other roles or users, but removing a default grant from Administrator or Editor is temporary: the next check restores it.
 

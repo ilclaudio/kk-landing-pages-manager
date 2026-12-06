@@ -31,6 +31,7 @@ First public release, matching the release notes in `readme.txt`. The release da
 - Exit early when a plugin PHP file is requested directly.
 
 ### Changed
+- In the mapping list, rename "Edit" to "Edit mapping" and add an "Edit page" link to the target page's editor.
 - Use WordPress.org language packs instead of bundled translations and a manual text-domain loader. Keep the POT source for translators.
 - Use the `kk-landing-pages-manager` slug and text domain.
 - Require WordPress 7.1 and PHP 8.3; refuse network activation and exclude MultilingualPress from adapter selection.

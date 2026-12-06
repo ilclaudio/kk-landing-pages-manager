@@ -21,7 +21,7 @@ test( 'conflicting mappings retain the form and allow an inactive replacement', 
 	const error = page.locator( '.notice-error' );
 
 	await page.goto( SCREEN );
-	await row( '/kklpm-e2e-editable' ).getByRole( 'link', { name: 'Edit', exact: true } ).click();
+	await row( '/kklpm-e2e-editable' ).getByRole( 'link', { name: 'Edit mapping', exact: true } ).click();
 	await page.getByLabel( 'Value' ).fill( '/kklpm-e2e-reserved/' );
 	await page.getByLabel( 'Use this mapping as the canonical URL for its page' ).check();
 	await page.getByRole( 'button', { name: 'Update Mapping' } ).click();

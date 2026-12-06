@@ -305,8 +305,15 @@ class KKLPM_Domain_Router_Admin_Page {
 								<td><?php echo ! empty( $mapping['is_canonical'] ) ? esc_html__( 'Yes', 'kk-landing-pages-manager' ) : esc_html__( 'No', 'kk-landing-pages-manager' ); ?></td>
 								<td><?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Active', 'kk-landing-pages-manager' ) : esc_html__( 'Inactive', 'kk-landing-pages-manager' ); ?></td>
 								<td>
-									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>"><?php esc_html_e( 'Edit', 'kk-landing-pages-manager' ); ?></a>
+									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>"><?php esc_html_e( 'Edit mapping', 'kk-landing-pages-manager' ); ?></a>
 									|
+									<?php $kklpm_edit_page_url = self::get_edit_page_url( (int) $mapping['page_id'] ); ?>
+									<?php if ( '' !== $kklpm_edit_page_url ) : ?>
+										<a href="<?php echo esc_url( $kklpm_edit_page_url ); ?>">
+											<?php esc_html_e( 'Edit page', 'kk-landing-pages-manager' ); ?>
+										</a>
+										|
+									<?php endif; ?>
 									<a href="<?php echo esc_url( $this->get_row_action_url( 'kklpm_domain_router_toggle_mapping', (int) $mapping['id'] ) ); ?>">
 										<?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Disable', 'kk-landing-pages-manager' ) : esc_html__( 'Enable', 'kk-landing-pages-manager' ); ?>
 									</a>
@@ -527,6 +534,21 @@ class KKLPM_Domain_Router_Admin_Page {
 		);
 
 		return isset( $labels[ $type ] ) ? $labels[ $type ] : (string) $type;
+	}
+
+	/**
+	 * Editor URL of a mapped page, or an empty string when the page is missing, in the trash
+	 * or not editable by the current user (get_edit_post_link() checks the edit_post capability).
+	 *
+	 * @param int $page_id Page ID.
+	 * @return string
+	 */
+	protected static function get_edit_page_url( $page_id ) {
+		if ( ! self::is_valid_target_page( $page_id ) ) {
+			return '';
+		}
+
+		return (string) get_edit_post_link( $page_id, 'raw' );
 	}
 
 	/**

@@ -719,6 +719,56 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures each row offers "Edit mapping" (the form above) and "Edit page" (the page editor), the latter only
+	 * for an existing page the current user can edit.
+	 *
+	 * @return void
+	 */
+	public function test_render_page_links_to_mapping_form_and_page_editor() {
+		$page_id    = $this->create_published_page( 'edit-links-target' );
+		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subpath',
+				'value'   => '/edit-links',
+				'page_id' => $page_id,
+				'active'  => 1,
+			)
+		);
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subpath',
+				'value'   => '/missing-page',
+				'page_id' => 999999,
+				'active'  => 0,
+			)
+		);
+
+		ob_start();
+		$this->admin_page->render_page();
+		$markup = (string) ob_get_clean();
+
+		$edit_mapping_url = esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url( array( 'edit' => (int) $mapping_id ) ) );
+		$edit_page_url    = esc_url( (string) get_edit_post_link( $page_id, 'raw' ) );
+
+		$this->assertStringContainsString( '<a href="' . $edit_mapping_url . '">Edit mapping</a>', $markup );
+		$this->assertMatchesRegularExpression( '#<a href="' . preg_quote( $edit_page_url, '#' ) . '">\s*Edit page\s*</a>#', $markup );
+		$this->assertSame( 1, preg_match_all( '#>\s*Edit page\s*</a>#', $markup ), 'No editor link for a missing page.' );
+		$this->assertDoesNotMatchRegularExpression( '#>\s*Edit\s*</a>#', $markup );
+
+		// A user who manages mappings but cannot edit the page gets no editor link.
+		$router_manager = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		get_userdata( $router_manager )->add_cap( KKLPM_Domain_Router_Admin_Page::CAPABILITY );
+		wp_set_current_user( $router_manager );
+
+		ob_start();
+		$this->admin_page->render_page();
+		$markup = (string) ob_get_clean();
+
+		$this->assertStringContainsString( '>Edit mapping</a>', $markup );
+		$this->assertDoesNotMatchRegularExpression( '#>\s*Edit page\s*</a>#', $markup );
+	}
+
+	/**
 	 * Ensures the admin page warns when a mapped source page has translations without landing enabled.
 	 *
 	 * @return void
