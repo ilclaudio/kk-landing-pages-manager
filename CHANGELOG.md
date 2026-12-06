@@ -7,9 +7,9 @@
 - Add buttons to the landing page.
 - Add forms to the landing page.
 
-## [Unreleased]
+## [1.0.0]
 
-Planned first public release: **1.0.0**, matching the release notes prepared in `readme.txt`. The versions below were internal development builds. No public release date has been set.
+First public release, matching the release notes in `readme.txt`. The release date is set on publication. The versions below were internal development builds.
 
 ### Added
 - Landing pages with custom HTML, CSS and JavaScript, isolated rendering and optional theme integration.
