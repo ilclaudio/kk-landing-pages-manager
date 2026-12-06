@@ -1,5 +1,12 @@
 # Changelog
 
+
+[TODO]
+- Generate landing pages using AI and WP connectors.
+- Add a grid to a landing page (with infinite scroll or with shortcode).
+- Add buttons to the landing page.
+- Add forms to the landing page.
+
 ## [Unreleased]
 
 Planned first public release: **1.0.0**, matching the release notes prepared in `readme.txt`. The versions below were internal development builds. No public release date has been set.
