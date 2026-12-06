@@ -10,7 +10,7 @@
 /**
  * Slug of the plugin: name of the main file and of the folder at the root of the ZIP.
  */
-const KKLPM_RELEASE_SLUG = 'landing-pages-manager';
+const KKLPM_RELEASE_SLUG = 'kk-landing-pages-manager';
 
 /**
  * Patterns of a .distignore file.

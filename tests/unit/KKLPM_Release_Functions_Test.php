@@ -22,7 +22,7 @@ class KKLPM_Release_Functions_Test extends TestCase {
 	public function test_project_distignore_keeps_runtime_files_and_drops_development_files() {
 		$patterns = kklpm_release_parse_distignore( (string) file_get_contents( dirname( __DIR__, 2 ) . '/.distignore' ) );
 
-		foreach ( array( 'landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'LICENSE', 'includes/core/class-kklpm-plugin.php', 'templates/landing-page.php', 'languages/landing-pages-manager.pot' ) as $kept ) {
+		foreach ( array( 'kk-landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'LICENSE', 'includes/core/class-kklpm-plugin.php', 'templates/landing-page.php', 'languages/kk-landing-pages-manager.pot' ) as $kept ) {
 			$this->assertFalse( kklpm_release_is_excluded( $kept, $patterns ), $kept );
 		}
 
@@ -52,7 +52,7 @@ class KKLPM_Release_Functions_Test extends TestCase {
 	 * @return void
 	 */
 	public function test_forbidden_files_safety_net() {
-		$files = array( 'landing-pages-manager.php', 'includes/core/class-kklpm-plugin.php', 'tests/bootstrap-unit.php', 'languages/.gitkeep', 'composer.lock', 'CLAUDE.MD', 'vendor/autoload.php', 'phpunit-integration.xml' );
+		$files = array( 'kk-landing-pages-manager.php', 'includes/core/class-kklpm-plugin.php', 'tests/bootstrap-unit.php', 'languages/.gitkeep', 'composer.lock', 'CLAUDE.MD', 'vendor/autoload.php', 'phpunit-integration.xml' );
 
 		$this->assertSame(
 			array( 'tests/bootstrap-unit.php', 'languages/.gitkeep', 'composer.lock', 'CLAUDE.MD', 'vendor/autoload.php', 'phpunit-integration.xml' ),
@@ -68,7 +68,7 @@ class KKLPM_Release_Functions_Test extends TestCase {
 	public function test_missing_files() {
 		$this->assertSame(
 			array( 'LICENSE', 'templates/landing-page.php' ),
-			kklpm_release_missing_files( array( 'landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'includes/core/class-kklpm-plugin.php' ) )
+			kklpm_release_missing_files( array( 'kk-landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'includes/core/class-kklpm-plugin.php' ) )
 		);
 	}
 

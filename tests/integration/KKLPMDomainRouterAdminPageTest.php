@@ -381,7 +381,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 			'External'  => 'Esterno-tradotto',
 		);
 		$translate         = function ( $translation, $text, $domain ) use ( $fake_translations ) {
-			if ( 'landing-pages-manager' === $domain && isset( $fake_translations[ $text ] ) ) {
+			if ( 'kk-landing-pages-manager' === $domain && isset( $fake_translations[ $text ] ) ) {
 				return $fake_translations[ $text ];
 			}
 

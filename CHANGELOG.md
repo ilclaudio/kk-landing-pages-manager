@@ -3,8 +3,8 @@
 ## [Unreleased]
 
 ## [0.1.1] - 2026-12-06
-### Added
-
+### Changed
+- Plugin slug and text domain renamed to `kk-landing-pages-manager`; the main file is now `kk-landing-pages-manager.php`. Reactivate the plugin after updating; data is kept.
 
 ## [0.1.0] - 2026-12-05
 ### Added

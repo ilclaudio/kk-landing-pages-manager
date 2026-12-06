@@ -1,5 +1,5 @@
 {
-	"name": "landing-pages-manager-dev-tools",
+	"name": "kk-landing-pages-manager-dev-tools",
 	"private": true,
 	"description": "Development test tools of KK Landing Pages Manager (wp-env, Playwright). Never shipped.",
 	"license": "GPL-2.0-or-later",

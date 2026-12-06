@@ -138,7 +138,7 @@ PowerShell or Git Bash.
 
 **Port 8893 already in use**: another environment, or a duplicate created from
 the other side of WSL, holds the port. List the containers with
-`docker ps --filter name=landing-pages-manager`. Remove a duplicate with
+`docker ps --filter name=kk-landing-pages-manager`. Remove a duplicate with
 `npm run env:tests:destroy`, run from the side (Windows or WSL) that created
 it.
 

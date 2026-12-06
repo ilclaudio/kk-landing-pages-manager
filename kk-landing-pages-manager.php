@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: KK Landing Pages Manager
- * Plugin URI:  https://github.com/ilclaudio/landing-pages-manager
+ * Plugin URI:  https://github.com/ilclaudio/kk-landing-pages-manager
  * Description: Manage landing pages with isolated templates, content grids, and domain routing.
  * Requires at least: 7.1
  * Requires PHP:      8.3
@@ -9,7 +9,7 @@
  * Author:      IoClaudio
  * Author URI:  https://www.claudiobattaglino.it
  * Domain Path: /languages
- * Text Domain: landing-pages-manager
+ * Text Domain: kk-landing-pages-manager
  * License:     GPL-2.0-or-later
  *
  * @package LandingPageManager

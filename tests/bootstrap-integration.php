@@ -184,7 +184,7 @@ if ( ! function_exists( 'pll_get_post' ) ) {
  * @return void
  */
 function kklpm_manually_load_plugin() {
-	$plugin_main_file = dirname( __DIR__ ) . '/landing-pages-manager.php';
+	$plugin_main_file = dirname( __DIR__ ) . '/kk-landing-pages-manager.php';
 
 	if ( ! file_exists( $plugin_main_file ) ) {
 		die( "Plugin bootstrap not found at: {$plugin_main_file}\n" );

@@ -115,8 +115,8 @@ jobs:
       - name: Keep the candidate package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: landing-pages-manager-${{ github.sha }}
-          path: build/landing-pages-manager-*.zip
+          name: kk-landing-pages-manager-${{ github.sha }}
+          path: build/kk-landing-pages-manager-*.zip
           if-no-files-found: error
           retention-days: 7
 

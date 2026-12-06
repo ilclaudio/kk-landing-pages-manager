@@ -173,7 +173,7 @@ class KKLPM_Domain_Map_Repository {
 		$locked = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock_name ) );
 
 		if ( '1' !== (string) $locked ) {
-			self::$last_write_error = new WP_Error( 'mapping_busy', __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'landing-pages-manager' ) );
+			self::$last_write_error = new WP_Error( 'mapping_busy', __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'kk-landing-pages-manager' ) );
 			return false;
 		}
 
@@ -193,7 +193,7 @@ class KKLPM_Domain_Map_Repository {
 
 				foreach ( $mappings as $mapping ) {
 					if ( (int) $mapping['id'] !== $id && self::get_address_key( $mapping ) === $key ) {
-						self::$last_write_error = new WP_Error( 'mapping_conflict', __( 'This address is already handled by another active mapping.', 'landing-pages-manager' ), $mapping );
+						self::$last_write_error = new WP_Error( 'mapping_conflict', __( 'This address is already handled by another active mapping.', 'kk-landing-pages-manager' ), $mapping );
 						return false;
 					}
 				}

@@ -1,6 +1,6 @@
 <?php
 /**
- * Builds the release ZIP of the plugin: build/landing-pages-manager-<version>.zip.
+ * Builds the release ZIP of the plugin: build/kk-landing-pages-manager-<version>.zip.
  *
  * Usage: composer build:zip [-- --allow-dirty] [-- --skip-checks]
  *
@@ -11,7 +11,7 @@
  *    such as vendor/ or DEV/, can never reach the package);
  * 4. the selection is verified: no development file (safety net independent of .distignore), required
  *    files present, versions aligned;
- * 5. the files are copied to build/landing-pages-manager/ and the ZIP is written with that folder at its
+ * 5. the files are copied to build/kk-landing-pages-manager/ and the ZIP is written with that folder at its
  *    root and forward slashes in every entry name.
  *
  * Exit code 0 on success, 1 on any failure. Non-interactive (CI-ready).

@@ -1,20 +1,19 @@
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: KK Landing Pages Manager 0.0.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-07-05 10:13+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"PO-Revision-Date: 2026-07-05 10:14+0000\n"
 "Last-Translator: \n"
-"Language-Team: \n"
-"Language: \n"
+"Language-Team: English (United States)\n"
+"Language: en_US\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Domain: landing-pages-manager\n"
-"\n"
-"X-Generator: Loco https://localise.biz/"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Domain: kk-landing-pages-manager\n"
+"X-Generator: Loco https://localise.biz/\n"
+"X-Loco-Version: 2.8.5; wp-7.0; php-8.4.10"
 
 #: templates/landing-page.php:20
 msgid ""
@@ -47,7 +46,7 @@ msgid "HTML"
 msgstr ""
 
 #. URI of the plugin
-msgid "https://github.com/ilclaudio/landing-pages-manager"
+msgid "https://github.com/ilclaudio/kk-landing-pages-manager"
 msgstr ""
 
 #. Author URI of the plugin

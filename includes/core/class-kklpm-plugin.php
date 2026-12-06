@@ -44,8 +44,8 @@ class KKLPM_Plugin {
 	public static function activate( $network_wide = false ) {
 		if ( is_multisite() && $network_wide ) {
 			wp_die(
-				esc_html__( 'KK Landing Pages Manager cannot be network activated. Activate it on each site individually from that site\'s Plugins screen.', 'landing-pages-manager' ),
-				esc_html__( 'Network activation not supported', 'landing-pages-manager' ),
+				esc_html__( 'KK Landing Pages Manager cannot be network activated. Activate it on each site individually from that site\'s Plugins screen.', 'kk-landing-pages-manager' ),
+				esc_html__( 'Network activation not supported', 'kk-landing-pages-manager' ),
 				array( 'back_link' => true )
 			);
 		}
@@ -136,7 +136,7 @@ class KKLPM_Plugin {
 		$routes_link = sprintf(
 			'<a href="%1$s">%2$s</a>',
 			esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ),
-			esc_html__( 'Manage routes', 'landing-pages-manager' )
+			esc_html__( 'Manage routes', 'kk-landing-pages-manager' )
 		);
 
 		array_unshift( $links, $routes_link );
@@ -151,7 +151,7 @@ class KKLPM_Plugin {
 	 */
 	public function load_textdomain() {
 		load_plugin_textdomain(
-			'landing-pages-manager',
+			'kk-landing-pages-manager',
 			false,
 			dirname( plugin_basename( KKLPM_PLUGIN_FILE ) ) . '/languages'
 		);

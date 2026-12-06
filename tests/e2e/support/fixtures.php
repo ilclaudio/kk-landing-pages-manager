@@ -2,10 +2,10 @@
 /**
  * Test data of the end-to-end suite, run with WP-CLI inside the wp-env E2E environment:
  *
- *     wp eval-file wp-content/plugins/landing-pages-manager/tests/e2e/support/fixtures.php create-page <name> [json]
- *     wp eval-file wp-content/plugins/landing-pages-manager/tests/e2e/support/fixtures.php create-mapping <json>
- *     wp eval-file wp-content/plugins/landing-pages-manager/tests/e2e/support/fixtures.php create-user <name> [json]
- *     wp eval-file wp-content/plugins/landing-pages-manager/tests/e2e/support/fixtures.php cleanup
+ *     wp eval-file wp-content/plugins/kk-landing-pages-manager/tests/e2e/support/fixtures.php create-page <name> [json]
+ *     wp eval-file wp-content/plugins/kk-landing-pages-manager/tests/e2e/support/fixtures.php create-mapping <json>
+ *     wp eval-file wp-content/plugins/kk-landing-pages-manager/tests/e2e/support/fixtures.php create-user <name> [json]
+ *     wp eval-file wp-content/plugins/kk-landing-pages-manager/tests/e2e/support/fixtures.php cleanup
  *
  * `create-page` makes a published page described by the JSON options (title, landing settings and raw content),
  * `create-mapping` a Domain Router mapping whose value contains `kklpm-e2e`, `create-user` a user with a role and

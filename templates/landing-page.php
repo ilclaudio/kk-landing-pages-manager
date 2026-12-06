@@ -29,8 +29,8 @@ if ( post_password_required( $kklpm_post_id ) ) {
 		KKLPM_Landing_Page_Meta::get_content( $kklpm_post_id, KKLPM_Landing_Page_Meta::HTML ),
 		sprintf(
 			'<section class="kklpm-placeholder"><h1>%s</h1><p>%s</p></section>',
-			esc_html__( 'Landing page ready', 'landing-pages-manager' ),
-			esc_html__( 'Add custom HTML, CSS, and JavaScript in the Landing Page panel to start building this page.', 'landing-pages-manager' )
+			esc_html__( 'Landing page ready', 'kk-landing-pages-manager' ),
+			esc_html__( 'Add custom HTML, CSS, and JavaScript in the Landing Page panel to start building this page.', 'kk-landing-pages-manager' )
 		)
 	);
 }

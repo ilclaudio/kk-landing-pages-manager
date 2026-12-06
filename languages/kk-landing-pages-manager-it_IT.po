@@ -11,7 +11,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Domain: landing-pages-manager\n"
+"X-Domain: kk-landing-pages-manager\n"
 "X-Generator: Loco https://localise.biz/\n"
 "X-Loco-Version: 2.8.5; wp-7.0; php-8.4.10"
 
@@ -46,7 +46,7 @@ msgid "HTML"
 msgstr ""
 
 #. URI of the plugin
-msgid "https://github.com/ilclaudio/landing-pages-manager"
+msgid "https://github.com/ilclaudio/kk-landing-pages-manager"
 msgstr ""
 
 #. Author URI of the plugin

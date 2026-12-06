@@ -49,7 +49,7 @@ MultilingualPress is not supported. The router resolves pages within the current
 
 == Installation ==
 
-1. Upload the landing-pages-manager folder to /wp-content/plugins/, or upload the plugin ZIP through Plugins > Add New > Upload Plugin.
+1. Upload the kk-landing-pages-manager folder to /wp-content/plugins/, or upload the plugin ZIP through Plugins > Add New > Upload Plugin.
 2. Activate KK Landing Pages Manager. Activation creates the mapping table and grants the plugin's capabilities.
 3. Create a Page named Promo demo, open the Landing Page meta box and select Enable Landing Page.
 4. Enter <h1>My first landing page</h1> in HTML, leave both rendering options unchecked and publish.

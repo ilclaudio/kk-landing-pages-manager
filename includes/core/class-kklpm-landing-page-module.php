@@ -51,7 +51,7 @@ class KKLPM_Landing_Page_Module {
 
 		add_meta_box(
 			'kklpm-landing-page-settings',
-			__( 'Landing Page', 'landing-pages-manager' ),
+			__( 'Landing Page', 'kk-landing-pages-manager' ),
 			array( $this, 'render_meta_box' ),
 			'page',
 			'normal',
@@ -87,21 +87,21 @@ class KKLPM_Landing_Page_Module {
 					value="1"
 					<?php checked( $enabled ); ?>
 				/>
-				<?php esc_html_e( 'Enable Landing Page', 'landing-pages-manager' ); ?>
+				<?php esc_html_e( 'Enable Landing Page', 'kk-landing-pages-manager' ); ?>
 			</label>
 		</p>
 		<p class="description">
-			<?php esc_html_e( 'When enabled, this page uses the plugin landing page template instead of the active theme template.', 'landing-pages-manager' ); ?>
+			<?php esc_html_e( 'When enabled, this page uses the plugin landing page template instead of the active theme template.', 'kk-landing-pages-manager' ); ?>
 		</p>
 		<?php if ( ! $can_edit_raw ) : ?>
 			<p>
-				<?php esc_html_e( 'Custom HTML, CSS, and JavaScript fields are available only to users with the unfiltered_html capability.', 'landing-pages-manager' ); ?>
+				<?php esc_html_e( 'Custom HTML, CSS, and JavaScript fields are available only to users with the unfiltered_html capability.', 'kk-landing-pages-manager' ); ?>
 			</p>
 		<?php endif; ?>
 		<?php if ( ! empty( $translation_gaps ) ) : ?>
 			<div class="notice notice-warning inline">
 				<p>
-					<?php esc_html_e( 'Some translated pages exist but are not ready to be served as landing pages yet. Until each translation enables Landing Page, routed requests for those languages will fall back to this source page.', 'landing-pages-manager' ); ?>
+					<?php esc_html_e( 'Some translated pages exist but are not ready to be served as landing pages yet. Until each translation enables Landing Page, routed requests for those languages will fall back to this source page.', 'kk-landing-pages-manager' ); ?>
 				</p>
 				<p>
 					<?php echo esc_html( $this->format_translation_gap_summary( $translation_gaps ) ); ?>
@@ -118,11 +118,11 @@ class KKLPM_Landing_Page_Module {
 						value="1"
 						<?php checked( $theme_header_footer ); ?>
 					/>
-					<?php esc_html_e( 'Show theme header/footer', 'landing-pages-manager' ); ?>
+					<?php esc_html_e( 'Show theme header/footer', 'kk-landing-pages-manager' ); ?>
 				</label>
 			</p>
 			<p class="description">
-				<?php esc_html_e( 'When enabled, the template uses the active theme header and footer instead of the isolated shell. Supports classic themes and block themes.', 'landing-pages-manager' ); ?>
+				<?php esc_html_e( 'When enabled, the template uses the active theme header and footer instead of the isolated shell. Supports classic themes and block themes.', 'kk-landing-pages-manager' ); ?>
 			</p>
 			<p>
 				<label for="kklpm-landing-wp-assets">
@@ -134,14 +134,14 @@ class KKLPM_Landing_Page_Module {
 						<?php checked( $wp_assets ); ?>
 						<?php disabled( $wp_assets_disabled ); ?>
 					/>
-					<?php esc_html_e( 'Load WordPress CSS/JS (wp_head/wp_footer)', 'landing-pages-manager' ); ?>
+					<?php esc_html_e( 'Load WordPress CSS/JS (wp_head/wp_footer)', 'kk-landing-pages-manager' ); ?>
 				</label>
 			</p>
 			<p class="description">
-				<?php esc_html_e( 'Used only with the isolated landing template. When "Show theme header/footer" is enabled, this option has no effect because the page is rendered through the active theme structure instead.', 'landing-pages-manager' ); ?>
+				<?php esc_html_e( 'Used only with the isolated landing template. When "Show theme header/footer" is enabled, this option has no effect because the page is rendered through the active theme structure instead.', 'kk-landing-pages-manager' ); ?>
 			</p>
 			<p>
-				<label for="kklpm-landing-html"><strong><?php esc_html_e( 'HTML', 'landing-pages-manager' ); ?></strong></label>
+				<label for="kklpm-landing-html"><strong><?php esc_html_e( 'HTML', 'kk-landing-pages-manager' ); ?></strong></label>
 			</p>
 			<textarea
 				id="kklpm-landing-html"
@@ -151,7 +151,7 @@ class KKLPM_Landing_Page_Module {
 				<?php disabled( ! $can_edit_raw ); ?>
 			><?php echo esc_textarea( $html_content ); ?></textarea>
 			<p>
-				<label for="kklpm-landing-css"><strong><?php esc_html_e( 'CSS', 'landing-pages-manager' ); ?></strong></label>
+				<label for="kklpm-landing-css"><strong><?php esc_html_e( 'CSS', 'kk-landing-pages-manager' ); ?></strong></label>
 			</p>
 			<textarea
 				id="kklpm-landing-css"
@@ -161,7 +161,7 @@ class KKLPM_Landing_Page_Module {
 				<?php disabled( ! $can_edit_raw ); ?>
 			><?php echo esc_textarea( $css_content ); ?></textarea>
 			<p>
-				<label for="kklpm-landing-js"><strong><?php esc_html_e( 'JavaScript', 'landing-pages-manager' ); ?></strong></label>
+				<label for="kklpm-landing-js"><strong><?php esc_html_e( 'JavaScript', 'kk-landing-pages-manager' ); ?></strong></label>
 			</p>
 			<textarea
 				id="kklpm-landing-js"
@@ -171,12 +171,12 @@ class KKLPM_Landing_Page_Module {
 				<?php disabled( ! $can_edit_raw ); ?>
 			><?php echo esc_textarea( $js_content ); ?></textarea>
 			<p class="description">
-				<?php esc_html_e( 'Disabling the landing page hides these fields in the editor, but keeps their saved content for later reuse.', 'landing-pages-manager' ); ?>
+				<?php esc_html_e( 'Disabling the landing page hides these fields in the editor, but keeps their saved content for later reuse.', 'kk-landing-pages-manager' ); ?>
 			</p>
 			<?php if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) : ?>
 				<p>
 					<a href="<?php echo esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ); ?>">
-						<?php esc_html_e( 'Manage routes', 'landing-pages-manager' ); ?>
+						<?php esc_html_e( 'Manage routes', 'kk-landing-pages-manager' ); ?>
 					</a>
 				</p>
 			<?php endif; ?>
@@ -343,7 +343,7 @@ class KKLPM_Landing_Page_Module {
 			if ( 'invalid' === $reason ) {
 				$parts[] = sprintf(
 					/* translators: 1: language code, 2: translated page ID. */
-					__( '%1$s -> page #%2$d is missing or invalid', 'landing-pages-manager' ),
+					__( '%1$s -> page #%2$d is missing or invalid', 'kk-landing-pages-manager' ),
 					strtoupper( $lang ),
 					$page_id
 				);
@@ -352,9 +352,9 @@ class KKLPM_Landing_Page_Module {
 
 			$parts[] = sprintf(
 				/* translators: 1: language code, 2: translated page title, 3: translated page ID. */
-				__( '%1$s -> %2$s (#%3$d) has Landing Page disabled', 'landing-pages-manager' ),
+				__( '%1$s -> %2$s (#%3$d) has Landing Page disabled', 'kk-landing-pages-manager' ),
 				strtoupper( $lang ),
-				'' !== $title ? $title : __( 'Untitled page', 'landing-pages-manager' ),
+				'' !== $title ? $title : __( 'Untitled page', 'kk-landing-pages-manager' ),
 				$page_id
 			);
 		}

@@ -10,7 +10,7 @@ parameters:
   treatPhpDocTypesAsCertain: false
   phpVersion: 80300
   paths:
-    - landing-pages-manager.php
+    - kk-landing-pages-manager.php
     - uninstall.php
     - includes
     - templates

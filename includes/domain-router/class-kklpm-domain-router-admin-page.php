@@ -76,8 +76,8 @@ class KKLPM_Domain_Router_Admin_Page {
 	 */
 	public function register_menu() {
 		add_options_page(
-			__( 'Landing Domain Router', 'landing-pages-manager' ),
-			__( 'Landing Domain Router', 'landing-pages-manager' ),
+			__( 'Landing Domain Router', 'kk-landing-pages-manager' ),
+			__( 'Landing Domain Router', 'kk-landing-pages-manager' ),
 			self::CAPABILITY,
 			self::PAGE_SLUG,
 			array( $this, 'render_page' )
@@ -91,7 +91,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 */
 	public function render_page() {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
-			wp_die( esc_html__( 'You are not allowed to manage domain router mappings.', 'landing-pages-manager' ) );
+			wp_die( esc_html__( 'You are not allowed to manage domain router mappings.', 'kk-landing-pages-manager' ) );
 		}
 
 		$edit_mapping = $this->get_current_edit_mapping();
@@ -102,11 +102,11 @@ class KKLPM_Domain_Router_Admin_Page {
 		$duplicates   = KKLPM_Domain_Map_Repository::get_duplicate_active_mappings( $mappings );
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Landing Domain Router', 'landing-pages-manager' ); ?></h1>
+			<h1><?php esc_html_e( 'Landing Domain Router', 'kk-landing-pages-manager' ); ?></h1>
 			<?php $this->render_notice(); ?>
 			<?php if ( ! empty( $duplicates ) ) : ?>
 				<div class="notice notice-warning">
-					<p><?php esc_html_e( 'Multiple active mappings handle the same address. Keep one active mapping per address and disable the others. Existing routing has not been changed.', 'landing-pages-manager' ); ?></p>
+					<p><?php esc_html_e( 'Multiple active mappings handle the same address. Keep one active mapping per address and disable the others. Existing routing has not been changed.', 'kk-landing-pages-manager' ); ?></p>
 					<ul>
 						<?php foreach ( $duplicates as $group ) : ?>
 							<li>
@@ -116,7 +116,7 @@ class KKLPM_Domain_Router_Admin_Page {
 									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>">
 										<?php
 										/* translators: %d: mapping ID. */
-										printf( esc_html__( 'Mapping #%d', 'landing-pages-manager' ), (int) $mapping['id'] );
+										printf( esc_html__( 'Mapping #%d', 'kk-landing-pages-manager' ), (int) $mapping['id'] );
 										?>
 									</a>
 								<?php endforeach; ?>
@@ -127,7 +127,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			<?php endif; ?>
 			<?php if ( ! empty( $warnings ) ) : ?>
 				<div class="notice notice-warning">
-					<p><?php esc_html_e( 'Some mapped pages have translations that are not ready as landing pages yet. For those languages, routed requests currently fall back to the mapped source page.', 'landing-pages-manager' ); ?></p>
+					<p><?php esc_html_e( 'Some mapped pages have translations that are not ready as landing pages yet. For those languages, routed requests currently fall back to the mapped source page.', 'kk-landing-pages-manager' ); ?></p>
 					<ul>
 						<?php foreach ( $warnings as $warning ) : ?>
 							<li><?php echo esc_html( $warning ); ?></li>
@@ -136,7 +136,7 @@ class KKLPM_Domain_Router_Admin_Page {
 				</div>
 			<?php endif; ?>
 
-			<h2><?php echo $edit_mapping ? esc_html__( 'Edit Mapping', 'landing-pages-manager' ) : esc_html__( 'Add Mapping', 'landing-pages-manager' ); ?></h2>
+			<h2><?php echo $edit_mapping ? esc_html__( 'Edit Mapping', 'kk-landing-pages-manager' ) : esc_html__( 'Add Mapping', 'kk-landing-pages-manager' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="kklpm_domain_router_save_mapping" />
 				<input type="hidden" name="mapping_id" value="<?php echo $edit_mapping ? esc_attr( (string) $edit_mapping['id'] ) : '0'; ?>" />
@@ -144,7 +144,7 @@ class KKLPM_Domain_Router_Admin_Page {
 				<table class="form-table" role="presentation">
 					<tbody>
 						<tr>
-							<th scope="row"><label for="kklpm-domain-type"><?php esc_html_e( 'Type', 'landing-pages-manager' ); ?></label></th>
+							<th scope="row"><label for="kklpm-domain-type"><?php esc_html_e( 'Type', 'kk-landing-pages-manager' ); ?></label></th>
 							<td>
 								<select name="mapping[type]" id="kklpm-domain-type">
 									<?php foreach ( KKLPM_Domain_Map_Repository::get_allowed_types() as $type ) : ?>
@@ -156,7 +156,7 @@ class KKLPM_Domain_Router_Admin_Page {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="kklpm-domain-value"><?php esc_html_e( 'Value', 'landing-pages-manager' ); ?></label></th>
+							<th scope="row"><label for="kklpm-domain-value"><?php esc_html_e( 'Value', 'kk-landing-pages-manager' ); ?></label></th>
 							<td>
 								<input
 									type="text"
@@ -166,18 +166,18 @@ class KKLPM_Domain_Router_Admin_Page {
 									placeholder="promo.example.com"
 									value="<?php echo esc_attr( $form_mapping ? $form_mapping['value'] : '' ); ?>"
 								/>
-								<p class="description" id="kklpm-domain-value-hint"><?php esc_html_e( 'Full hostname only, no http:// or https:// prefix and no path (e.g. promo.example.com) for subdomain/external mappings, or a path starting with / and no host (e.g. /promo) for subpath mappings.', 'landing-pages-manager' ); ?></p>
+								<p class="description" id="kklpm-domain-value-hint"><?php esc_html_e( 'Full hostname only, no http:// or https:// prefix and no path (e.g. promo.example.com) for subdomain/external mappings, or a path starting with / and no host (e.g. /promo) for subpath mappings.', 'kk-landing-pages-manager' ); ?></p>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="kklpm-domain-page"><?php esc_html_e( 'Landing Page', 'landing-pages-manager' ); ?></label></th>
+							<th scope="row"><label for="kklpm-domain-page"><?php esc_html_e( 'Landing Page', 'kk-landing-pages-manager' ); ?></label></th>
 							<td>
 								<?php
 								wp_dropdown_pages(
 									array(
 										'name'             => 'mapping[page_id]',
 										'id'               => 'kklpm-domain-page',
-										'show_option_none' => esc_html__( 'Select a page', 'landing-pages-manager' ),
+										'show_option_none' => esc_html__( 'Select a page', 'kk-landing-pages-manager' ),
 										'option_none_value' => '0',
 										'selected'         => $form_mapping ? (int) $form_mapping['page_id'] : 0,
 										'post_status'      => array( 'publish', 'draft', 'private' ),
@@ -187,7 +187,7 @@ class KKLPM_Domain_Router_Admin_Page {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Active', 'landing-pages-manager' ); ?></th>
+							<th scope="row"><?php esc_html_e( 'Active', 'kk-landing-pages-manager' ); ?></th>
 							<td>
 								<label for="kklpm-domain-active">
 									<input
@@ -197,12 +197,12 @@ class KKLPM_Domain_Router_Admin_Page {
 										value="1"
 										<?php checked( ! $form_mapping || ! empty( $form_mapping['active'] ) ); ?>
 									/>
-									<?php esc_html_e( 'Enable this mapping', 'landing-pages-manager' ); ?>
+									<?php esc_html_e( 'Enable this mapping', 'kk-landing-pages-manager' ); ?>
 								</label>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Canonical', 'landing-pages-manager' ); ?></th>
+							<th scope="row"><?php esc_html_e( 'Canonical', 'kk-landing-pages-manager' ); ?></th>
 							<td>
 								<label for="kklpm-domain-is-canonical">
 									<input
@@ -212,14 +212,14 @@ class KKLPM_Domain_Router_Admin_Page {
 										value="1"
 										<?php checked( $form_mapping && ! empty( $form_mapping['is_canonical'] ) ); ?>
 									/>
-									<?php esc_html_e( 'Use this mapping as the canonical URL for its page', 'landing-pages-manager' ); ?>
+									<?php esc_html_e( 'Use this mapping as the canonical URL for its page', 'kk-landing-pages-manager' ); ?>
 								</label>
-								<p class="description"><?php esc_html_e( 'Only one mapping per page can remain canonical; saving this one will unset the flag on the others.', 'landing-pages-manager' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Only one mapping per page can remain canonical; saving this one will unset the flag on the others.', 'kk-landing-pages-manager' ); ?></p>
 							</td>
 						</tr>
 					</tbody>
 				</table>
-				<?php submit_button( $edit_mapping ? __( 'Update Mapping', 'landing-pages-manager' ) : __( 'Add Mapping', 'landing-pages-manager' ) ); ?>
+				<?php submit_button( $edit_mapping ? __( 'Update Mapping', 'kk-landing-pages-manager' ) : __( 'Add Mapping', 'kk-landing-pages-manager' ) ); ?>
 			</form>
 			<script>
 				( function() {
@@ -234,15 +234,15 @@ class KKLPM_Domain_Router_Admin_Page {
 					var hints = {
 						subdomain: {
 							placeholder: 'promo.example.com',
-							hint: <?php echo wp_json_encode( __( 'Full hostname only — no http:// or https:// prefix, no path.', 'landing-pages-manager' ) ); ?>
+							hint: <?php echo wp_json_encode( __( 'Full hostname only — no http:// or https:// prefix, no path.', 'kk-landing-pages-manager' ) ); ?>
 						},
 						external: {
 							placeholder: 'www.example.org',
-							hint: <?php echo wp_json_encode( __( 'Full external hostname only — no http:// or https:// prefix, no path.', 'landing-pages-manager' ) ); ?>
+							hint: <?php echo wp_json_encode( __( 'Full external hostname only — no http:// or https:// prefix, no path.', 'kk-landing-pages-manager' ) ); ?>
 						},
 						subpath: {
 							placeholder: '/promo',
-							hint: <?php echo wp_json_encode( __( 'Path starting with / — no http:// or https:// prefix, no host.', 'landing-pages-manager' ) ); ?>
+							hint: <?php echo wp_json_encode( __( 'Path starting with / — no http:// or https:// prefix, no host.', 'kk-landing-pages-manager' ) ); ?>
 						}
 					};
 
@@ -262,20 +262,20 @@ class KKLPM_Domain_Router_Admin_Page {
 				}() );
 			</script>
 
-			<h2><?php esc_html_e( 'Existing Mappings', 'landing-pages-manager' ); ?></h2>
+			<h2><?php esc_html_e( 'Existing Mappings', 'kk-landing-pages-manager' ); ?></h2>
 			<?php if ( empty( $mappings ) ) : ?>
-				<p><?php esc_html_e( 'No mappings configured yet.', 'landing-pages-manager' ); ?></p>
+				<p><?php esc_html_e( 'No mappings configured yet.', 'kk-landing-pages-manager' ); ?></p>
 			<?php else : ?>
 				<table class="widefat striped">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'ID', 'landing-pages-manager' ); ?></th>
-							<th><?php esc_html_e( 'Type', 'landing-pages-manager' ); ?></th>
-							<th><?php esc_html_e( 'Value', 'landing-pages-manager' ); ?></th>
-							<th><?php esc_html_e( 'Page', 'landing-pages-manager' ); ?></th>
-							<th><?php esc_html_e( 'Canonical', 'landing-pages-manager' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'landing-pages-manager' ); ?></th>
-							<th><?php esc_html_e( 'Actions', 'landing-pages-manager' ); ?></th>
+							<th><?php esc_html_e( 'ID', 'kk-landing-pages-manager' ); ?></th>
+							<th><?php esc_html_e( 'Type', 'kk-landing-pages-manager' ); ?></th>
+							<th><?php esc_html_e( 'Value', 'kk-landing-pages-manager' ); ?></th>
+							<th><?php esc_html_e( 'Page', 'kk-landing-pages-manager' ); ?></th>
+							<th><?php esc_html_e( 'Canonical', 'kk-landing-pages-manager' ); ?></th>
+							<th><?php esc_html_e( 'Status', 'kk-landing-pages-manager' ); ?></th>
+							<th><?php esc_html_e( 'Actions', 'kk-landing-pages-manager' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -285,21 +285,21 @@ class KKLPM_Domain_Router_Admin_Page {
 								<td><?php echo esc_html( self::get_type_label( (string) $mapping['type'] ) ); ?></td>
 								<td><code><?php echo esc_html( (string) $mapping['value'] ); ?></code></td>
 								<td><?php echo esc_html( $this->get_page_label( (int) $mapping['page_id'] ) ); ?></td>
-								<td><?php echo ! empty( $mapping['is_canonical'] ) ? esc_html__( 'Yes', 'landing-pages-manager' ) : esc_html__( 'No', 'landing-pages-manager' ); ?></td>
-								<td><?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Active', 'landing-pages-manager' ) : esc_html__( 'Inactive', 'landing-pages-manager' ); ?></td>
+								<td><?php echo ! empty( $mapping['is_canonical'] ) ? esc_html__( 'Yes', 'kk-landing-pages-manager' ) : esc_html__( 'No', 'kk-landing-pages-manager' ); ?></td>
+								<td><?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Active', 'kk-landing-pages-manager' ) : esc_html__( 'Inactive', 'kk-landing-pages-manager' ); ?></td>
 								<td>
-									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>"><?php esc_html_e( 'Edit', 'landing-pages-manager' ); ?></a>
+									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>"><?php esc_html_e( 'Edit', 'kk-landing-pages-manager' ); ?></a>
 									|
 									<a href="<?php echo esc_url( $this->get_row_action_url( 'kklpm_domain_router_toggle_mapping', (int) $mapping['id'] ) ); ?>">
-										<?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Disable', 'landing-pages-manager' ) : esc_html__( 'Enable', 'landing-pages-manager' ); ?>
+										<?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Disable', 'kk-landing-pages-manager' ) : esc_html__( 'Enable', 'kk-landing-pages-manager' ); ?>
 									</a>
 									|
 									<a href="<?php echo esc_url( $this->get_row_action_url( 'kklpm_domain_router_delete_mapping', (int) $mapping['id'] ) ); ?>">
-										<?php esc_html_e( 'Delete', 'landing-pages-manager' ); ?>
+										<?php esc_html_e( 'Delete', 'kk-landing-pages-manager' ); ?>
 									</a>
 									|
 									<a href="#" class="kklpm-copy-link" data-link="<?php echo esc_url( KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) ); ?>">
-										<?php esc_html_e( 'Copy link', 'landing-pages-manager' ); ?>
+										<?php esc_html_e( 'Copy link', 'kk-landing-pages-manager' ); ?>
 									</a>
 								</td>
 							</tr>
@@ -339,7 +339,7 @@ class KKLPM_Domain_Router_Admin_Page {
 								var originalText = link.textContent;
 
 								copyText( link.getAttribute( 'data-link' ) ).then( function() {
-									link.textContent = <?php echo wp_json_encode( __( 'Copied!', 'landing-pages-manager' ) ); ?>;
+									link.textContent = <?php echo wp_json_encode( __( 'Copied!', 'kk-landing-pages-manager' ) ); ?>;
 
 									setTimeout( function() {
 										link.textContent = originalText;
@@ -538,9 +538,9 @@ class KKLPM_Domain_Router_Admin_Page {
 	 */
 	public static function get_type_label( $type ) {
 		$labels = array(
-			'subdomain' => __( 'Subdomain', 'landing-pages-manager' ),
-			'subpath'   => __( 'Subpath', 'landing-pages-manager' ),
-			'external'  => __( 'External', 'landing-pages-manager' ),
+			'subdomain' => __( 'Subdomain', 'kk-landing-pages-manager' ),
+			'subpath'   => __( 'Subpath', 'kk-landing-pages-manager' ),
+			'external'  => __( 'External', 'kk-landing-pages-manager' ),
 		);
 
 		return isset( $labels[ $type ] ) ? $labels[ $type ] : (string) $type;
@@ -584,9 +584,9 @@ class KKLPM_Domain_Router_Admin_Page {
 				<div class="notice notice-error"><p>
 					<?php
 					/* translators: 1: address, 2: mapping ID. */
-					printf( esc_html__( 'Address "%1$s" is already handled by active mapping #%2$d.', 'landing-pages-manager' ), esc_html( $conflict['value'] ), (int) $conflict_id );
+					printf( esc_html__( 'Address "%1$s" is already handled by active mapping #%2$d.', 'kk-landing-pages-manager' ), esc_html( $conflict['value'] ), (int) $conflict_id );
 					?>
-					<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => $conflict_id ) ) ); ?>"><?php esc_html_e( 'Edit existing mapping', 'landing-pages-manager' ); ?></a>
+					<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => $conflict_id ) ) ); ?>"><?php esc_html_e( 'Edit existing mapping', 'kk-landing-pages-manager' ); ?></a>
 				</p></div>
 				<?php
 				return;
@@ -594,17 +594,17 @@ class KKLPM_Domain_Router_Admin_Page {
 		}
 
 		$messages = array(
-			'created'             => __( 'Mapping created.', 'landing-pages-manager' ),
-			'updated'             => __( 'Mapping updated.', 'landing-pages-manager' ),
-			'toggled'             => __( 'Mapping status updated.', 'landing-pages-manager' ),
-			'deleted'             => __( 'Mapping deleted.', 'landing-pages-manager' ),
-			'not_found'           => __( 'The mapping no longer exists. It may have been deleted in the meantime; reload the list and try again.', 'landing-pages-manager' ),
-			'invalid'             => __( 'Unable to save the mapping. Check the submitted values.', 'landing-pages-manager' ),
-			'invalid_empty'       => __( 'The Value field cannot be empty.', 'landing-pages-manager' ),
-			'invalid_scheme'      => __( 'Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo).', 'landing-pages-manager' ),
-			'invalid_host_format' => __( 'Value contains characters that are not valid in a hostname.', 'landing-pages-manager' ),
-			'conflict'            => __( 'This address is already handled by another active mapping. Reload the list and check the existing mappings.', 'landing-pages-manager' ),
-			'busy'                => __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'landing-pages-manager' ),
+			'created'             => __( 'Mapping created.', 'kk-landing-pages-manager' ),
+			'updated'             => __( 'Mapping updated.', 'kk-landing-pages-manager' ),
+			'toggled'             => __( 'Mapping status updated.', 'kk-landing-pages-manager' ),
+			'deleted'             => __( 'Mapping deleted.', 'kk-landing-pages-manager' ),
+			'not_found'           => __( 'The mapping no longer exists. It may have been deleted in the meantime; reload the list and try again.', 'kk-landing-pages-manager' ),
+			'invalid'             => __( 'Unable to save the mapping. Check the submitted values.', 'kk-landing-pages-manager' ),
+			'invalid_empty'       => __( 'The Value field cannot be empty.', 'kk-landing-pages-manager' ),
+			'invalid_scheme'      => __( 'Value must not include a URL scheme (http:// or https://). Enter just the host (e.g. promo.example.com) or the path (e.g. /promo).', 'kk-landing-pages-manager' ),
+			'invalid_host_format' => __( 'Value contains characters that are not valid in a hostname.', 'kk-landing-pages-manager' ),
+			'conflict'            => __( 'This address is already handled by another active mapping. Reload the list and check the existing mappings.', 'kk-landing-pages-manager' ),
+			'busy'                => __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'kk-landing-pages-manager' ),
 		);
 
 		if ( ! isset( $messages[ $notice ] ) ) {
@@ -642,12 +642,12 @@ class KKLPM_Domain_Router_Admin_Page {
 		$page = $page_id > 0 ? get_post( $page_id ) : null;
 
 		if ( ! $page instanceof WP_Post ) {
-			return __( 'Missing page', 'landing-pages-manager' );
+			return __( 'Missing page', 'kk-landing-pages-manager' );
 		}
 
 		return sprintf(
 			/* translators: 1: page title, 2: page ID. */
-			__( '%1$s (#%2$d)', 'landing-pages-manager' ),
+			__( '%1$s (#%2$d)', 'kk-landing-pages-manager' ),
 			$page->post_title,
 			$page->ID
 		);
@@ -683,7 +683,7 @@ class KKLPM_Domain_Router_Admin_Page {
 
 			$warnings[] = sprintf(
 				/* translators: 1: mapped page label, 2: translation gap summary. */
-				__( '%1$s: %2$s', 'landing-pages-manager' ),
+				__( '%1$s: %2$s', 'kk-landing-pages-manager' ),
 				$this->get_page_label( $page_id ),
 				$this->format_translation_gap_summary( $gaps )
 			);
@@ -711,7 +711,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			if ( 'invalid' === $reason ) {
 				$parts[] = sprintf(
 					/* translators: 1: language code, 2: translated page ID. */
-					__( '%1$s -> page #%2$d is missing or invalid', 'landing-pages-manager' ),
+					__( '%1$s -> page #%2$d is missing or invalid', 'kk-landing-pages-manager' ),
 					strtoupper( $lang ),
 					$page_id
 				);
@@ -720,9 +720,9 @@ class KKLPM_Domain_Router_Admin_Page {
 
 			$parts[] = sprintf(
 				/* translators: 1: language code, 2: translated page title, 3: translated page ID. */
-				__( '%1$s -> %2$s (#%3$d) has Landing Page disabled', 'landing-pages-manager' ),
+				__( '%1$s -> %2$s (#%3$d) has Landing Page disabled', 'kk-landing-pages-manager' ),
 				strtoupper( $lang ),
-				'' !== $title ? $title : __( 'Untitled page', 'landing-pages-manager' ),
+				'' !== $title ? $title : __( 'Untitled page', 'kk-landing-pages-manager' ),
 				$page_id
 			);
 		}
@@ -801,7 +801,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 */
 	protected function assert_manage_capability() {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
-			wp_die( esc_html__( 'You are not allowed to manage domain router mappings.', 'landing-pages-manager' ) );
+			wp_die( esc_html__( 'You are not allowed to manage domain router mappings.', 'kk-landing-pages-manager' ) );
 		}
 	}
 
@@ -814,7 +814,7 @@ class KKLPM_Domain_Router_Admin_Page {
 		$nonce = isset( $_POST[ self::SAVE_NONCE_NAME ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::SAVE_NONCE_NAME ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verification method.
 
 		if ( ! wp_verify_nonce( $nonce, self::SAVE_NONCE_ACTION ) ) {
-			wp_die( esc_html__( 'Invalid save request.', 'landing-pages-manager' ) );
+			wp_die( esc_html__( 'Invalid save request.', 'kk-landing-pages-manager' ) );
 		}
 	}
 
@@ -829,7 +829,7 @@ class KKLPM_Domain_Router_Admin_Page {
 		$action     = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verification method.
 
 		if ( ! wp_verify_nonce( $nonce, $action . ':' . $mapping_id ) ) {
-			wp_die( esc_html__( 'Invalid action request.', 'landing-pages-manager' ) );
+			wp_die( esc_html__( 'Invalid action request.', 'kk-landing-pages-manager' ) );
 		}
 
 		return $mapping_id;

@@ -1,6 +1,6 @@
 # KK Landing Pages Manager
 
-[![CI](https://github.com/ilclaudio/landing-pages-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ilclaudio/landing-pages-manager/actions/workflows/ci.yml)
+[![CI](https://github.com/ilclaudio/kk-landing-pages-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ilclaudio/kk-landing-pages-manager/actions/workflows/ci.yml)
 
 Create WordPress landing pages with custom HTML, CSS and JavaScript. Serve them through their native URL, a subpath, a subdomain or an external domain, using the same WordPress installation.
 
@@ -92,7 +92,7 @@ On Windows, run them from PowerShell or Git Bash, not from WSL on a Windows driv
 
 ### Release ZIP
 
-`composer build:zip` writes `build/landing-pages-manager-<version>.zip`, with the folder `landing-pages-manager/` at its root. It packages only files tracked by Git and not listed in `.distignore`, refuses development files and missing required files, and requires the same version in the plugin header, `KKLPM_VERSION`, `readme.txt` (Stable tag) and `VERSION.txt`. It prints the revision and the SHA-256 of the archive. `-- --allow-dirty` builds from an uncommitted working tree (the package may then differ from the revision); `-- --skip-checks` skips `composer check`.
+`composer build:zip` writes `build/kk-landing-pages-manager-<version>.zip`, with the folder `kk-landing-pages-manager/` at its root. It packages only files tracked by Git and not listed in `.distignore`, refuses development files and missing required files, and requires the same version in the plugin header, `KKLPM_VERSION`, `readme.txt` (Stable tag) and `VERSION.txt`. It prints the revision and the SHA-256 of the archive. `-- --allow-dirty` builds from an uncommitted working tree (the package may then differ from the revision); `-- --skip-checks` skips `composer check`.
 
 ### Continuous integration
 
