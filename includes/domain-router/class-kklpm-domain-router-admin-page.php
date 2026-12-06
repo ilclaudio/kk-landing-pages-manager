@@ -144,6 +144,12 @@ class KKLPM_Domain_Router_Admin_Page {
 			wp_die( esc_html__( 'You are not allowed to manage domain router mappings.', 'kk-landing-pages-manager' ) );
 		}
 
+		if ( isset( $_GET['delete'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only confirmation screen.
+			$mapping_id = is_string( $_GET['delete'] ) ? absint( wp_unslash( $_GET['delete'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only confirmation screen.
+			$this->render_delete_confirmation( $mapping_id );
+			return;
+		}
+
 		$edit_mapping = $this->get_current_edit_mapping();
 		$form_mapping = $this->get_saved_form_mapping( $edit_mapping ? (int) $edit_mapping['id'] : 0 );
 		$form_mapping = $form_mapping ?? $edit_mapping;
@@ -305,7 +311,7 @@ class KKLPM_Domain_Router_Admin_Page {
 										<?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Disable', 'kk-landing-pages-manager' ) : esc_html__( 'Enable', 'kk-landing-pages-manager' ); ?>
 									</a>
 									|
-									<a href="<?php echo esc_url( $this->get_row_action_url( 'kklpm_domain_router_delete_mapping', (int) $mapping['id'] ) ); ?>">
+									<a href="<?php echo esc_url( self::get_page_url( array( 'delete' => (int) $mapping['id'] ) ) ); ?>">
 										<?php esc_html_e( 'Delete', 'kk-landing-pages-manager' ); ?>
 									</a>
 									|
@@ -377,7 +383,11 @@ class KKLPM_Domain_Router_Admin_Page {
 	 */
 	public function handle_delete_action() {
 		$this->assert_manage_capability();
-		$mapping_id = $this->verify_row_action_request();
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+		if ( 'POST' !== $method || ! isset( $_POST['kklpm_confirm_delete'] ) || '1' !== $_POST['kklpm_confirm_delete'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified below before deletion.
+			wp_die( esc_html__( 'Invalid delete request.', 'kk-landing-pages-manager' ) );
+		}
+		$mapping_id = $this->verify_row_action_request( 'kklpm_domain_router_delete_mapping', true );
 
 		if ( $mapping_id <= 0 || null === KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) ) {
 			$this->redirect_with_notice( 'not_found' );
@@ -396,7 +406,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 */
 	public function handle_toggle_action() {
 		$this->assert_manage_capability();
-		$mapping_id = $this->verify_row_action_request();
+		$mapping_id = $this->verify_row_action_request( 'kklpm_domain_router_toggle_mapping' );
 		$mapping    = KKLPM_Domain_Map_Repository::get_mapping( $mapping_id );
 
 		if ( ! is_array( $mapping ) ) {
@@ -788,14 +798,45 @@ class KKLPM_Domain_Router_Admin_Page {
 	}
 
 	/**
+	 * Renders a read-only confirmation before deleting a mapping.
+	 *
+	 * @param int $mapping_id Mapping ID.
+	 * @return void
+	 */
+	protected function render_delete_confirmation( $mapping_id ) {
+		$mapping = KKLPM_Domain_Map_Repository::get_mapping( $mapping_id );
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'Delete mapping', 'kk-landing-pages-manager' ); ?></h1>
+			<?php if ( null === $mapping ) : ?>
+				<p><?php esc_html_e( 'Mapping not found.', 'kk-landing-pages-manager' ); ?></p>
+			<?php else : ?>
+				<p><?php esc_html_e( 'Delete this mapping? This cannot be undone. The landing page and its content will be kept.', 'kk-landing-pages-manager' ); ?></p>
+				<p><code><?php echo esc_html( $mapping['value'] ); ?></code> &rarr; <?php echo esc_html( $this->get_page_label( (int) $mapping['page_id'] ) ); ?></p>
+				<form id="kklpm-delete-confirmation" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="kklpm_domain_router_delete_mapping" />
+					<input type="hidden" name="mapping_id" value="<?php echo esc_attr( (string) $mapping_id ); ?>" />
+					<?php wp_nonce_field( 'kklpm_domain_router_delete_mapping:' . $mapping_id, self::ACTION_NONCE_NAME ); ?>
+					<p><button type="submit" name="kklpm_confirm_delete" value="1" class="button button-primary"><?php esc_html_e( 'Delete mapping', 'kk-landing-pages-manager' ); ?></button></p>
+				</form>
+			<?php endif; ?>
+			<p><a class="button" href="<?php echo esc_url( self::get_page_url() ); ?>"><?php esc_html_e( 'Cancel', 'kk-landing-pages-manager' ); ?></a></p>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Verifies a nonce-protected row action request and returns the mapping ID.
+	 *
+	 * @param string $action    Expected action.
+	 * @param bool   $post_only Whether to read only POST data.
 	 *
 	 * @return int
 	 */
-	protected function verify_row_action_request() {
-		$mapping_id = isset( $_REQUEST['mapping_id'] ) ? absint( wp_unslash( $_REQUEST['mapping_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verification performed below.
-		$nonce      = isset( $_REQUEST[ self::ACTION_NONCE_NAME ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ self::ACTION_NONCE_NAME ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verification method.
-		$action     = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verification method.
+	protected function verify_row_action_request( $action, $post_only = false ) {
+		$request    = $post_only ? $_POST : $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification -- Verification performed below.
+		$mapping_id = isset( $request['mapping_id'] ) && is_scalar( $request['mapping_id'] ) ? absint( wp_unslash( $request['mapping_id'] ) ) : 0;
+		$nonce      = isset( $request[ self::ACTION_NONCE_NAME ] ) && is_string( $request[ self::ACTION_NONCE_NAME ] ) ? sanitize_text_field( wp_unslash( $request[ self::ACTION_NONCE_NAME ] ) ) : '';
 
 		if ( ! wp_verify_nonce( $nonce, $action . ':' . $mapping_id ) ) {
 			wp_die( esc_html__( 'Invalid action request.', 'kk-landing-pages-manager' ) );

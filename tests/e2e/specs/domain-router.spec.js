@@ -17,6 +17,9 @@ const { ANONYMOUS } = require( '../support/editor' );
 
 const SCREEN = '/wp-admin/options-general.php?page=kklpm-domain-router';
 
+// Confirmation and cancellation must also work without browser scripting.
+test.use( { javaScriptEnabled: false } );
+
 // Canonical of a subpath mapping: with the final slash, like the permalink structure of the environment.
 const MAPPED_CANONICAL = ( baseURL, name ) => baseURL + '/kklpm-e2e-' + name + '/';
 
@@ -89,8 +92,19 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 		response = await front.goto( '/kklpm-e2e-offer/' );
 		expect( response.status() ).toBe( 200 );
 
-		// Delete.
+		// Opening the confirmation and cancelling must preserve the live mapping.
 		await row( '/kklpm-e2e-offer' ).getByRole( 'link', { name: 'Delete' } ).click();
+		await expect( page.locator( '#kklpm-delete-confirmation' ) ).toBeVisible();
+		await expect( page.getByText( '/kklpm-e2e-offer', { exact: true } ) ).toBeVisible();
+		await expect( page.getByText( landing.title, { exact: false } ) ).toBeVisible();
+		await page.getByRole( 'link', { name: 'Cancel', exact: true } ).click();
+		await expect( row( '/kklpm-e2e-offer' ) ).toContainText( 'Active' );
+		response = await front.goto( '/kklpm-e2e-offer/' );
+		expect( response.status() ).toBe( 200 );
+
+		// Only the confirmed POST deletes the mapping.
+		await row( '/kklpm-e2e-offer' ).getByRole( 'link', { name: 'Delete' } ).click();
+		await page.getByRole( 'button', { name: 'Delete mapping', exact: true } ).click();
 		await expect( page.getByText( 'Mapping deleted.' ) ).toBeVisible();
 		await expect( row( '/kklpm-e2e-offer' ) ).toHaveCount( 0 );
 		response = await front.goto( '/kklpm-e2e-offer/' );
@@ -98,6 +112,7 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 
 		// Without mappings the page keeps its own address as canonical.
 		await front.goto( landing.url );
+		await expect( routed ).toBeVisible();
 		await expect( front.locator( 'link[rel="canonical"]' ) ).toHaveAttribute( 'href', landing.url );
 	} finally {
 		await visitor.close();

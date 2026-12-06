@@ -18,12 +18,21 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	protected $admin_page;
 
 	/**
+	 * Request method restored after each test.
+	 *
+	 * @var string|null
+	 */
+	protected $original_request_method;
+
+	/**
 	 * Prepare a clean state for each test.
 	 *
 	 * @return void
 	 */
 	public function set_up() {
 		parent::set_up();
+		$this->original_request_method = $_SERVER['REQUEST_METHOD'] ?? null;
+		$_SERVER['REQUEST_METHOD']     = 'GET';
 		KKLPM_Domain_Map_Repository::create_table();
 		$this->truncate_domain_map_table();
 		$this->admin_page = new KKLPM_Domain_Router_Admin_Page();
@@ -52,6 +61,11 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		KKLPM_Language_Adapter_Resolver::reset();
 		$_GET  = array();
 		$_POST = array();
+		if ( null === $this->original_request_method ) {
+			unset( $_SERVER['REQUEST_METHOD'] );
+		} else {
+			$_SERVER['REQUEST_METHOD'] = $this->original_request_method;
+		}
 		parent::tear_down();
 	}
 
@@ -324,6 +338,11 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 			'mapping_id'                                      => (string) $mapping_id,
 			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( $action . ':' . $mapping_id ),
 		);
+		if ( 'handle_delete_action' === $handler ) {
+			$_SERVER['REQUEST_METHOD']   = 'POST';
+			$_POST                      = $_REQUEST;
+			$_POST['kklpm_confirm_delete'] = '1';
+		}
 
 		$admin_page->$handler();
 
@@ -349,6 +368,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	 */
 	public function test_update_and_delete_report_success_for_existing_mapping() {
 		$page_id    = $this->create_published_page( 'existing-target' );
+		update_post_meta( $page_id, KKLPM_Landing_Page_Meta::HTML, '<p>Keep this page</p>' );
 		$data       = array(
 			'type'    => 'subdomain',
 			'value'   => 'promo.example.org',
@@ -378,9 +398,128 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 			'mapping_id'                                      => (string) $mapping_id,
 			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_delete_mapping:' . $mapping_id ),
 		);
+		$_SERVER['REQUEST_METHOD']     = 'POST';
+		$_POST                        = $_REQUEST;
+		$_POST['kklpm_confirm_delete'] = '1';
 		$admin_page->handle_delete_action();
 		$this->assertSame( 'deleted', $admin_page->recorded_notice );
 		$this->assertNull( KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) );
+		$this->assertInstanceOf( WP_Post::class, get_post( $page_id ) );
+		$this->assertSame( '<p>Keep this page</p>', get_post_meta( $page_id, KKLPM_Landing_Page_Meta::HTML, true ) );
+	}
+
+	/**
+	 * Ensures the first click and cancellation never mutate the mapping.
+	 *
+	 * @return void
+	 */
+	public function test_delete_confirmation_and_cancel_preserve_mapping() {
+		$page_id = $this->create_published_page( 'confirm-target' );
+		$id      = KKLPM_Domain_Map_Repository::insert_mapping(
+			array( 'type' => 'subpath', 'value' => '/confirm-"<script>alert(1)</script>', 'page_id' => $page_id, 'active' => 1 )
+		);
+		$before  = KKLPM_Domain_Map_Repository::get_mapping( $id );
+		$_GET    = array( 'delete' => (string) $id );
+		ob_start();
+		$this->admin_page->render_page();
+		$markup = (string) ob_get_clean();
+		$this->assertStringContainsString( 'id="kklpm-delete-confirmation"', $markup );
+		$this->assertStringContainsString( esc_html( $before['value'] ), $markup );
+		$this->assertStringNotContainsString( '<script>alert(1)</script>', $markup );
+		$this->assertStringContainsString( 'Confirm Target', $markup );
+		$this->assertStringContainsString( 'method="post"', $markup );
+		$this->assertStringContainsString( 'name="kklpm_confirm_delete" value="1"', $markup );
+		$this->assertStringContainsString( 'href="' . esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ) . '"', $markup );
+		$this->assertSame( $before, KKLPM_Domain_Map_Repository::get_mapping( $id ) );
+		$_GET = array();
+		ob_start();
+		$this->admin_page->render_page();
+		$list = (string) ob_get_clean();
+		$this->assertStringNotContainsString( 'id="kklpm-delete-confirmation"', $list );
+		$this->assertStringContainsString( esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url( array( 'delete' => $id ) ) ), $list );
+		$this->assertSame( $before, KKLPM_Domain_Map_Repository::get_mapping( $id ) );
+	}
+
+	/**
+	 * Supplies unconfirmed or unauthorized deletion requests.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: bool, 3: string}>
+	 */
+	public function refused_delete_provider() {
+		return array(
+			'GET with valid nonce' => array( 'GET', 'valid', true, 'administrator' ),
+			'POST without confirmation' => array( 'POST', 'valid', false, 'administrator' ),
+			'POST invalid nonce' => array( 'POST', 'invalid', true, 'administrator' ),
+			'POST nonce for another mapping' => array( 'POST', 'other', true, 'administrator' ),
+			'POST without capability' => array( 'POST', 'valid', true, 'editor' ),
+		);
+	}
+
+	/**
+	 * Ensures deletion requires POST, confirmation, the correct nonce and the router capability.
+	 *
+	 * @dataProvider refused_delete_provider
+	 *
+	 * @param string $method Request method.
+	 * @param string $nonce_mode Nonce fixture type.
+	 * @param bool   $confirmed Whether the confirmation button was submitted.
+	 * @param string $role Current user's role.
+	 * @return void
+	 */
+	public function test_delete_refuses_unsafe_requests( $method, $nonce_mode, $confirmed, $role ) {
+		$id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array( 'type' => 'subpath', 'value' => '/keep', 'page_id' => $this->create_published_page( 'keep-target' ), 'active' => 1 )
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+		$nonce = 'invalid' === $nonce_mode ? 'invalid' : wp_create_nonce( 'kklpm_domain_router_delete_mapping:' . ( 'other' === $nonce_mode ? $id + 1 : $id ) );
+		$_SERVER['REQUEST_METHOD'] = $method;
+		$_POST = array(
+			'action' => 'kklpm_domain_router_delete_mapping',
+			'mapping_id' => (string) $id,
+			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => $nonce,
+		);
+		if ( $confirmed ) {
+			$_POST['kklpm_confirm_delete'] = '1';
+		}
+		$_REQUEST = $_POST;
+		if ( 'GET' === $method ) {
+			$_GET = $_POST;
+			$_POST = array();
+		}
+		try {
+			$this->admin_page->handle_delete_action();
+			$this->fail( 'Unsafe deletion must be refused.' );
+		} catch ( WPDieException $error ) {
+			$this->assertNotNull( KKLPM_Domain_Map_Repository::get_mapping( $id ) );
+		}
+	}
+
+	/**
+	 * Ensures mixed query/form input cannot delete a different mapping from the one confirmed.
+	 *
+	 * @return void
+	 */
+	public function test_confirmed_delete_uses_only_post_target() {
+		$page_id = $this->create_published_page( 'delete-target' );
+		$ids     = array();
+		foreach ( array( '/delete-this', '/keep-this' ) as $value ) {
+			$ids[] = KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => $value, 'page_id' => $page_id, 'active' => 1 ) );
+		}
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST = array(
+			'action' => 'kklpm_domain_router_delete_mapping',
+			'mapping_id' => (string) $ids[0],
+			'kklpm_confirm_delete' => '1',
+			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_delete_mapping:' . $ids[0] ),
+		);
+		$_REQUEST = array(
+			'action' => 'kklpm_domain_router_delete_mapping',
+			'mapping_id' => (string) $ids[1],
+			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_delete_mapping:' . $ids[1] ),
+		);
+		$this->admin_page->handle_delete_action();
+		$this->assertNull( KKLPM_Domain_Map_Repository::get_mapping( $ids[0] ) );
+		$this->assertNotNull( KKLPM_Domain_Map_Repository::get_mapping( $ids[1] ) );
 	}
 
 	/**

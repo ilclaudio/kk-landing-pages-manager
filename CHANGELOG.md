@@ -20,6 +20,7 @@ Planned first public release: **1.0.0**, matching the release notes prepared in 
 - Keep canonical URLs consistent and reject duplicate active mapping addresses.
 - Reject query strings and fragments in domain-router subpath values before saving.
 - Preserve existing HTML, CSS and JavaScript when malformed non-string values are submitted; read corrupt stored values safely.
+- Require a server-side confirmation before deleting a domain mapping, with cancellation and a nonce-protected POST that preserves the landing page and its content.
 
 ### Changed
 - Use WordPress.org language packs instead of bundled translations and a manual text-domain loader. Keep the POT source for translators.
