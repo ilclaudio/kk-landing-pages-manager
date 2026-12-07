@@ -473,6 +473,37 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Only Disable carries a confirmation message, which names the route.
+	 *
+	 * @return void
+	 */
+	public function test_only_disable_asks_for_confirmation() {
+		$page_id = $this->create_published_page( 'confirm-disable' );
+		KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/spring', 'page_id' => $page_id, 'active' => 1 ) );
+		KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/autumn', 'page_id' => $page_id, 'active' => 0 ) );
+
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$confirmations = array();
+		$processor     = new WP_HTML_Tag_Processor( $html );
+
+		while ( $processor->next_tag( array( 'tag_name' => 'a' ) ) ) {
+			$message = $processor->get_attribute( 'data-kklpm-confirm' );
+
+			if ( null !== $message ) {
+				$confirmations[] = array( $message, false !== strpos( (string) $processor->get_attribute( 'href' ), 'kklpm_domain_router_toggle_mapping' ) );
+			}
+		}
+
+		$this->assertSame(
+			array( array( 'Disable mapping /spring? The landing page will stop responding at this address.', true ) ),
+			$confirmations
+		);
+	}
+
+	/**
 	 * Pages that are not public are marked in the select, warned about under it and flagged in the list.
 	 *
 	 * @return void

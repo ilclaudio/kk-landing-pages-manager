@@ -368,9 +368,19 @@ class KKLPM_Domain_Router_Admin_Page {
 										</a>
 										|
 									<?php endif; ?>
-									<a href="<?php echo esc_url( $this->get_row_action_url( 'kklpm_domain_router_toggle_mapping', (int) $mapping['id'] ) ); ?>">
-										<?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Disable', 'kk-landing-pages-manager' ) : esc_html__( 'Enable', 'kk-landing-pages-manager' ); ?>
-									</a>
+									<?php if ( ! empty( $mapping['active'] ) ) : ?>
+										<?php
+										/* translators: %s: mapping address (host or path). */
+										$disable_confirmation = sprintf( __( 'Disable mapping %s? The landing page will stop responding at this address.', 'kk-landing-pages-manager' ), (string) $mapping['value'] );
+										?>
+										<a href="<?php echo esc_url( $this->get_row_action_url( 'kklpm_domain_router_toggle_mapping', (int) $mapping['id'] ) ); ?>" data-kklpm-confirm="<?php echo esc_attr( $disable_confirmation ); ?>">
+											<?php esc_html_e( 'Disable', 'kk-landing-pages-manager' ); ?>
+										</a>
+									<?php else : ?>
+										<a href="<?php echo esc_url( $this->get_row_action_url( 'kklpm_domain_router_toggle_mapping', (int) $mapping['id'] ) ); ?>">
+											<?php esc_html_e( 'Enable', 'kk-landing-pages-manager' ); ?>
+										</a>
+									<?php endif; ?>
 									|
 									<a href="<?php echo esc_url( self::get_page_url( array( 'delete' => (int) $mapping['id'] ) ) ); ?>">
 										<?php esc_html_e( 'Delete', 'kk-landing-pages-manager' ); ?>

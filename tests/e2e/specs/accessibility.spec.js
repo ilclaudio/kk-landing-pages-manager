@@ -79,9 +79,18 @@ test( 'the Domain Router screen has no axe violations and works from the keyboar
 	await page.keyboard.press( 'Enter' );
 	await expect( page.getByText( 'Mapping /kklpm-e2e-keyboard created.' ) ).toBeVisible();
 
-	// A row action is reachable and usable from the keyboard.
+	// A row action is reachable and usable from the keyboard; Disable asks for a confirmation first.
 	const row = page.getByRole( 'row' ).filter( { has: page.getByRole( 'cell', { name: '/kklpm-e2e-keyboard', exact: true } ) } );
+	const confirmations = [];
+	page.once( 'dialog', ( dialog ) => {
+		confirmations.push( dialog.message() );
+		dialog.dismiss();
+	} );
 	await row.getByRole( 'link', { name: 'Disable' } ).focus();
+	await page.keyboard.press( 'Enter' );
+	await expect.poll( () => confirmations ).toEqual( [ 'Disable mapping /kklpm-e2e-keyboard? The landing page will stop responding at this address.' ] );
+	await expect( row.locator( '.kklpm-badge--active' ) ).toHaveText( 'Active' );
+	page.once( 'dialog', ( dialog ) => dialog.accept() );
 	await page.keyboard.press( 'Enter' );
 	await expect( page.getByText( 'Mapping /kklpm-e2e-keyboard disabled.' ) ).toBeVisible();
 	await expect( row ).toContainText( 'Inactive' );

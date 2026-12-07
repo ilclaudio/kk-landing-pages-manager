@@ -1,5 +1,6 @@
 /**
- * Landing Domain Router settings page: value hint per mapping type, warning for unpublished pages and "Copy link".
+ * Landing Domain Router settings page: value hint per mapping type, warning for unpublished pages, confirmation of
+ * Disable and "Copy link".
  * Translated texts come from data attributes printed by the PHP page.
  *
  * @package KKLPM
@@ -54,6 +55,15 @@
 			}
 		} );
 	}
+
+	// Row actions that need a confirmation (Disable): the translated message comes from data-kklpm-confirm.
+	document.addEventListener( 'click', function ( event ) {
+		const link = event.target.closest ? event.target.closest( 'a[data-kklpm-confirm]' ) : null;
+
+		if ( link && ! window.confirm( link.dataset.kklpmConfirm ) ) {
+			event.preventDefault();
+		}
+	} );
 
 	function copyText( text ) {
 		if ( navigator.clipboard && navigator.clipboard.writeText ) {

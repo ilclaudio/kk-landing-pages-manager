@@ -58,6 +58,8 @@ test( 'conflicting mappings retain the form and allow an inactive replacement', 
 	await replacement.getByRole( 'link', { name: 'Enable', exact: true } ).click();
 	await expect( error ).toContainText( 'already handled by active mapping #' + first.id );
 	await expect( replacement ).toContainText( 'Inactive' );
+	// Disable asks for a confirmation in the browser.
+	page.once( 'dialog', ( dialog ) => dialog.accept() );
 	await original.getByRole( 'link', { name: 'Disable', exact: true } ).click();
 	await replacement.getByRole( 'link', { name: 'Enable', exact: true } ).click();
 	await expect( page.getByText( 'Mapping /kklpm-e2e-reserved enabled.', { exact: true } ) ).toBeVisible();
