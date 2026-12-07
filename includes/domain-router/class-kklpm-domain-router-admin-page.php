@@ -93,7 +93,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	}
 
 	/**
-	 * Enqueues the settings page script on that page only.
+	 * Enqueues the settings page script and style on that page only.
 	 *
 	 * @param string $hook_suffix Current admin page hook suffix.
 	 * @return void
@@ -102,6 +102,13 @@ class KKLPM_Domain_Router_Admin_Page {
 		if ( '' === $this->page_hook || $this->page_hook !== $hook_suffix ) {
 			return;
 		}
+
+		wp_enqueue_style(
+			'kklpm-domain-router-admin',
+			KKLPM_PLUGIN_URL . 'assets/css/domain-router-admin.css',
+			array(),
+			KKLPM_VERSION
+		);
 
 		wp_enqueue_script(
 			'kklpm-domain-router-admin',
@@ -171,7 +178,7 @@ class KKLPM_Domain_Router_Admin_Page {
 								<code><?php echo esc_html( KKLPM_Domain_Router_Matcher::normalize_mapping_value( $group[0]['type'], $group[0]['value'] ) ); ?></code>:
 								<?php foreach ( $group as $index => $mapping ) : ?>
 									<?php echo $index > 0 ? ', ' : ''; ?>
-									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>">
+									<a href="<?php echo esc_url( self::get_edit_mapping_url( (int) $mapping['id'] ) ); ?>">
 										<?php
 										/* translators: %d: mapping ID. */
 										printf( esc_html__( 'Mapping #%d', 'kk-landing-pages-manager' ), (int) $mapping['id'] );
@@ -194,7 +201,22 @@ class KKLPM_Domain_Router_Admin_Page {
 				</div>
 			<?php endif; ?>
 
-			<h2><?php echo $edit_mapping ? esc_html__( 'Edit Mapping', 'kk-landing-pages-manager' ) : esc_html__( 'Add Mapping', 'kk-landing-pages-manager' ); ?></h2>
+			<h2 id="kklpm-mapping-form"><?php echo $edit_mapping ? esc_html__( 'Edit Mapping', 'kk-landing-pages-manager' ) : esc_html__( 'Add Mapping', 'kk-landing-pages-manager' ); ?></h2>
+			<?php if ( $edit_mapping ) : ?>
+				<p id="kklpm-mapping-context">
+					<?php
+					echo wp_kses(
+						sprintf(
+							/* translators: 1: mapping address (host or path), 2: target page title and ID. */
+							esc_html__( 'Editing %1$s → %2$s.', 'kk-landing-pages-manager' ),
+							'<code>' . esc_html( (string) $edit_mapping['value'] ) . '</code>',
+							esc_html( $this->get_page_label( (int) $edit_mapping['page_id'] ) )
+						),
+						array( 'code' => array() )
+					);
+					?>
+				</p>
+			<?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="kklpm_domain_router_save_mapping" />
 				<input type="hidden" name="mapping_id" value="<?php echo $edit_mapping ? esc_attr( (string) $edit_mapping['id'] ) : '0'; ?>" />
@@ -226,6 +248,8 @@ class KKLPM_Domain_Router_Admin_Page {
 									value="<?php echo esc_attr( $form_mapping ? $form_mapping['value'] : '' ); ?>"
 									<?php if ( 'value' === $error_field ) : ?>
 										aria-invalid="true" aria-describedby="kklpm-form-error" autofocus
+									<?php elseif ( $edit_mapping && '' === $error_field ) : ?>
+										autofocus
 									<?php endif; ?>
 								/>
 								<p class="description" id="kklpm-domain-value-hint"><?php esc_html_e( 'Full hostname only, no http:// or https:// prefix and no path (e.g. promo.example.com) for subdomain/external mappings, or a path starting with / and no host (e.g. /promo) for subpath mappings.', 'kk-landing-pages-manager' ); ?></p>
@@ -295,7 +319,12 @@ class KKLPM_Domain_Router_Admin_Page {
 						</tr>
 					</tbody>
 				</table>
-				<?php submit_button( $edit_mapping ? __( 'Update Mapping', 'kk-landing-pages-manager' ) : __( 'Add Mapping', 'kk-landing-pages-manager' ) ); ?>
+				<p class="submit">
+					<?php submit_button( $edit_mapping ? __( 'Update Mapping', 'kk-landing-pages-manager' ) : __( 'Add Mapping', 'kk-landing-pages-manager' ), 'primary', 'submit', false ); ?>
+					<?php if ( $edit_mapping ) : ?>
+						<a href="<?php echo esc_url( self::get_page_url() ); ?>" class="button"><?php esc_html_e( 'Cancel', 'kk-landing-pages-manager' ); ?></a>
+					<?php endif; ?>
+				</p>
 			</form>
 
 			<h2><?php esc_html_e( 'Existing Mappings', 'kk-landing-pages-manager' ); ?></h2>
@@ -316,7 +345,7 @@ class KKLPM_Domain_Router_Admin_Page {
 					</thead>
 					<tbody>
 						<?php foreach ( $mappings as $mapping ) : ?>
-							<tr>
+							<tr<?php echo $edit_mapping && (int) $edit_mapping['id'] === (int) $mapping['id'] ? ' class="kklpm-mapping--editing" aria-current="true"' : ''; ?>>
 								<td><?php echo esc_html( (string) $mapping['id'] ); ?></td>
 								<td><?php echo esc_html( self::get_type_label( (string) $mapping['type'] ) ); ?></td>
 								<td><code><?php echo esc_html( (string) $mapping['value'] ); ?></code></td>
@@ -324,7 +353,7 @@ class KKLPM_Domain_Router_Admin_Page {
 								<td><?php echo ! empty( $mapping['is_canonical'] ) ? esc_html__( 'Yes', 'kk-landing-pages-manager' ) : esc_html__( 'No', 'kk-landing-pages-manager' ); ?></td>
 								<td><?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Active', 'kk-landing-pages-manager' ) : esc_html__( 'Inactive', 'kk-landing-pages-manager' ); ?></td>
 								<td>
-									<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => (int) $mapping['id'] ) ) ); ?>"><?php esc_html_e( 'Edit mapping', 'kk-landing-pages-manager' ); ?></a>
+									<a href="<?php echo esc_url( self::get_edit_mapping_url( (int) $mapping['id'] ) ); ?>"><?php esc_html_e( 'Edit mapping', 'kk-landing-pages-manager' ); ?></a>
 									|
 									<?php $kklpm_edit_page_url = self::get_edit_page_url( (int) $mapping['page_id'] ); ?>
 									<?php if ( '' !== $kklpm_edit_page_url ) : ?>
@@ -398,6 +427,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			return;
 		}
 
+		$this->notice_args['kklpm_mapping'] = $mapping_id > 0 ? $mapping_id : (int) $success;
 		$this->redirect_with_notice( $mapping_id > 0 ? 'updated' : 'created' );
 	}
 
@@ -451,7 +481,13 @@ class KKLPM_Domain_Router_Admin_Page {
 			)
 		);
 
-		$this->redirect_with_notice( $updated ? 'toggled' : $this->get_write_failure_notice() );
+		if ( ! $updated ) {
+			$this->redirect_with_notice( $this->get_write_failure_notice() );
+			return;
+		}
+
+		$this->notice_args['kklpm_mapping'] = $mapping_id;
+		$this->redirect_with_notice( empty( $mapping['active'] ) ? 'enabled' : 'disabled' );
 	}
 
 	/**
@@ -635,7 +671,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 * @return void
 	 */
 	protected function render_notice() {
-		$notice = isset( $_GET['kklpm_notice'] ) ? sanitize_key( wp_unslash( $_GET['kklpm_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only query arg.
+		$notice = isset( $_GET['kklpm_notice'] ) && is_string( $_GET['kklpm_notice'] ) ? sanitize_key( wp_unslash( $_GET['kklpm_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only query arg.
 
 		if ( '' === $notice ) {
 			return;
@@ -652,8 +688,31 @@ class KKLPM_Domain_Router_Admin_Page {
 					/* translators: 1: address, 2: mapping ID. */
 					printf( esc_html__( 'Address "%1$s" is already handled by active mapping #%2$d.', 'kk-landing-pages-manager' ), esc_html( $conflict['value'] ), (int) $conflict_id );
 					?>
-					<a href="<?php echo esc_url( self::get_page_url( array( 'edit' => $conflict_id ) ) ); ?>"><?php esc_html_e( 'Edit existing mapping', 'kk-landing-pages-manager' ); ?></a>
+					<a href="<?php echo esc_url( self::get_edit_mapping_url( $conflict_id ) ); ?>"><?php esc_html_e( 'Edit existing mapping', 'kk-landing-pages-manager' ); ?></a>
 				</p></div>
+				<?php
+				return;
+			}
+		}
+
+		$route_messages = array(
+			/* translators: %s: mapping address (host or path). */
+			'created'  => __( 'Mapping %s created.', 'kk-landing-pages-manager' ),
+			/* translators: %s: mapping address (host or path). */
+			'updated'  => __( 'Mapping %s updated.', 'kk-landing-pages-manager' ),
+			/* translators: %s: mapping address (host or path). */
+			'enabled'  => __( 'Mapping %s enabled.', 'kk-landing-pages-manager' ),
+			/* translators: %s: mapping address (host or path). */
+			'disabled' => __( 'Mapping %s disabled.', 'kk-landing-pages-manager' ),
+		);
+
+		if ( isset( $route_messages[ $notice ] ) ) {
+			$saved_id = isset( $_GET['kklpm_mapping'] ) && is_string( $_GET['kklpm_mapping'] ) ? absint( wp_unslash( $_GET['kklpm_mapping'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only mapping reference.
+			$saved    = $saved_id > 0 ? KKLPM_Domain_Map_Repository::get_mapping( $saved_id ) : null;
+
+			if ( is_array( $saved ) ) {
+				?>
+				<div class="notice notice-success"><p><?php echo wp_kses( sprintf( esc_html( $route_messages[ $notice ] ), '<code>' . esc_html( (string) $saved['value'] ) . '</code>' ), array( 'code' => array() ) ); ?></p></div>
 				<?php
 				return;
 			}
@@ -662,7 +721,8 @@ class KKLPM_Domain_Router_Admin_Page {
 		$messages = array(
 			'created'               => __( 'Mapping created.', 'kk-landing-pages-manager' ),
 			'updated'               => __( 'Mapping updated.', 'kk-landing-pages-manager' ),
-			'toggled'               => __( 'Mapping status updated.', 'kk-landing-pages-manager' ),
+			'enabled'               => __( 'Mapping enabled.', 'kk-landing-pages-manager' ),
+			'disabled'              => __( 'Mapping disabled.', 'kk-landing-pages-manager' ),
 			'deleted'               => __( 'Mapping deleted.', 'kk-landing-pages-manager' ),
 			'not_found'             => __( 'The mapping no longer exists. It may have been deleted in the meantime; reload the list and try again.', 'kk-landing-pages-manager' ),
 			'invalid'               => __( 'Unable to save the mapping. Check the submitted values.', 'kk-landing-pages-manager' ),
@@ -845,6 +905,16 @@ class KKLPM_Domain_Router_Admin_Page {
 		}
 
 		wp_safe_redirect( $redirect_url );
+	}
+
+	/**
+	 * Builds the URL that opens a mapping in the form, scrolled to the form.
+	 *
+	 * @param int $mapping_id Mapping ID.
+	 * @return string
+	 */
+	public static function get_edit_mapping_url( $mapping_id ) {
+		return self::get_page_url( array( 'edit' => (int) $mapping_id ) ) . '#kklpm-mapping-form';
 	}
 
 	/**

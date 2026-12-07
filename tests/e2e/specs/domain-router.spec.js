@@ -50,7 +50,7 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 		await expect( page.getByLabel( 'Enable this mapping' ) ).toBeChecked();
 		await page.getByLabel( 'Use this mapping as the canonical URL for its page' ).check();
 		await page.getByRole( 'button', { name: 'Add Mapping' } ).click();
-		await expect( page.getByText( 'Mapping created.' ) ).toBeVisible();
+		await expect( page.getByText( 'Mapping /kklpm-e2e-promo created.' ) ).toBeVisible();
 		await expect( row( '/kklpm-e2e-promo' ) ).toContainText( 'Active' );
 
 		// The mapped URL serves the landing, keeps its address and carries one canonical tag: the mapping itself,
@@ -73,7 +73,7 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 		await row( '/kklpm-e2e-promo' ).getByRole( 'link', { name: 'Edit mapping', exact: true } ).click();
 		await page.getByLabel( 'Value' ).fill( '/kklpm-e2e-offer' );
 		await page.getByRole( 'button', { name: 'Update Mapping' } ).click();
-		await expect( page.getByText( 'Mapping updated.' ) ).toBeVisible();
+		await expect( page.getByText( 'Mapping /kklpm-e2e-offer updated.' ) ).toBeVisible();
 		response = await front.goto( '/kklpm-e2e-promo/' );
 		expect( response.status() ).toBe( 404 );
 		response = await front.goto( '/kklpm-e2e-offer/' );
@@ -82,7 +82,7 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 
 		// Disable and enable.
 		await row( '/kklpm-e2e-offer' ).getByRole( 'link', { name: 'Disable' } ).click();
-		await expect( page.getByText( 'Mapping status updated.' ) ).toBeVisible();
+		await expect( page.getByText( 'Mapping /kklpm-e2e-offer disabled.' ) ).toBeVisible();
 		await expect( row( '/kklpm-e2e-offer' ) ).toContainText( 'Inactive' );
 		response = await front.goto( '/kklpm-e2e-offer/' );
 		expect( response.status() ).toBe( 404 );

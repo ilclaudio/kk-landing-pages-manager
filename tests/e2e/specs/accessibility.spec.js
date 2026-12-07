@@ -76,13 +76,13 @@ test( 'the Domain Router screen has no axe violations and works from the keyboar
 	await expect( page.getByLabel( 'Landing Page' ) ).toHaveValue( String( landing.id ) );
 	await page.getByLabel( 'Value' ).focus();
 	await page.keyboard.press( 'Enter' );
-	await expect( page.getByText( 'Mapping created.' ) ).toBeVisible();
+	await expect( page.getByText( 'Mapping /kklpm-e2e-keyboard created.' ) ).toBeVisible();
 
 	// A row action is reachable and usable from the keyboard.
 	const row = page.getByRole( 'row' ).filter( { has: page.getByRole( 'cell', { name: '/kklpm-e2e-keyboard', exact: true } ) } );
 	await row.getByRole( 'link', { name: 'Disable' } ).focus();
 	await page.keyboard.press( 'Enter' );
-	await expect( page.getByText( 'Mapping status updated.' ) ).toBeVisible();
+	await expect( page.getByText( 'Mapping /kklpm-e2e-keyboard disabled.' ) ).toBeVisible();
 	await expect( row ).toContainText( 'Inactive' );
 } );
 

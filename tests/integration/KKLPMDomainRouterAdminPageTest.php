@@ -404,6 +404,112 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Edit mode names the mapping, offers Cancel, highlights its row and focuses the Value field.
+	 *
+	 * @return void
+	 */
+	public function test_edit_mode_shows_mapping_context() {
+		$page_id    = $this->create_published_page( 'spring-launch' );
+		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array( 'type' => 'subpath', 'value' => '/spring', 'page_id' => $page_id, 'active' => 1 )
+		);
+		KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/other', 'page_id' => $page_id, 'active' => 1 ) );
+		$edit_url = esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url( array( 'edit' => $mapping_id ) ) ) . '#kklpm-mapping-form';
+
+		// Add mode: no context, no Cancel, no highlighted row, no focus.
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+		$this->assertStringNotContainsString( 'kklpm-mapping-context', $html );
+		$this->assertStringNotContainsString( '>Cancel</a>', $html );
+		$this->assertStringNotContainsString( 'kklpm-mapping--editing', $html );
+		$this->assertSame( array( null, null, null ), $this->get_error_attributes( $html, 'input', 'kklpm-domain-value' ) );
+		$this->assertStringContainsString( 'href="' . $edit_url . '"', $html );
+		$this->assertStringContainsString( 'id="kklpm-mapping-form"', $html );
+
+		// Edit mode.
+		$_GET = array( 'edit' => (string) $mapping_id );
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( '>Edit Mapping</h2>', $html );
+		$this->assertStringContainsString( 'Editing <code>/spring</code> → Spring Launch (#' . $page_id . ').', $html );
+		$this->assertStringContainsString( '<a href="' . esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ) . '" class="button">Cancel</a>', $html );
+		$this->assertSame( 1, substr_count( $html, 'kklpm-mapping--editing' ) );
+		$this->assertMatchesRegularExpression( '#<tr class="kklpm-mapping--editing" aria-current="true">\s*<td>' . $mapping_id . '</td>#', $html );
+		$this->assertSame( true, $this->get_error_attributes( $html, 'input', 'kklpm-domain-value' )[2] );
+
+		// An error field keeps the focus instead of Value.
+		$_GET = array( 'edit' => (string) $mapping_id, 'kklpm_notice' => 'invalid_page' );
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+		$this->assertNull( $this->get_error_attributes( $html, 'input', 'kklpm-domain-value' )[2] );
+		$this->assertSame( true, $this->get_error_attributes( $html, 'select', 'kklpm-domain-page' )[2] );
+	}
+
+	/**
+	 * Success messages name the saved route; a mapping that no longer exists falls back to the generic text.
+	 *
+	 * @return void
+	 */
+	public function test_success_notices_name_the_route() {
+		$page_id = $this->create_published_page( 'notice-route' );
+		$admin   = $this->recording_admin_page();
+		$_POST   = array(
+			'mapping_id' => '0',
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'    => array( 'type' => 'subpath', 'value' => '/spring', 'page_id' => (string) $page_id, 'active' => '1', 'is_canonical' => '0' ),
+		);
+		$admin->handle_save_action();
+		$mapping_id = (int) KKLPM_Domain_Map_Repository::get_all_mappings()[0]['id'];
+		$this->assertSame( 'created', $admin->notice );
+		$this->assertSame( $mapping_id, $admin->args['kklpm_mapping'] );
+		$this->assertStringContainsString( 'Mapping <code>/spring</code> created.', $this->render_with_query( $admin ) );
+
+		$admin = $this->recording_admin_page();
+		$_POST = array(
+			'mapping_id' => (string) $mapping_id,
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'    => array( 'type' => 'subpath', 'value' => '/summer', 'page_id' => (string) $page_id, 'active' => '1', 'is_canonical' => '0' ),
+		);
+		$admin->handle_save_action();
+		$this->assertSame( 'updated', $admin->notice );
+		$this->assertStringContainsString( 'Mapping <code>/summer</code> updated.', $this->render_with_query( $admin ) );
+
+		foreach ( array( 'disabled', 'enabled' ) as $expected ) {
+			$admin    = $this->recording_admin_page();
+			$_REQUEST = array(
+				'action'     => 'kklpm_domain_router_toggle_mapping',
+				'mapping_id' => (string) $mapping_id,
+				KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_toggle_mapping:' . $mapping_id ),
+			);
+			$admin->handle_toggle_action();
+			$this->assertSame( $expected, $admin->notice );
+			$this->assertStringContainsString( 'Mapping <code>/summer</code> ' . $expected . '.', $this->render_with_query( $admin ) );
+		}
+
+		$_GET = array( 'kklpm_notice' => 'updated', 'kklpm_mapping' => '999999' );
+		ob_start();
+		$this->admin_page->render_page();
+		$this->assertStringContainsString( '<p>Mapping updated.</p>', (string) ob_get_clean() );
+	}
+
+	/**
+	 * Renders the page with the query arguments of a recorded redirect.
+	 *
+	 * @param KKLPM_Domain_Router_Admin_Page $admin Recording admin page.
+	 * @return string
+	 */
+	protected function render_with_query( $admin ) {
+		// Query arguments arrive as strings, as in the real redirect URL.
+		$_GET = array_map( 'strval', array_merge( $admin->args, array( 'kklpm_notice' => $admin->notice ) ) );
+		ob_start();
+		( new KKLPM_Domain_Router_Admin_Page() )->render_page();
+		return (string) ob_get_clean();
+	}
+
+	/**
 	 * Ensures update action overwrites an existing mapping safely.
 	 *
 	 * @return void
@@ -837,7 +943,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		$this->admin_page->render_page();
 		$markup = (string) ob_get_clean();
 
-		$edit_mapping_url = esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url( array( 'edit' => (int) $mapping_id ) ) );
+		$edit_mapping_url = esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url( array( 'edit' => (int) $mapping_id ) ) ) . '#kklpm-mapping-form';
 		$edit_page_url    = esc_url( (string) get_edit_post_link( $page_id, 'raw' ) );
 
 		$this->assertStringContainsString( '<a href="' . $edit_mapping_url . '">Edit mapping</a>', $markup );

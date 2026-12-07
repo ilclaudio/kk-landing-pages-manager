@@ -27,7 +27,7 @@ test( 'conflicting mappings retain the form and allow an inactive replacement', 
 	await page.getByRole( 'button', { name: 'Update Mapping' } ).click();
 
 	await expect( error ).toContainText( 'already handled by active mapping #' + first.id );
-	await expect( error.getByRole( 'link', { name: 'Edit existing mapping' } ) ).toHaveAttribute( 'href', new RegExp( '[?&]edit=' + first.id + '(?:&|$)' ) );
+	await expect( error.getByRole( 'link', { name: 'Edit existing mapping' } ) ).toHaveAttribute( 'href', new RegExp( '[?&]edit=' + first.id + '(?:[&#]|$)' ) );
 	await expect( page.getByRole( 'heading', { name: 'Edit Mapping', exact: true } ) ).toBeVisible();
 	await expect( page.getByLabel( 'Value' ) ).toHaveValue( '/kklpm-e2e-reserved/' );
 	await expect( page.getByLabel( 'Landing Page' ) ).toHaveValue( String( nextPage.id ) );
@@ -38,7 +38,7 @@ test( 'conflicting mappings retain the form and allow an inactive replacement', 
 	// Correct the edit without re-entering the other fields.
 	await page.getByLabel( 'Value' ).fill( '/kklpm-e2e-corrected' );
 	await page.getByRole( 'button', { name: 'Update Mapping' } ).click();
-	await expect( page.getByText( 'Mapping updated.', { exact: true } ) ).toBeVisible();
+	await expect( page.getByText( 'Mapping /kklpm-e2e-corrected updated.', { exact: true } ) ).toBeVisible();
 	await expect( row( '/kklpm-e2e-corrected' ) ).toContainText( nextPage.title );
 
 	// Create at the same address: active is rejected, inactive is allowed with the same retained form.
@@ -50,7 +50,7 @@ test( 'conflicting mappings retain the form and allow an inactive replacement', 
 	await expect( page.getByLabel( 'Value' ) ).toHaveValue( '/kklpm-e2e-reserved' );
 	await page.getByLabel( 'Enable this mapping' ).uncheck();
 	await page.getByRole( 'button', { name: 'Add Mapping' } ).click();
-	await expect( page.getByText( 'Mapping created.', { exact: true } ) ).toBeVisible();
+	await expect( page.getByText( 'Mapping /kklpm-e2e-reserved created.', { exact: true } ) ).toBeVisible();
 
 	const replacement = row( '/kklpm-e2e-reserved' ).filter( { hasText: nextPage.title } );
 	const original = row( '/kklpm-e2e-reserved' ).filter( { hasText: firstPage.title } );
@@ -60,7 +60,7 @@ test( 'conflicting mappings retain the form and allow an inactive replacement', 
 	await expect( replacement ).toContainText( 'Inactive' );
 	await original.getByRole( 'link', { name: 'Disable', exact: true } ).click();
 	await replacement.getByRole( 'link', { name: 'Enable', exact: true } ).click();
-	await expect( page.getByText( 'Mapping status updated.', { exact: true } ) ).toBeVisible();
+	await expect( page.getByText( 'Mapping /kklpm-e2e-reserved enabled.', { exact: true } ) ).toBeVisible();
 	await expect( replacement.getByRole( 'link', { name: 'Disable', exact: true } ) ).toBeVisible();
 	const response = await page.request.get( '/kklpm-e2e-reserved/' );
 	expect( response.status() ).toBe( 200 );

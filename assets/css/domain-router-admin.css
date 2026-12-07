@@ -1,0 +1,15 @@
+/**
+ * Landing Domain Router settings page.
+ *
+ * @package KKLPM
+ */
+
+/* Row of the mapping open in the form: tinted background and a bar on the left, so it is not marked by color alone. */
+.kklpm-mapping--editing td {
+	background-color: #f0f6fc;
+}
+
+.kklpm-mapping--editing td:first-child {
+	box-shadow: inset 4px 0 0 #2271b1;
+	font-weight: 600;
+}

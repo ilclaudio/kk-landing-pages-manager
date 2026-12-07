@@ -21,6 +21,7 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		wp_dequeue_script( 'kklpm-landing-meta-box' );
 		wp_dequeue_script( 'kklpm-domain-router-admin' );
+		wp_dequeue_style( 'kklpm-domain-router-admin' );
 	}
 
 	/**
@@ -33,6 +34,7 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		$wpdb->delete( KKLPM_Domain_Map_Repository::get_table_name(), array( 'value' => '/kklpm-admin-scripts' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Test cleanup of the plugin table.
 		wp_dequeue_script( 'kklpm-landing-meta-box' );
 		wp_dequeue_script( 'kklpm-domain-router-admin' );
+		wp_dequeue_style( 'kklpm-domain-router-admin' );
 		set_current_screen( 'front' );
 		wp_set_current_user( 0 );
 		parent::tear_down();
@@ -59,7 +61,7 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The router script loads only on its settings page, whose markup carries the texts and has no inline script.
+	 * The router script and style load only on its settings page, whose markup carries the texts and has no inline script.
 	 *
 	 * @return void
 	 */
@@ -70,9 +72,11 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 
 		$page->enqueue_page_script( 'index.php' );
 		$this->assertFalse( wp_script_is( 'kklpm-domain-router-admin', 'enqueued' ) );
+		$this->assertFalse( wp_style_is( 'kklpm-domain-router-admin', 'enqueued' ) );
 
 		$page->enqueue_page_script( get_plugin_page_hookname( KKLPM_Domain_Router_Admin_Page::PAGE_SLUG, 'options-general.php' ) );
 		$this->assertTrue( wp_script_is( 'kklpm-domain-router-admin', 'enqueued' ) );
+		$this->assertTrue( wp_style_is( 'kklpm-domain-router-admin', 'enqueued' ) );
 
 		KKLPM_Domain_Map_Repository::insert_mapping(
 			array(
