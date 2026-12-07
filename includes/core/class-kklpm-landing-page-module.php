@@ -133,6 +133,7 @@ class KKLPM_Landing_Page_Module {
 			id="kklpm-landing-content-notice"
 			class="notice notice-info inline"
 			data-block-message="<?php esc_attr_e( 'Landing page is enabled: the block content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in the Landing Page box.', 'kk-landing-pages-manager' ); ?>"
+			data-block-title-hint="<?php esc_attr_e( 'Add a page title to save this page.', 'kk-landing-pages-manager' ); ?>"
 			data-block-show-label="<?php esc_attr_e( 'Show block content', 'kk-landing-pages-manager' ); ?>"
 			data-block-hide-label="<?php esc_attr_e( 'Hide block content', 'kk-landing-pages-manager' ); ?>"
 			data-hide-label="<?php esc_attr_e( 'Hide page content', 'kk-landing-pages-manager' ); ?>"

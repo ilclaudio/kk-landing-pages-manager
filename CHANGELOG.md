@@ -25,6 +25,7 @@ First public release; date set on publication. Earlier versions were internal bu
 - Flag unpublished target pages and disabled landing pages in the mapping form and list.
 - Ask for confirmation in the browser before disabling a mapping.
 - While Landing Page is enabled, hide the page content in the editor behind a notice, with a button to show it.
+- On a new landing page without a title, explain in the editor that a title is needed to save it.
 - Use WordPress.org language packs and the `kk-landing-pages-manager` slug and text domain.
 - Require WordPress 7.1 and PHP 8.3; exclude network activation and MultilingualPress.
 

@@ -715,6 +715,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 			$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ), 'Notice not found.' );
 			$this->assertSame( $expected_hidden, true === $notice->get_attribute( 'hidden' ), 'Notice visibility with enabled = ' . $enabled );
 			$this->assertSame( 'Landing page is enabled: the block content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in the Landing Page box.', $notice->get_attribute( 'data-block-message' ) );
+			$this->assertSame( 'Add a page title to save this page.', $notice->get_attribute( 'data-block-title-hint' ) );
 			$this->assertSame( 'Show block content', $notice->get_attribute( 'data-block-show-label' ) );
 			$this->assertSame( 'Hide block content', $notice->get_attribute( 'data-block-hide-label' ) );
 			$this->assertSame( 'Hide page content', $notice->get_attribute( 'data-hide-label' ) );

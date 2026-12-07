@@ -87,15 +87,26 @@
 			} );
 		}
 
-		let hasBlocks = pageHasBlocks();
+		// The editor saves a page only with a title or blocks: without both, the notice explains the disabled button.
+		function pageNeedsTitle( withBlocks ) {
+			const editor = window.wp.data.select( 'core/editor' );
+			const title = editor && editor.getEditedPostAttribute ? editor.getEditedPostAttribute( 'title' ) : '';
 
-		// Called on every change of the editor stores: a canvas created again gets the style back, and the button
-		// of the notice appears or disappears when the page gains or loses its blocks.
+			return ! withBlocks && ! ( title || '' ).trim();
+		}
+
+		let hasBlocks = pageHasBlocks();
+		let needsTitle = pageNeedsTitle( hasBlocks );
+
+		// Called on every change of the editor stores: a canvas created again gets the style back, and the notice
+		// is updated when the page gains or loses its blocks (button) or its title (hint).
 		function syncEditor() {
 			const nowHasBlocks = pageHasBlocks();
+			const nowNeedsTitle = pageNeedsTitle( nowHasBlocks );
 
-			if ( nowHasBlocks !== hasBlocks ) {
+			if ( nowHasBlocks !== hasBlocks || nowNeedsTitle !== needsTitle ) {
 				hasBlocks = nowHasBlocks;
+				needsTitle = nowNeedsTitle;
 				syncNotice( false );
 			}
 
@@ -144,7 +155,7 @@
 				]
 				: [];
 
-			notices.createInfoNotice( texts.blockMessage, {
+			notices.createInfoNotice( needsTitle ? texts.blockMessage + ' ' + texts.blockTitleHint : texts.blockMessage, {
 				id: NOTICE_ID,
 				isDismissible: false,
 				speak,

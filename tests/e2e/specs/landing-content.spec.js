@@ -25,26 +25,44 @@ test.afterEach( () => {
 	cleanupFixtures();
 } );
 
+/**
+ * Expands or collapses the meta box pane of the block editor. Expanded, it can take the whole height left by the
+ * notice: collapse it to look at the canvas, expand it to use the toggle. It is pressed from the keyboard, as in
+ * openLandingBox().
+ *
+ * @param {import('@playwright/test').Page} page     Page.
+ * @param {boolean}                         expanded Wanted state.
+ */
+async function setMetaBoxPane( page, expanded ) {
+	const pane = page.getByRole( 'button', { name: 'Meta Boxes' } );
+	if ( String( expanded ) !== ( await pane.getAttribute( 'aria-expanded' ) ) ) {
+		await pane.focus();
+		await page.keyboard.press( 'Enter' );
+	}
+	await expect( pane ).toHaveAttribute( 'aria-expanded', String( expanded ) );
+}
+
+/**
+ * Scope of the editor canvas: its iframe when WordPress uses one, otherwise the page.
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ * @return {Promise<import('@playwright/test').FrameLocator|import('@playwright/test').Page>} The canvas.
+ */
+async function editorCanvas( page ) {
+	const frame = page.locator( 'iframe[name="editor-canvas"]' );
+	await expect( frame.or( page.locator( '.editor-post-title' ) ).first() ).toBeVisible();
+	return ( await frame.count() ) ? page.frameLocator( 'iframe[name="editor-canvas"]' ) : page;
+}
+
 test( 'while Landing Page is enabled the block editor hides the block content behind a notice', async ( { page } ) => {
 	const landing = createPage( 'block-notice', { enabled: true, html: HTML } );
 	const box = await openLandingBox( page, landing.id );
 	const controls = landingControls( box );
 
-	// The expanded meta box pane can take the whole height left by the notice: collapse it to look at the canvas,
-	// expand it to use the toggle. It is pressed from the keyboard, as in openLandingBox().
-	const pane = page.getByRole( 'button', { name: 'Meta Boxes' } );
-	const setPane = async ( expanded ) => {
-		if ( String( expanded ) !== ( await pane.getAttribute( 'aria-expanded' ) ) ) {
-			await pane.focus();
-			await page.keyboard.press( 'Enter' );
-		}
-		await expect( pane ).toHaveAttribute( 'aria-expanded', String( expanded ) );
-	};
+	const setPane = ( expanded ) => setMetaBoxPane( page, expanded );
 	await setPane( false );
 
-	const frame = page.locator( 'iframe[name="editor-canvas"]' );
-	await expect( frame.or( page.locator( '.editor-post-title' ) ).first() ).toBeVisible();
-	const canvas = ( await frame.count() ) ? page.frameLocator( 'iframe[name="editor-canvas"]' ) : page;
+	const canvas = await editorCanvas( page );
 	const title = canvas.getByRole( 'textbox', { name: 'Add title' } );
 	const blockContent = canvas.getByText( 'Theme content of ' + landing.slug );
 	const notice = page.locator( '.components-notice' ).filter( { hasText: 'Landing page is enabled: the block content of this page is not shown on the front end.' } );
@@ -82,6 +100,26 @@ test( 'on a page without blocks the notice has no button to show them', async ( 
 	const notice = page.locator( '.components-notice' ).filter( { hasText: 'Landing page is enabled: the block content of this page is not shown on the front end.' } );
 	await expect( notice ).toBeVisible();
 	await expect( notice.getByRole( 'button' ) ).toHaveCount( 0 );
+} );
+
+test( 'on a new page without title the notice explains why the page cannot be saved yet', async ( { page } ) => {
+	const box = await openLandingBox( page );
+	const controls = landingControls( box );
+	const notice = page.locator( '.components-notice' ).filter( { hasText: 'Landing page is enabled' } );
+	const hint = 'Add a page title to save this page.';
+	const saveDraft = page.getByRole( 'region', { name: 'Editor top bar' } ).getByRole( 'button', { name: 'Save draft' } );
+
+	await controls.enabled.check();
+	await controls.html.fill( HTML );
+	await expect( notice ).toContainText( hint );
+	// The editor of WordPress needs a title (or blocks) to save: the hint explains the disabled button.
+	await expect( saveDraft ).toBeDisabled();
+
+	await setMetaBoxPane( page, false );
+	const canvas = await editorCanvas( page );
+	await canvas.getByRole( 'textbox', { name: 'Add title' } ).fill( 'KKLPM E2E new landing' );
+	await expect( notice ).not.toContainText( hint );
+	await expect( saveDraft ).toBeEnabled();
 } );
 
 test( 'disabling and enabling Landing Page keeps the raw content and switches the frontend', async ( { page, browser, baseURL } ) => {
