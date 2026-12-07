@@ -27,6 +27,7 @@ First public release, matching the release notes in `readme.txt`. The release da
 - Do not declare as canonical a subpath mapping that native content overrides; the page keeps its own permalink.
 - Print a document title in the isolated template with WordPress assets when the theme does not support `title-tag`.
 - Reject control characters in mapping values, and escape them in debug log messages built from the request.
+- Keep the submitted values and the edit mode when a mapping is rejected, and mark the field that caused the error.
 - Pass the mapping table name as a `%i` identifier placeholder in every repository query.
 - Exit early when a plugin PHP file is requested directly.
 

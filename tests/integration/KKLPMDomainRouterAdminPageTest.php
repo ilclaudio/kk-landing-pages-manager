@@ -314,6 +314,96 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A rejected value keeps the submitted form and the edit mode, and marks the Value field.
+	 *
+	 * @return void
+	 */
+	public function test_rejected_value_keeps_submitted_form_and_marks_value_field() {
+		$page_id    = $this->create_published_page( 'admin-kept-form' );
+		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array( 'type' => 'subpath', 'value' => '/original', 'page_id' => $page_id, 'active' => 1, 'is_canonical' => 1 )
+		);
+		$original   = KKLPM_Domain_Map_Repository::get_all_mappings();
+
+		foreach ( array( 0, $mapping_id ) as $submitted_id ) {
+			$admin = $this->recording_admin_page();
+			$_POST = array(
+				'mapping_id' => (string) $submitted_id,
+				KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+				'mapping'    => array( 'type' => 'subpath', 'value' => '/promo?x=1', 'page_id' => (string) $page_id, 'active' => '1', 'is_canonical' => '1' ),
+			);
+			$admin->handle_save_action();
+
+			$this->assertSame( 'invalid_path_format', $admin->notice );
+			$this->assertArrayHasKey( 'kklpm_form', $admin->args );
+			$this->assertArrayNotHasKey( 'value', $admin->args );
+			$this->assertArrayNotHasKey( 'mapping', $admin->args );
+			if ( $submitted_id > 0 ) {
+				$this->assertSame( $mapping_id, $admin->args['edit'] );
+			} else {
+				$this->assertArrayNotHasKey( 'edit', $admin->args );
+			}
+			$this->assertSame( $original, KKLPM_Domain_Map_Repository::get_all_mappings() );
+
+			$_GET = array_merge( $admin->args, array( 'kklpm_notice' => $admin->notice ) );
+			ob_start();
+			( new KKLPM_Domain_Router_Admin_Page() )->render_page();
+			$html = (string) ob_get_clean();
+
+			$this->assertStringContainsString( $submitted_id > 0 ? '>Edit Mapping</h2>' : '>Add Mapping</h2>', $html );
+			$this->assertStringContainsString( 'name="mapping_id" value="' . $submitted_id . '"', $html );
+			$this->assertStringContainsString( 'value="/promo?x=1"', $html );
+			$this->assertStringContainsString( 'id="kklpm-form-error"', $html );
+			$this->assertSame( array( 'true', 'kklpm-form-error', true ), $this->get_error_attributes( $html, 'input', 'kklpm-domain-value' ) );
+			$this->assertSame( array( null, null, null ), $this->get_error_attributes( $html, 'select', 'kklpm-domain-page' ) );
+			$this->assertSame( 1, substr_count( $html, '<tr class="form-invalid">' ) );
+
+			delete_transient( 'kklpm_form_' . get_current_user_id() . '_' . $admin->args['kklpm_form'] );
+		}
+
+		// A notice code that does not exist in the URL marks no field.
+		$_GET = array( 'kklpm_notice' => 'invalid_unknown' );
+		ob_start();
+		( new KKLPM_Domain_Router_Admin_Page() )->render_page();
+		$html = (string) ob_get_clean();
+		$this->assertSame( array( null, null, null ), $this->get_error_attributes( $html, 'input', 'kklpm-domain-value' ) );
+		$this->assertStringNotContainsString( 'form-invalid', $html );
+	}
+
+	/**
+	 * A rejected page keeps the submitted form and marks the Landing Page field.
+	 *
+	 * @return void
+	 */
+	public function test_rejected_page_keeps_submitted_form_and_marks_page_field() {
+		// wp_dropdown_pages() prints no select at all when the site has no pages.
+		$this->create_published_page( 'admin-existing-page' );
+		$admin = $this->recording_admin_page();
+		$_POST = array(
+			'mapping_id' => '0',
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'    => array( 'type' => 'subpath', 'value' => '/kept-promo', 'page_id' => '999999', 'active' => '1', 'is_canonical' => '0' ),
+		);
+		$admin->handle_save_action();
+
+		$this->assertSame( 'invalid_page', $admin->notice );
+		$this->assertArrayHasKey( 'kklpm_form', $admin->args );
+		$this->assertCount( 0, KKLPM_Domain_Map_Repository::get_all_mappings() );
+
+		$_GET = array_merge( $admin->args, array( 'kklpm_notice' => $admin->notice ) );
+		ob_start();
+		( new KKLPM_Domain_Router_Admin_Page() )->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'value="/kept-promo"', $html );
+		$this->assertSame( array( 'true', 'kklpm-form-error', true ), $this->get_error_attributes( $html, 'select', 'kklpm-domain-page' ) );
+		$this->assertSame( array( null, null, null ), $this->get_error_attributes( $html, 'input', 'kklpm-domain-value' ) );
+		$this->assertSame( 1, substr_count( $html, '<tr class="form-invalid">' ) );
+
+		delete_transient( 'kklpm_form_' . get_current_user_id() . '_' . $admin->args['kklpm_form'] );
+	}
+
+	/**
 	 * Ensures update action overwrites an existing mapping safely.
 	 *
 	 * @return void
@@ -828,6 +918,60 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 				$this->recorded_notice = $notice;
 			}
 		};
+	}
+
+	/**
+	 * Returns an admin page that records the redirect instead of sending it.
+	 *
+	 * @return KKLPM_Domain_Router_Admin_Page Instance with public $notice and $args.
+	 */
+	protected function recording_admin_page() {
+		return new class() extends KKLPM_Domain_Router_Admin_Page {
+			/**
+			 * Last notice slug passed to the redirect.
+			 *
+			 * @var string
+			 */
+			public $notice = '';
+
+			/**
+			 * Query arguments of the last redirect.
+			 *
+			 * @var array<string, mixed>
+			 */
+			public $args = array();
+
+			/**
+			 * Records the notice and its arguments instead of redirecting.
+			 *
+			 * @param string $notice Notice slug.
+			 * @return void
+			 */
+			protected function redirect_with_notice( $notice ) {
+				$this->notice = $notice;
+				$this->args   = $this->notice_args;
+			}
+		};
+	}
+
+	/**
+	 * Reads the error attributes of a form field: aria-invalid, aria-describedby and autofocus.
+	 *
+	 * @param string $html Rendered page.
+	 * @param string $tag  Field tag name.
+	 * @param string $id   Field ID.
+	 * @return array{0: mixed, 1: mixed, 2: mixed}
+	 */
+	protected function get_error_attributes( $html, $tag, $id ) {
+		$processor = new WP_HTML_Tag_Processor( $html );
+
+		while ( $processor->next_tag( array( 'tag_name' => $tag ) ) ) {
+			if ( $id === $processor->get_attribute( 'id' ) ) {
+				return array( $processor->get_attribute( 'aria-invalid' ), $processor->get_attribute( 'aria-describedby' ), $processor->get_attribute( 'autofocus' ) );
+			}
+		}
+
+		$this->fail( 'Field #' . $id . ' not found.' );
 	}
 
 	/**

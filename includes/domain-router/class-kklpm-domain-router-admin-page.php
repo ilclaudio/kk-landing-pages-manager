@@ -153,6 +153,8 @@ class KKLPM_Domain_Router_Admin_Page {
 		$edit_mapping = $this->get_current_edit_mapping();
 		$form_mapping = $this->get_saved_form_mapping( $edit_mapping ? (int) $edit_mapping['id'] : 0 );
 		$form_mapping = $form_mapping ?? $edit_mapping;
+		$notice       = isset( $_GET['kklpm_notice'] ) && is_string( $_GET['kklpm_notice'] ) ? sanitize_key( wp_unslash( $_GET['kklpm_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only query arg.
+		$error_field  = self::get_error_field( $notice );
 		$mappings     = KKLPM_Domain_Map_Repository::get_all_mappings();
 		$warnings     = $this->get_translation_gap_warnings_for_mappings( $mappings );
 		$duplicates   = KKLPM_Domain_Map_Repository::get_duplicate_active_mappings( $mappings );
@@ -212,7 +214,7 @@ class KKLPM_Domain_Router_Admin_Page {
 								</select>
 							</td>
 						</tr>
-						<tr>
+						<tr<?php echo 'value' === $error_field ? ' class="form-invalid"' : ''; ?>>
 							<th scope="row"><label for="kklpm-domain-value"><?php esc_html_e( 'Value', 'kk-landing-pages-manager' ); ?></label></th>
 							<td>
 								<input
@@ -222,15 +224,18 @@ class KKLPM_Domain_Router_Admin_Page {
 									id="kklpm-domain-value"
 									placeholder="promo.example.com"
 									value="<?php echo esc_attr( $form_mapping ? $form_mapping['value'] : '' ); ?>"
+									<?php if ( 'value' === $error_field ) : ?>
+										aria-invalid="true" aria-describedby="kklpm-form-error" autofocus
+									<?php endif; ?>
 								/>
 								<p class="description" id="kklpm-domain-value-hint"><?php esc_html_e( 'Full hostname only, no http:// or https:// prefix and no path (e.g. promo.example.com) for subdomain/external mappings, or a path starting with / and no host (e.g. /promo) for subpath mappings.', 'kk-landing-pages-manager' ); ?></p>
 							</td>
 						</tr>
-						<tr>
+						<tr<?php echo 'page' === $error_field ? ' class="form-invalid"' : ''; ?>>
 							<th scope="row"><label for="kklpm-domain-page"><?php esc_html_e( 'Landing Page', 'kk-landing-pages-manager' ); ?></label></th>
 							<td>
 								<?php
-								wp_dropdown_pages(
+								$page_select = wp_dropdown_pages(
 									array(
 										'name'             => 'mapping[page_id]',
 										'id'               => 'kklpm-domain-page',
@@ -238,8 +243,22 @@ class KKLPM_Domain_Router_Admin_Page {
 										'option_none_value' => '0',
 										'selected'         => $form_mapping ? (int) $form_mapping['page_id'] : 0,
 										'post_status'      => array( 'publish', 'draft', 'private' ),
+										'echo'             => 0,
 									)
 								);
+
+								if ( 'page' === $error_field ) {
+									$page_select_tags = new WP_HTML_Tag_Processor( $page_select );
+
+									if ( $page_select_tags->next_tag( array( 'tag_name' => 'select' ) ) ) {
+										$page_select_tags->set_attribute( 'aria-invalid', 'true' );
+										$page_select_tags->set_attribute( 'aria-describedby', 'kklpm-form-error' );
+										$page_select_tags->set_attribute( 'autofocus', true );
+										$page_select = $page_select_tags->get_updated_html();
+									}
+								}
+
+								echo $page_select; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup escaped by wp_dropdown_pages(); attributes set by WP_HTML_Tag_Processor.
 								?>
 							</td>
 						</tr>
@@ -361,12 +380,12 @@ class KKLPM_Domain_Router_Admin_Page {
 		$validation_error = KKLPM_Domain_Router_Matcher::validate_mapping_value( $data['type'], $data['value'] );
 
 		if ( null !== $validation_error ) {
-			$this->redirect_with_notice( 'invalid_' . $validation_error );
+			$this->reject_save( $mapping_id, $data, 'invalid_' . $validation_error );
 			return;
 		}
 
 		if ( ! self::is_valid_target_page( $data['page_id'] ) ) {
-			$this->redirect_with_notice( 'invalid_page' );
+			$this->reject_save( $mapping_id, $data, 'invalid_page' );
 			return;
 		}
 
@@ -375,13 +394,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			: KKLPM_Domain_Map_Repository::insert_mapping( $data );
 
 		if ( ! $success ) {
-			$notice = $this->get_write_failure_notice();
-
-			if ( 'conflict' === $notice || 'busy' === $notice ) {
-				$this->remember_failed_form( $mapping_id, $data );
-			}
-
-			$this->redirect_with_notice( $notice );
+			$this->reject_save( $mapping_id, $data, $this->get_write_failure_notice() );
 			return;
 		}
 
@@ -468,7 +481,37 @@ class KKLPM_Domain_Router_Admin_Page {
 	}
 
 	/**
-	 * Retains a rejected conflict form for this user, without putting values in URLs.
+	 * Redirects after a rejected save, keeping the submitted form and the edit mode.
+	 *
+	 * @param int    $mapping_id Mapping being edited, or zero for a new mapping.
+	 * @param array  $data       Sanitized form fields.
+	 * @param string $notice     Notice slug.
+	 * @phpstan-param array<string, mixed> $data
+	 * @return void
+	 */
+	protected function reject_save( $mapping_id, array $data, $notice ) {
+		$this->remember_failed_form( $mapping_id, $data );
+		$this->redirect_with_notice( $notice );
+	}
+
+	/**
+	 * Returns the form field that caused an error notice, if the notice is tied to one.
+	 *
+	 * @param string $notice Notice slug.
+	 * @return string 'value', 'page' or an empty string.
+	 */
+	protected static function get_error_field( $notice ) {
+		if ( 'invalid_page' === $notice ) {
+			return 'page';
+		}
+
+		$value_notices = array( 'conflict', 'invalid_empty', 'invalid_scheme', 'invalid_host_format', 'invalid_path_format', 'invalid_root_path', 'invalid_control_chars', 'invalid_too_long' );
+
+		return in_array( $notice, $value_notices, true ) ? 'value' : '';
+	}
+
+	/**
+	 * Retains a rejected form for this user, without putting values in URLs.
 	 *
 	 * @param int   $mapping_id Mapping being edited, or zero for a new mapping.
 	 * @param array $data       Sanitized form fields.
@@ -604,7 +647,7 @@ class KKLPM_Domain_Router_Admin_Page {
 
 			if ( $conflict ) {
 				?>
-				<div class="notice notice-error"><p>
+				<div class="notice notice-error" id="kklpm-form-error"><p>
 					<?php
 					/* translators: 1: address, 2: mapping ID. */
 					printf( esc_html__( 'Address "%1$s" is already handled by active mapping #%2$d.', 'kk-landing-pages-manager' ), esc_html( $conflict['value'] ), (int) $conflict_id );
@@ -639,9 +682,9 @@ class KKLPM_Domain_Router_Admin_Page {
 			return;
 		}
 
-		$notice_class = ( 0 === strpos( $notice, 'invalid' ) || in_array( $notice, array( 'not_found', 'conflict', 'busy' ), true ) ) ? 'notice notice-error' : 'notice notice-success';
+		$is_error = 0 === strpos( $notice, 'invalid' ) || in_array( $notice, array( 'not_found', 'conflict', 'busy' ), true );
 		?>
-		<div class="<?php echo esc_attr( $notice_class ); ?>"><p><?php echo esc_html( $messages[ $notice ] ); ?></p></div>
+		<div class="<?php echo esc_attr( $is_error ? 'notice notice-error' : 'notice notice-success' ); ?>"<?php echo $is_error ? ' id="kklpm-form-error"' : ''; ?>><p><?php echo esc_html( $messages[ $notice ] ); ?></p></div>
 		<?php
 	}
 
