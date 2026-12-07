@@ -20,6 +20,7 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		KKLPM_Domain_Map_Repository::create_table();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		wp_dequeue_script( 'kklpm-landing-meta-box' );
+		wp_deregister_script( 'kklpm-landing-meta-box' );
 		wp_dequeue_script( 'kklpm-domain-router-admin' );
 		wp_dequeue_style( 'kklpm-domain-router-admin' );
 	}
@@ -33,6 +34,7 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		global $wpdb;
 		$wpdb->delete( KKLPM_Domain_Map_Repository::get_table_name(), array( 'value' => '/kklpm-admin-scripts' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Test cleanup of the plugin table.
 		wp_dequeue_script( 'kklpm-landing-meta-box' );
+		wp_deregister_script( 'kklpm-landing-meta-box' );
 		wp_dequeue_script( 'kklpm-domain-router-admin' );
 		wp_dequeue_style( 'kklpm-domain-router-admin' );
 		set_current_screen( 'front' );
@@ -58,6 +60,34 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 
 		$module->enqueue_meta_box_script( 'post.php' );
 		$this->assertTrue( wp_script_is( 'kklpm-landing-meta-box', 'enqueued' ) );
+	}
+
+	/**
+	 * In the block editor the meta box script depends on the data and notices packages, which it uses for the notice
+	 * about the hidden block content; in the classic editor it loads without them.
+	 *
+	 * @return void
+	 */
+	public function test_meta_box_script_depends_on_notices_only_in_block_editor() {
+		$module = new KKLPM_Landing_Page_Module();
+
+		set_current_screen( 'page' );
+		$screen = get_current_screen();
+		// WP_Screen keeps one object per screen id: restore its flag for the tests that follow.
+		$was_block_editor = $screen->is_block_editor();
+
+		try {
+			$screen->is_block_editor( false );
+			$module->enqueue_meta_box_script( 'post.php' );
+			$this->assertSame( array(), wp_scripts()->registered['kklpm-landing-meta-box']->deps );
+
+			wp_deregister_script( 'kklpm-landing-meta-box' );
+			$screen->is_block_editor( true );
+			$module->enqueue_meta_box_script( 'post.php' );
+			$this->assertSame( array( 'wp-data', 'wp-notices' ), wp_scripts()->registered['kklpm-landing-meta-box']->deps );
+		} finally {
+			$screen->is_block_editor( $was_block_editor );
+		}
 	}
 
 	/**

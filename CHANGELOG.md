@@ -24,6 +24,7 @@ First public release; date set on publication. Earlier versions were internal bu
 - Dim inactive mappings in the list and show each status as a labelled badge.
 - Flag unpublished target pages and disabled landing pages in the mapping form and list.
 - Ask for confirmation in the browser before disabling a mapping.
+- While Landing Page is enabled, hide the page content in the editor behind a notice, with a button to show it.
 - Use WordPress.org language packs and the `kk-landing-pages-manager` slug and text domain.
 - Require WordPress 7.1 and PHP 8.3; exclude network activation and MultilingualPress.
 

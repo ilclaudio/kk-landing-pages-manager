@@ -697,6 +697,52 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures the notice about the hidden page content is shown only while Landing Page is enabled and carries the
+	 * texts of the meta box script, whose content toggle button needs JavaScript and starts hidden.
+	 *
+	 * @return void
+	 */
+	public function test_render_meta_box_warns_that_page_content_is_not_shown_only_when_enabled() {
+		$post = $this->create_page_for_administrator();
+
+		foreach ( array( '0' => true, '1' => false ) as $enabled => $expected_hidden ) {
+			update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, (string) $enabled );
+			$markup = $this->render_meta_box_markup( $post );
+
+			$this->assertStringContainsString( 'Landing page is enabled: the content of this page is not shown on the front end.', $markup );
+
+			$notice = new WP_HTML_Tag_Processor( $markup );
+			$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ), 'Notice not found.' );
+			$this->assertSame( $expected_hidden, true === $notice->get_attribute( 'hidden' ), 'Notice visibility with enabled = ' . $enabled );
+			$this->assertSame( 'Landing page is enabled: the block content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in the Landing Page box.', $notice->get_attribute( 'data-block-message' ) );
+			$this->assertSame( 'Show block content', $notice->get_attribute( 'data-block-show-label' ) );
+			$this->assertSame( 'Hide block content', $notice->get_attribute( 'data-block-hide-label' ) );
+			$this->assertSame( 'Hide page content', $notice->get_attribute( 'data-hide-label' ) );
+
+			$button = new WP_HTML_Tag_Processor( $markup );
+			$this->assertTrue( $this->seek_id( $button, 'kklpm-landing-content-toggle' ), 'Toggle button not found.' );
+			$this->assertTrue( $button->get_attribute( 'hidden' ) );
+		}
+	}
+
+	/**
+	 * Moves a tag processor to the first tag with the given id.
+	 *
+	 * @param WP_HTML_Tag_Processor $processor Tag processor.
+	 * @param string                $id        Element id.
+	 * @return bool Whether the tag was found.
+	 */
+	protected function seek_id( WP_HTML_Tag_Processor $processor, $id ) {
+		do {
+			if ( $id === $processor->get_attribute( 'id' ) ) {
+				return true;
+			}
+		} while ( $processor->next_tag() );
+
+		return false;
+	}
+
+	/**
 	 * Ensures raw code cannot close a textarea and inject script markup into the editor.
 	 *
 	 * @return void

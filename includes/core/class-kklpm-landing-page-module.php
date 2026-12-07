@@ -57,10 +57,13 @@ class KKLPM_Landing_Page_Module {
 			return;
 		}
 
+		// The block editor shows the notice about the hidden block content through its notices store.
+		$dependencies = $screen->is_block_editor() ? array( 'wp-data', 'wp-notices' ) : array();
+
 		wp_enqueue_script(
 			'kklpm-landing-meta-box',
 			KKLPM_PLUGIN_URL . 'assets/js/landing-meta-box.js',
-			array(),
+			$dependencies,
 			KKLPM_VERSION,
 			array( 'in_footer' => true )
 		);
@@ -120,6 +123,28 @@ class KKLPM_Landing_Page_Module {
 		<p class="description">
 			<?php esc_html_e( 'When enabled, this page uses the plugin landing page template instead of the active theme template.', 'kk-landing-pages-manager' ); ?>
 		</p>
+		<?php
+		/*
+		 * Shown while Landing Page is enabled. The meta box script hides the page content of the classic editor and
+		 * shows the button; in the block editor it uses the data-block-* texts for a notice above the canvas instead.
+		 */
+		?>
+		<div
+			id="kklpm-landing-content-notice"
+			class="notice notice-info inline"
+			data-block-message="<?php esc_attr_e( 'Landing page is enabled: the block content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in the Landing Page box.', 'kk-landing-pages-manager' ); ?>"
+			data-block-show-label="<?php esc_attr_e( 'Show block content', 'kk-landing-pages-manager' ); ?>"
+			data-block-hide-label="<?php esc_attr_e( 'Hide block content', 'kk-landing-pages-manager' ); ?>"
+			data-hide-label="<?php esc_attr_e( 'Hide page content', 'kk-landing-pages-manager' ); ?>"
+			<?php echo $enabled ? '' : 'hidden'; ?>
+		>
+			<p>
+				<?php esc_html_e( 'Landing page is enabled: the content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in this box.', 'kk-landing-pages-manager' ); ?>
+			</p>
+			<p>
+				<button type="button" id="kklpm-landing-content-toggle" class="button-link" hidden><?php esc_html_e( 'Show page content', 'kk-landing-pages-manager' ); ?></button>
+			</p>
+		</div>
 		<?php if ( ! $can_edit_raw ) : ?>
 			<p>
 				<?php esc_html_e( 'Custom HTML, CSS, and JavaScript fields are available only to users with the unfiltered_html capability.', 'kk-landing-pages-manager' ); ?>

@@ -6,6 +6,9 @@
  * capabilities, raw content kept when disabled, backslashes preserved, template switch. Added here: the fields
  * shown and hidden by the meta box script, and the real save of the block editor followed by the frontend.
  *
+ * The notice about the block content not shown on the site is created in JavaScript through the notices of the
+ * block editor, which also hides the blocks of the canvas: integration only checks the texts printed by PHP.
+ *
  * @package KKLPM
  */
 
@@ -20,6 +23,65 @@ const JS = 'window.kklpmE2e = "C:\\\\demo";';
 
 test.afterEach( () => {
 	cleanupFixtures();
+} );
+
+test( 'while Landing Page is enabled the block editor hides the block content behind a notice', async ( { page } ) => {
+	const landing = createPage( 'block-notice', { enabled: true, html: HTML } );
+	const box = await openLandingBox( page, landing.id );
+	const controls = landingControls( box );
+
+	// The expanded meta box pane can take the whole height left by the notice: collapse it to look at the canvas,
+	// expand it to use the toggle. It is pressed from the keyboard, as in openLandingBox().
+	const pane = page.getByRole( 'button', { name: 'Meta Boxes' } );
+	const setPane = async ( expanded ) => {
+		if ( String( expanded ) !== ( await pane.getAttribute( 'aria-expanded' ) ) ) {
+			await pane.focus();
+			await page.keyboard.press( 'Enter' );
+		}
+		await expect( pane ).toHaveAttribute( 'aria-expanded', String( expanded ) );
+	};
+	await setPane( false );
+
+	const frame = page.locator( 'iframe[name="editor-canvas"]' );
+	await expect( frame.or( page.locator( '.editor-post-title' ) ).first() ).toBeVisible();
+	const canvas = ( await frame.count() ) ? page.frameLocator( 'iframe[name="editor-canvas"]' ) : page;
+	const title = canvas.getByRole( 'textbox', { name: 'Add title' } );
+	const blockContent = canvas.getByText( 'Theme content of ' + landing.slug );
+	const notice = page.locator( '.components-notice' ).filter( { hasText: 'Landing page is enabled: the block content of this page is not shown on the front end.' } );
+
+	// Enabled on load: notice shown, title still editable, blocks hidden but kept. The notice is informative
+	// (blue), not a warning, which the editor uses for problems such as a newer autosave.
+	await expect( notice ).toBeVisible();
+	await expect( notice ).toHaveClass( /\bis-info\b/ );
+	await expect( title ).toBeVisible();
+	await expect( blockContent ).toBeHidden();
+
+	await notice.getByRole( 'button', { name: 'Show block content' } ).click();
+	await expect( blockContent ).toBeVisible();
+	await notice.getByRole( 'button', { name: 'Hide block content' } ).click();
+	await expect( blockContent ).toBeHidden();
+
+	// Disabling Landing Page restores the editor as it is without the plugin; enabling it hides the blocks again.
+	await setPane( true );
+	await controls.enabled.uncheck();
+	await setPane( false );
+	await expect( notice ).toHaveCount( 0 );
+	await expect( blockContent ).toBeVisible();
+	await setPane( true );
+	await controls.enabled.check();
+	await setPane( false );
+	await expect( notice ).toBeVisible();
+	await expect( blockContent ).toBeHidden();
+	await expect( title ).toBeVisible();
+} );
+
+test( 'on a page without blocks the notice has no button to show them', async ( { page } ) => {
+	const landing = createPage( 'block-notice-empty', { enabled: true, html: HTML, content: '' } );
+	await openLandingBox( page, landing.id );
+
+	const notice = page.locator( '.components-notice' ).filter( { hasText: 'Landing page is enabled: the block content of this page is not shown on the front end.' } );
+	await expect( notice ).toBeVisible();
+	await expect( notice.getByRole( 'button' ) ).toHaveCount( 0 );
 } );
 
 test( 'disabling and enabling Landing Page keeps the raw content and switches the frontend', async ( { page, browser, baseURL } ) => {

@@ -111,7 +111,9 @@ integration tests already cover and what the browser adds.
 | File | Test | Purpose |
 |---|---|---|
 | `specs/smoke.spec.js` | an administrator publishes a landing page that the frontend serves in place of the theme | Block editor: enable Landing Page with HTML, CSS and JavaScript, publish, find the settings again after a reload; frontend: isolated landing with the CSS applied and the script run, no theme markup |
-| `specs/landing-content.spec.js` | disabling and enabling Landing Page keeps the raw content and switches the frontend | Fields hidden at once when disabled; theme served while disabled; HTML, CSS and JavaScript (backslashes and quotes included) back unchanged when enabled again |
+| `specs/landing-content.spec.js` | while Landing Page is enabled the block editor hides the block content behind a notice | Notice above the canvas created by the meta box script; blocks hidden, title visible; "Show/Hide block content" button; notice removed and blocks shown when disabled, hidden again when enabled |
+| | on a page without blocks the notice has no button to show them | Button offered only when the page has blocks |
+| | disabling and enabling Landing Page keeps the raw content and switches the frontend | Fields hidden at once when disabled; theme served while disabled; HTML, CSS and JavaScript (backslashes and quotes included) back unchanged when enabled again |
 | `specs/rendering.spec.js` | the WordPress CSS/JS option is unavailable while the theme header/footer is shown | The meta box script disables the option and enables it again |
 | `specs/domain-router.spec.js` | an administrator manages a subpath mapping and the site follows each change | Create, edit, disable, enable, delete from the router screen; mapped URL served without changing address, one canonical tag that answers 200 (no redirect); page canonical back to its permalink without mappings |
 | `specs/mapping-conflicts.spec.js` | conflicting mappings retain the form and allow an inactive replacement | Actual conflict redirects retain edit/create fields; enabling a replacement fails until the existing mapping is disabled |

@@ -65,6 +65,10 @@ First configure DNS, the web server and an HTTPS certificate so that the address
 
 Administrators and Editors can enable and configure landing pages. Only Administrators can manage mappings. Writing HTML, CSS and JavaScript also requires the WordPress `unfiltered_html` permission (on multisite, Super Admins only).
 
+= What happens to the blocks of a page that becomes a landing page? =
+
+They are kept but not shown on the site. While Landing Page is enabled, the editor hides them behind a notice, with a button to show them again; the title stays visible. Disable Landing Page to show them on the site again.
+
 = What if a mapped path matches an existing page? =
 
 The existing page or post wins. Choose a path that is not already in use.
