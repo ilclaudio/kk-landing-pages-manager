@@ -1,5 +1,5 @@
 /**
- * Landing Domain Router settings page: value hint per mapping type and "Copy link".
+ * Landing Domain Router settings page: value hint per mapping type, warning for unpublished pages and "Copy link".
  * Translated texts come from data attributes printed by the PHP page.
  *
  * @package KKLPM
@@ -24,6 +24,35 @@
 
 		typeField.addEventListener( 'change', syncValueHint );
 		syncValueHint();
+	}
+
+	// Warning under the Landing Page select when the chosen page is not published.
+	const pageField = document.getElementById( 'kklpm-domain-page' );
+	const pageWarning = document.getElementById( 'kklpm-page-status-warning' );
+
+	if ( pageField && pageWarning ) {
+		pageField.addEventListener( 'change', function () {
+			const option = pageField.options[ pageField.selectedIndex ];
+			const notPublic = !! option && '0' === option.dataset.public;
+			// A hidden element referenced by aria-describedby is still read: reference it only while visible.
+			const describedBy = ( pageField.getAttribute( 'aria-describedby' ) || '' )
+				.split( ' ' )
+				.filter( function ( id ) {
+					return id && id !== pageWarning.id;
+				} );
+
+			pageWarning.hidden = ! notPublic;
+
+			if ( notPublic ) {
+				describedBy.push( pageWarning.id );
+			}
+
+			if ( describedBy.length ) {
+				pageField.setAttribute( 'aria-describedby', describedBy.join( ' ' ) );
+			} else {
+				pageField.removeAttribute( 'aria-describedby' );
+			}
+		} );
 	}
 
 	function copyText( text ) {

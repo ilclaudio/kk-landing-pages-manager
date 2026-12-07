@@ -71,7 +71,7 @@ The existing page or post wins. Choose a path that is not already in use.
 
 = What happens if I disable a mapping or delete its page? =
 
-Disabling or deleting a mapping gives the address back to WordPress. If the target page no longer exists, visitors get a 404 page.
+Disabling or deleting a mapping gives the address back to WordPress. If the target page no longer exists or is not published, visitors get a 404 page; the mapping list flags unpublished targets.
 
 = Which URL is canonical? =
 

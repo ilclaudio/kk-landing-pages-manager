@@ -259,31 +259,14 @@ class KKLPM_Domain_Router_Admin_Page {
 							<th scope="row"><label for="kklpm-domain-page"><?php esc_html_e( 'Landing Page', 'kk-landing-pages-manager' ); ?></label></th>
 							<td>
 								<?php
-								$page_select = wp_dropdown_pages(
-									array(
-										'name'             => 'mapping[page_id]',
-										'id'               => 'kklpm-domain-page',
-										'show_option_none' => esc_html__( 'Select a page', 'kk-landing-pages-manager' ),
-										'option_none_value' => '0',
-										'selected'         => $form_mapping ? (int) $form_mapping['page_id'] : 0,
-										'post_status'      => array( 'publish', 'draft', 'private' ),
-										'echo'             => 0,
-									)
-								);
+								$selected_page_id = $form_mapping ? (int) $form_mapping['page_id'] : 0;
+								$warn_not_public  = self::is_valid_target_page( $selected_page_id ) && ! self::is_public_page( $selected_page_id );
 
-								if ( 'page' === $error_field ) {
-									$page_select_tags = new WP_HTML_Tag_Processor( $page_select );
-
-									if ( $page_select_tags->next_tag( array( 'tag_name' => 'select' ) ) ) {
-										$page_select_tags->set_attribute( 'aria-invalid', 'true' );
-										$page_select_tags->set_attribute( 'aria-describedby', 'kklpm-form-error' );
-										$page_select_tags->set_attribute( 'autofocus', true );
-										$page_select = $page_select_tags->get_updated_html();
-									}
-								}
-
-								echo $page_select; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup escaped by wp_dropdown_pages(); attributes set by WP_HTML_Tag_Processor.
+								echo $this->get_page_select( $selected_page_id, 'page' === $error_field, $warn_not_public ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup escaped by wp_dropdown_pages(); attributes set by WP_HTML_Tag_Processor.
 								?>
+								<p id="kklpm-page-status-warning" class="description kklpm-page-status-warning"<?php echo $warn_not_public ? '' : ' hidden'; ?>>
+									<?php esc_html_e( 'This page is not published: visitors get a "page not found" error until it is published.', 'kk-landing-pages-manager' ); ?>
+								</p>
 							</td>
 						</tr>
 						<tr>
@@ -361,7 +344,12 @@ class KKLPM_Domain_Router_Admin_Page {
 								<td><?php echo esc_html( (string) $mapping['id'] ); ?></td>
 								<td><?php echo esc_html( self::get_type_label( (string) $mapping['type'] ) ); ?></td>
 								<td><code><?php echo esc_html( (string) $mapping['value'] ); ?></code></td>
-								<td><?php echo esc_html( $this->get_page_label( (int) $mapping['page_id'] ) ); ?></td>
+								<td>
+									<?php echo esc_html( $this->get_page_label( (int) $mapping['page_id'] ) ); ?>
+									<?php foreach ( self::get_page_badges( (int) $mapping['page_id'] ) as $page_badge ) : ?>
+										<span class="kklpm-badge kklpm-badge--warning"><?php echo esc_html( $page_badge ); ?></span>
+									<?php endforeach; ?>
+								</td>
 								<td><?php echo ! empty( $mapping['is_canonical'] ) ? esc_html__( 'Yes', 'kk-landing-pages-manager' ) : esc_html__( 'No', 'kk-landing-pages-manager' ); ?></td>
 								<td>
 									<?php if ( ! empty( $mapping['active'] ) ) : ?>
@@ -658,6 +646,112 @@ class KKLPM_Domain_Router_Admin_Page {
 		$page = $page_id > 0 ? get_post( $page_id ) : null;
 
 		return $page instanceof WP_Post && 'page' === $page->post_type && 'trash' !== $page->post_status;
+	}
+
+	/**
+	 * Tells whether a page is published, so visitors can open it.
+	 *
+	 * @param int $page_id Page ID.
+	 * @return bool
+	 */
+	protected static function is_public_page( $page_id ) {
+		return 'publish' === get_post_status( $page_id );
+	}
+
+	/**
+	 * Builds the Landing Page select: status of unpublished pages in the label, data-public on each option,
+	 * error and warning references on the select.
+	 *
+	 * @param int  $selected_page_id Selected page ID, or zero.
+	 * @param bool $has_error        Whether the page field caused the current error.
+	 * @param bool $warn_not_public  Whether the not-public warning is visible.
+	 * @return string
+	 */
+	protected function get_page_select( $selected_page_id, $has_error, $warn_not_public ) {
+		$add_status = static function ( $title, $page ) {
+			if ( ! $page instanceof WP_Post || 'publish' === $page->post_status ) {
+				return $title;
+			}
+
+			$status = get_post_status_object( $page->post_status );
+
+			/* translators: 1: page title, 2: post status label such as Draft or Private. */
+			return sprintf( __( '%1$s (%2$s)', 'kk-landing-pages-manager' ), $title, $status ? $status->label : $page->post_status );
+		};
+
+		// The walker escapes the filtered title.
+		add_filter( 'list_pages', $add_status, 10, 2 );
+		$page_select = wp_dropdown_pages(
+			array(
+				'name'              => 'mapping[page_id]',
+				'id'                => 'kklpm-domain-page',
+				'show_option_none'  => esc_html__( 'Select a page', 'kk-landing-pages-manager' ),
+				'option_none_value' => '0',
+				'selected'          => absint( $selected_page_id ),
+				'post_status'       => array( 'publish', 'draft', 'private' ),
+				'echo'              => 0,
+			)
+		);
+		remove_filter( 'list_pages', $add_status, 10 );
+
+		$tags = new WP_HTML_Tag_Processor( $page_select );
+
+		if ( ! $tags->next_tag( array( 'tag_name' => 'select' ) ) ) {
+			return $page_select;
+		}
+
+		$described_by = array();
+
+		if ( $has_error ) {
+			$described_by[] = 'kklpm-form-error';
+			$tags->set_attribute( 'aria-invalid', 'true' );
+			$tags->set_attribute( 'autofocus', true );
+		}
+
+		if ( $warn_not_public ) {
+			$described_by[] = 'kklpm-page-status-warning';
+		}
+
+		if ( $described_by ) {
+			$tags->set_attribute( 'aria-describedby', implode( ' ', $described_by ) );
+		}
+
+		while ( $tags->next_tag( array( 'tag_name' => 'option' ) ) ) {
+			$option_page_id = absint( (string) $tags->get_attribute( 'value' ) );
+
+			if ( $option_page_id > 0 ) {
+				$tags->set_attribute( 'data-public', self::is_public_page( $option_page_id ) ? '1' : '0' );
+			}
+		}
+
+		return $tags->get_updated_html();
+	}
+
+	/**
+	 * Returns the badges shown next to a mapped page: its status when not published, and a disabled landing.
+	 *
+	 * @param int $page_id Page ID.
+	 * @return string[] Translated labels.
+	 */
+	protected static function get_page_badges( $page_id ) {
+		$page = $page_id > 0 ? get_post( $page_id ) : null;
+
+		if ( ! $page instanceof WP_Post ) {
+			return array();
+		}
+
+		$badges = array();
+
+		if ( 'publish' !== $page->post_status ) {
+			$status   = get_post_status_object( $page->post_status );
+			$badges[] = $status ? (string) $status->label : $page->post_status;
+		}
+
+		if ( ! KKLPM_Landing_Page_Meta::is_enabled( $page_id ) ) {
+			$badges[] = __( 'Landing disabled', 'kk-landing-pages-manager' );
+		}
+
+		return $badges;
 	}
 
 	/**

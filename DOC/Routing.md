@@ -40,7 +40,7 @@ For a subpath, native content other than the target page takes precedence: the c
 | Valid target | Query for the source page or a valid translation |
 | Source without landing mode | Routing retained, diagnostic warning, and normal template if the resolved page is not a landing page |
 
-Drafts, private pages and passwords remain subject to WordPress checks. A missing, invalid or non-landing translation falls back to the source; see [Multilingual behavior](Multilingual.md).
+Drafts, private pages and passwords remain subject to WordPress checks: visitors get a 404 until the page is published. The mapping screen flags these targets, in the page select and with a badge in the list, as well as targets with landing mode disabled; saving is never blocked. A missing, invalid or non-landing translation falls back to the source; see [Multilingual behavior](Multilingual.md).
 
 The runtime method is `resolve_target_page_context()`; `resolve_target_page_id()` is a wrapper returning only the final ID.
 

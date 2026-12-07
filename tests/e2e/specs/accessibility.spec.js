@@ -59,6 +59,7 @@ test( 'the Landing Page meta box has no axe violations and works from the keyboa
 test( 'the Domain Router screen has no axe violations and works from the keyboard', async ( { page } ) => {
 	const landing = createPage( 'a11y-router', { title: 'KKLPM E2E keyboard landing', enabled: true, html: '<main><h1>KKLPM E2E</h1></main>' } );
 	createMapping( { type: 'subpath', value: '/kklpm-e2e-existing', page_id: landing.id } );
+	const draft = createPage( 'a11y-draft', { status: 'draft', title: 'KKLPM E2E unpublished landing', enabled: true } );
 
 	await page.goto( SCREEN );
 	expect( await violations( page, [ '#wpbody-content form', '#wpbody-content table' ] ) ).toEqual( [] );
@@ -87,6 +88,19 @@ test( 'the Domain Router screen has no axe violations and works from the keyboar
 
 	// The dimmed inactive row and the status badges keep enough contrast.
 	expect( await violations( page, [ '#wpbody-content table' ] ) ).toEqual( [] );
+
+	// Choosing an unpublished page shows a warning tied to the select; a published page hides it again.
+	const pageField = page.getByLabel( 'Landing Page' );
+	const warning = page.locator( '#kklpm-page-status-warning' );
+	await expect( pageField.locator( 'option', { hasText: draft.title + ' (Draft)' } ) ).toHaveAttribute( 'data-public', '0' );
+	await expect( warning ).toBeHidden();
+	await pageField.selectOption( String( draft.id ) );
+	await expect( warning ).toBeVisible();
+	await expect( pageField ).toHaveAttribute( 'aria-describedby', 'kklpm-page-status-warning' );
+	expect( await violations( page, [ '#wpbody-content form' ] ) ).toEqual( [] );
+	await pageField.selectOption( String( landing.id ) );
+	await expect( warning ).toBeHidden();
+	await expect( pageField ).not.toHaveAttribute( 'aria-describedby', /kklpm-page-status-warning/ );
 } );
 
 test.describe( 'the isolated template', () => {

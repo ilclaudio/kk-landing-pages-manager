@@ -7,7 +7,7 @@
  *     wp eval-file wp-content/plugins/kk-landing-pages-manager/tests/e2e/support/fixtures.php create-user <name> [json]
  *     wp eval-file wp-content/plugins/kk-landing-pages-manager/tests/e2e/support/fixtures.php cleanup
  *
- * `create-page` makes a published page described by the JSON options (title, landing settings and raw content),
+ * `create-page` makes a page described by the JSON options (status, title, landing settings and raw content),
  * `create-mapping` a Domain Router mapping whose value contains `kklpm-e2e`, `create-user` a user with a role and
  * optionally some capabilities denied. Each prints what it made as JSON.
  *
@@ -41,20 +41,21 @@ function kklpm_e2e_fail( $message ) {
 }
 
 /**
- * Creates a published page with the landing settings of the options.
+ * Creates a page, published unless the options say otherwise, with the landing settings of the options.
  *
  * @param string $name    Short name of the test (letters, digits, dashes).
- * @param array  $options `title`, `content`, `enabled`, `theme_header_footer`, `wp_assets` (booleans) and `html`,
- *                        `css`, `js`.
+ * @param array  $options `status` (publish, draft or private; default publish), `title`, `content`, `enabled`,
+ *                        `theme_header_footer`, `wp_assets` (booleans) and `html`, `css`, `js`.
  * @return array<string, mixed> ID, slug, title and URL of the page.
  */
 function kklpm_e2e_create_page( $name, array $options ) {
 	$slug    = KKLPM_E2E_PREFIX . $name;
 	$title   = isset( $options['title'] ) ? (string) $options['title'] : KKLPM_E2E_TITLE . ' ' . $name;
+	$status  = isset( $options['status'] ) && in_array( $options['status'], array( 'publish', 'draft', 'private' ), true ) ? $options['status'] : 'publish';
 	$page_id = wp_insert_post(
 		array(
 			'post_type'    => 'page',
-			'post_status'  => 'publish',
+			'post_status'  => $status,
 			'post_author'  => 1,
 			'post_name'    => $slug,
 			'post_title'   => $title,

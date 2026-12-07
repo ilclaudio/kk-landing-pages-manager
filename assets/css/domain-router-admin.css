@@ -42,3 +42,15 @@
 	border-color: #c3c4c7;
 	color: #3c434a;
 }
+
+/* Target page not public, or landing disabled: the route answers, but not with the expected landing. */
+.kklpm-badge--warning {
+	margin-left: 4px;
+	background-color: #fcf9e8;
+	border-color: #dba617;
+	color: #614200;
+}
+
+.kklpm-page-status-warning {
+	color: #614200;
+}

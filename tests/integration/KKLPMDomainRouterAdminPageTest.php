@@ -61,6 +61,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		KKLPM_Language_Adapter_Resolver::reset();
 		$_GET  = array();
 		$_POST = array();
+		set_current_screen( 'front' );
 		if ( null === $this->original_request_method ) {
 			unset( $_SERVER['REQUEST_METHOD'] );
 		} else {
@@ -469,6 +470,71 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( $html, 'kklpm-mapping--inactive' ) );
 		$this->assertStringContainsString( '<span class="kklpm-badge kklpm-badge--active">Active</span>', $html );
 		$this->assertStringContainsString( '<span class="kklpm-badge kklpm-badge--inactive">Inactive</span>', $html );
+	}
+
+	/**
+	 * Pages that are not public are marked in the select, warned about under it and flagged in the list.
+	 *
+	 * @return void
+	 */
+	public function test_pages_that_are_not_public_are_marked() {
+		$public  = $this->create_published_page( 'public-landing' );
+		$plain   = $this->create_published_page( 'plain-page' );
+		$draft   = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Draft Landing' ) );
+		$private = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'private', 'post_title' => 'Private Landing' ) );
+		foreach ( array( $public, $draft, $private ) as $page_id ) {
+			update_post_meta( $page_id, KKLPM_Landing_Page_Meta::ENABLED, '1' );
+		}
+		KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/public', 'page_id' => $public, 'active' => 1 ) );
+		KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/plain', 'page_id' => $plain, 'active' => 1 ) );
+		$draft_mapping = KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/draft', 'page_id' => $draft, 'active' => 1 ) );
+		KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/private', 'page_id' => $private, 'active' => 0 ) );
+
+		// Core filters list_pages on its privacy screen and needs a current screen, as in the real admin.
+		set_current_screen( 'settings_page_' . KKLPM_Domain_Router_Admin_Page::PAGE_SLUG );
+
+		// Add mode: statuses in the select, warning present but hidden and not referenced.
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertSame( array( '1', 'Public Landing' ), $this->get_page_option( $html, $public ) );
+		$this->assertSame( array( '0', 'Draft Landing (Draft)' ), $this->get_page_option( $html, $draft ) );
+		$this->assertSame( array( '0', 'Private Landing (Private)' ), $this->get_page_option( $html, $private ) );
+		$this->assertMatchesRegularExpression( '#<p id="kklpm-page-status-warning" class="description kklpm-page-status-warning" hidden>#', $html );
+		$this->assertNull( $this->get_error_attributes( $html, 'select', 'kklpm-domain-page' )[1] );
+
+		// List: page status and disabled landing as badges, also on inactive mappings.
+		$this->assertMatchesRegularExpression( '#Draft Landing \(\#' . $draft . '\)\s*<span class="kklpm-badge kklpm-badge--warning">Draft</span>#', $html );
+		$this->assertMatchesRegularExpression( '#Private Landing \(\#' . $private . '\)\s*<span class="kklpm-badge kklpm-badge--warning">Private</span>#', $html );
+		$this->assertMatchesRegularExpression( '#Plain Page \(\#' . $plain . '\)\s*<span class="kklpm-badge kklpm-badge--warning">Landing disabled</span>#', $html );
+		$this->assertMatchesRegularExpression( '#Public Landing \(\#' . $public . '\)\s*</td>#', $html );
+
+		// Editing a mapping to a draft: the warning is visible and describes the select.
+		$_GET = array( 'edit' => (string) $draft_mapping );
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+		$this->assertMatchesRegularExpression( '#<p id="kklpm-page-status-warning" class="description kklpm-page-status-warning">#', $html );
+		$this->assertSame( 'kklpm-page-status-warning', $this->get_error_attributes( $html, 'select', 'kklpm-domain-page' )[1] );
+	}
+
+	/**
+	 * Reads the data-public attribute and the label of a page option.
+	 *
+	 * @param string $html    Rendered page.
+	 * @param int    $page_id Page ID.
+	 * @return array{0: mixed, 1: string}
+	 */
+	protected function get_page_option( $html, $page_id ) {
+		if ( ! preg_match( '#<option[^>]*value="' . $page_id . '"[^>]*>(.*?)</option>#s', $html, $match ) ) {
+			$this->fail( 'Option for page #' . $page_id . ' not found.' );
+		}
+
+		$processor = new WP_HTML_Tag_Processor( $match[0] );
+		$processor->next_tag( array( 'tag_name' => 'option' ) );
+
+		return array( $processor->get_attribute( 'data-public' ), trim( html_entity_decode( $match[1] ) ) );
 	}
 
 	/**
