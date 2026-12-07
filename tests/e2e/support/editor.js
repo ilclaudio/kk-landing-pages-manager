@@ -1,6 +1,6 @@
 /**
- * Helpers of the end-to-end suite for the WordPress admin: the Landing Page meta box in the block editor,
- * saving a page, signing in another user and the anonymous visitor.
+ * Helpers of the end-to-end suite for the WordPress admin: the Landing Page meta box in the block editor and the
+ * code editors of its raw fields, saving a page, signing in another user and the anonymous visitor.
  *
  * @package KKLPM
  */
@@ -47,10 +47,34 @@ function landingControls( box ) {
 		enabled: box.getByLabel( 'Enable Landing Page' ),
 		themeHeaderFooter: box.getByLabel( 'Show theme header/footer' ),
 		wpAssets: box.getByLabel( 'Load WordPress CSS/JS (wp_head/wp_footer)' ),
-		html: box.getByLabel( 'HTML', { exact: true } ),
-		css: box.getByLabel( 'CSS', { exact: true } ),
-		js: box.getByLabel( 'JavaScript', { exact: true } ),
+		// The raw fields by id: their label also names the code editor that replaces them on screen (codeEditorOf()).
+		html: box.locator( '#kklpm-landing-html' ),
+		css: box.locator( '#kklpm-landing-css' ),
+		js: box.locator( '#kklpm-landing-js' ),
 	};
+}
+
+/**
+ * Code editor (CodeMirror of WordPress) that replaces a raw field on screen. The textarea stays in the page,
+ * hidden and kept up to date: its value is what the meta box saves, so `toHaveValue()` still reads it.
+ *
+ * @param {import('@playwright/test').Locator} field A raw field from landingControls().
+ * @return {import('@playwright/test').Locator} The visible editor.
+ */
+function codeEditorOf( field ) {
+	return field.locator( 'xpath=following-sibling::div[contains(concat(" ", @class, " "), " CodeMirror ")][1]' );
+}
+
+/**
+ * Replaces the content of a raw field through its code editor, as a paste would.
+ *
+ * @param {import('@playwright/test').Locator} field A raw field from landingControls().
+ * @param {string}                             code  New content.
+ */
+async function fillCode( field, code ) {
+	await expect( codeEditorOf( field ) ).toBeVisible();
+	await codeEditorOf( field ).evaluate( ( editor, value ) => editor.CodeMirror.setValue( value ), code );
+	await expect( field ).toHaveValue( code );
 }
 
 /**
@@ -87,4 +111,4 @@ async function signIn( browser, baseURL, user ) {
 	return context;
 }
 
-module.exports = { ANONYMOUS, openLandingBox, landingControls, savePage, signIn };
+module.exports = { ANONYMOUS, openLandingBox, landingControls, codeEditorOf, fillCode, savePage, signIn };

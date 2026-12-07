@@ -8,13 +8,16 @@
  *
  * The notice about the block content not shown on the site is created in JavaScript through the notices of the
  * block editor, which also hides the blocks of the canvas: integration only checks the texts printed by PHP.
+ * The code editors of the raw fields are set up in the browser: integration checks their settings (lint on
+ * JavaScript only, none without unfiltered_html or with syntax highlighting disabled); here typing, lint
+ * markers and the save of the hidden fields.
  *
  * @package KKLPM
  */
 
 const { test, expect } = require( '@playwright/test' );
 const { createPage, cleanupFixtures } = require( '../support/wp' );
-const { ANONYMOUS, openLandingBox, landingControls, savePage } = require( '../support/editor' );
+const { ANONYMOUS, openLandingBox, landingControls, codeEditorOf, fillCode, savePage } = require( '../support/editor' );
 
 // Backslashes and quotes check that the raw content survives the save unchanged.
 const HTML = '<main><h1>KKLPM E2E persistent landing</h1><p data-path="C:\\demo\\path">Raw "content"</p></main>';
@@ -110,7 +113,7 @@ test( 'on a new page without title the notice explains why the page cannot be sa
 	const saveDraft = page.getByRole( 'region', { name: 'Editor top bar' } ).getByRole( 'button', { name: 'Save draft' } );
 
 	await controls.enabled.check();
-	await controls.html.fill( HTML );
+	await fillCode( controls.html, HTML );
 	await expect( notice ).toContainText( hint );
 	// The editor of WordPress needs a title (or blocks) to save: the hint explains the disabled button.
 	await expect( saveDraft ).toBeDisabled();
@@ -120,6 +123,45 @@ test( 'on a new page without title the notice explains why the page cannot be sa
 	await canvas.getByRole( 'textbox', { name: 'Add title' } ).fill( 'KKLPM E2E new landing' );
 	await expect( notice ).not.toContainText( hint );
 	await expect( saveDraft ).toBeEnabled();
+} );
+
+test( 'the raw fields are code editors whose typed content is saved', async ( { page } ) => {
+	// Two block editor loads, a save and the lint delay: close to the 60 s default (55 s on 2026-12-07).
+	test.slow();
+
+	const landing = createPage( 'code-editor', { enabled: true, html: HTML } );
+	const controls = landingControls( await openLandingBox( page, landing.id ) );
+	const htmlEditor = codeEditorOf( controls.html );
+	const cssEditor = codeEditorOf( controls.css );
+
+	// The label moves the focus to the editor, where typing updates the hidden field that the meta box saves.
+	await expect( htmlEditor ).toBeVisible();
+	await expect( controls.html ).toBeHidden();
+
+	// Help on leaving the editor from the keyboard, read with each editor; editors resizable, HTML the tallest.
+	await expect( page.locator( '#kklpm-code-editor-help' ) ).toBeVisible();
+	await expect( htmlEditor.locator( '[role="textbox"]' ) ).toHaveAttribute( 'aria-describedby', 'kklpm-code-editor-help' );
+	await expect( htmlEditor ).toHaveCSS( 'resize', 'vertical' );
+	expect( ( await htmlEditor.boundingBox() ).height ).toBeGreaterThan( ( await cssEditor.boundingBox() ).height );
+
+	await page.locator( 'label[for="kklpm-landing-html"]' ).click();
+	await page.keyboard.press( 'ControlOrMeta+End' );
+	await page.keyboard.type( 'Typed in the editor' );
+	await expect( controls.html ).toHaveValue( HTML + 'Typed in the editor' );
+
+	// Lint marks errors in JavaScript only: not in the HTML fragment, not in CSS (CSSLint rejects modern CSS).
+	await fillCode( controls.js, 'const = ;' );
+	await expect( codeEditorOf( controls.js ).locator( '.CodeMirror-lint-marker-error' ).first() ).toBeVisible();
+	await expect( htmlEditor.locator( '.CodeMirror-lint-markers' ) ).toHaveCount( 0 );
+	await expect( cssEditor.locator( '.CodeMirror-lint-markers' ) ).toHaveCount( 0 );
+	await fillCode( controls.js, JS );
+	await fillCode( controls.css, CSS );
+
+	await savePage( page );
+	await openLandingBox( page, landing.id );
+	await expect( controls.html ).toHaveValue( HTML + 'Typed in the editor' );
+	await expect( controls.css ).toHaveValue( CSS );
+	await expect( htmlEditor ).toContainText( 'Typed in the editor' );
 } );
 
 test( 'disabling and enabling Landing Page keeps the raw content and switches the frontend', async ( { page, browser, baseURL } ) => {
@@ -139,9 +181,9 @@ test( 'disabling and enabling Landing Page keeps the raw content and switches th
 
 		// Disabling hides the fields at once, before saving.
 		await controls.enabled.uncheck();
-		await expect( controls.html ).toBeHidden();
-		await expect( controls.css ).toBeHidden();
-		await expect( controls.js ).toBeHidden();
+		await expect( codeEditorOf( controls.html ) ).toBeHidden();
+		await expect( codeEditorOf( controls.css ) ).toBeHidden();
+		await expect( codeEditorOf( controls.js ) ).toBeHidden();
 		await savePage( page );
 
 		await front.goto( landing.url );
@@ -151,8 +193,9 @@ test( 'disabling and enabling Landing Page keeps the raw content and switches th
 		// After a reload the landing is still disabled and its fields hidden; enabling it shows the saved content.
 		await openLandingBox( page, landing.id );
 		await expect( controls.enabled ).not.toBeChecked();
-		await expect( controls.html ).toBeHidden();
+		await expect( codeEditorOf( controls.html ) ).toBeHidden();
 		await controls.enabled.check();
+		await expect( codeEditorOf( controls.html ) ).toBeVisible();
 		await expect( controls.html ).toHaveValue( HTML );
 		await expect( controls.css ).toHaveValue( CSS );
 		await expect( controls.js ).toHaveValue( JS );

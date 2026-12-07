@@ -727,6 +727,31 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures users who can edit raw code get, hidden until the code editors start, the help on leaving an editor
+	 * from the keyboard; users without unfiltered_html, who keep disabled plain fields, do not.
+	 *
+	 * @return void
+	 */
+	public function test_render_meta_box_prints_code_editor_keyboard_help_only_for_raw_code_authors() {
+		$post = $this->create_page_for_administrator();
+
+		$help = new WP_HTML_Tag_Processor( $this->render_meta_box_markup( $post ) );
+		$this->assertTrue( $this->seek_id( $help, 'kklpm-code-editor-help' ), 'Help not found.' );
+		$this->assertTrue( $help->get_attribute( 'hidden' ) );
+		$this->assertStringContainsString( 'press Esc and then Tab', $this->render_meta_box_markup( $post ) );
+
+		$remove_unfiltered = static function ( $caps, $cap ) {
+			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $remove_unfiltered, 10, 2 );
+		try {
+			$this->assertStringNotContainsString( 'kklpm-code-editor-help', $this->render_meta_box_markup( $post ) );
+		} finally {
+			remove_filter( 'map_meta_cap', $remove_unfiltered, 10 );
+		}
+	}
+
+	/**
 	 * Moves a tag processor to the first tag with the given id.
 	 *
 	 * @param WP_HTML_Tag_Processor $processor Tag processor.

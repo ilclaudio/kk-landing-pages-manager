@@ -21,7 +21,7 @@ Typical uses: campaigns, product launches, events and small microsites.
 = Features =
 
 * Turn any Page into a landing page from the Page editor.
-* Write the page in HTML, CSS and JavaScript fields.
+* Write the page in HTML, CSS and JavaScript fields, with the WordPress code editor: syntax highlighting, line numbers, search and error hints for JavaScript.
 * Show it on its own, without the theme, or inside the theme's header and footer.
 * Serve it on a subpath, a subdomain or an external domain.
 * Choose which address search engines treat as the main one (canonical URL).

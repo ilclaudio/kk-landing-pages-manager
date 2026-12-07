@@ -12,7 +12,7 @@
 
 const { test, expect } = require( '@playwright/test' );
 const { createPage, createUser, cleanupFixtures } = require( '../support/wp' );
-const { openLandingBox, landingControls, signIn } = require( '../support/editor' );
+const { openLandingBox, landingControls, codeEditorOf, signIn } = require( '../support/editor' );
 
 test.afterEach( () => {
 	cleanupFixtures();
@@ -24,10 +24,11 @@ test( 'an Editor manages landing pages but cannot reach the Domain Router', asyn
 	const page = await context.newPage();
 
 	try {
-		// On a single site the Editor holds unfiltered_html, so the raw fields are shown and usable.
+		// On a single site the Editor holds unfiltered_html, so the raw fields are shown in their code editors.
 		const controls = landingControls( await openLandingBox( page, landing.id ) );
 		await expect( controls.enabled ).toBeChecked();
-		await expect( controls.html ).toBeEditable();
+		await expect( codeEditorOf( controls.html ) ).toBeVisible();
+		await expect( controls.html ).toBeEnabled();
 		await expect( controls.html ).toHaveValue( '<main><h1>KKLPM E2E editor landing</h1></main>' );
 
 		await page.goto( '/wp-admin/' );

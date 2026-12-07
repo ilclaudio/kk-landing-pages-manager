@@ -9,94 +9,98 @@ msgstr ""
 "X-Domain: kk-landing-pages-manager\n"
 "X-Generator: PHP tokenizer and WordPress POMO (one-off release extraction)\n"
 
-#: includes/core/class-kklpm-landing-page-module.php:84
+#: includes/core/class-kklpm-landing-page-module.php:166
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:259
 msgid "Landing Page"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:120
+#: includes/core/class-kklpm-landing-page-module.php:202
 msgid "Enable Landing Page"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:124
+#: includes/core/class-kklpm-landing-page-module.php:206
 msgid "When enabled, this page uses the plugin landing page template instead of the active theme template."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:135
+#: includes/core/class-kklpm-landing-page-module.php:217
 msgid "Landing page is enabled: the block content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in the Landing Page box."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:136
+#: includes/core/class-kklpm-landing-page-module.php:218
 msgid "Add a page title to save this page."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:137
+#: includes/core/class-kklpm-landing-page-module.php:219
 msgid "Show block content"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:138
+#: includes/core/class-kklpm-landing-page-module.php:220
 msgid "Hide block content"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:139
+#: includes/core/class-kklpm-landing-page-module.php:221
 msgid "Hide page content"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:143
+#: includes/core/class-kklpm-landing-page-module.php:225
 msgid "Landing page is enabled: the content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in this box."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:146
+#: includes/core/class-kklpm-landing-page-module.php:228
 msgid "Show page content"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:151
+#: includes/core/class-kklpm-landing-page-module.php:233
 msgid "Custom HTML, CSS, and JavaScript fields are available only to users with the unfiltered_html capability."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:157
+#: includes/core/class-kklpm-landing-page-module.php:239
 msgid "Some translated pages exist but are not ready to be served as landing pages yet. Until each translation enables Landing Page, routed requests for those languages will fall back to this source page."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:174
+#: includes/core/class-kklpm-landing-page-module.php:256
 msgid "Show theme header/footer"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:178
+#: includes/core/class-kklpm-landing-page-module.php:260
 msgid "When enabled, the template uses the active theme header and footer instead of the isolated shell. Supports classic themes and block themes."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:190
+#: includes/core/class-kklpm-landing-page-module.php:272
 msgid "Load WordPress CSS/JS (wp_head/wp_footer)"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:194
+#: includes/core/class-kklpm-landing-page-module.php:276
 msgid "Used only with the isolated landing template. When \"Show theme header/footer\" is enabled, this option has no effect because the page is rendered through the active theme structure instead."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:197
+#: includes/core/class-kklpm-landing-page-module.php:281
+msgid "In the code editors the Tab key inserts a tab: to move to the next field, press Esc and then Tab."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-page-module.php:285
 msgid "HTML"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:207
+#: includes/core/class-kklpm-landing-page-module.php:295
 msgid "CSS"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:217
+#: includes/core/class-kklpm-landing-page-module.php:305
 msgid "JavaScript"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:227
+#: includes/core/class-kklpm-landing-page-module.php:315
 msgid "Disabling the landing page hides these fields in the editor, but keeps their saved content for later reuse."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:232
+#: includes/core/class-kklpm-landing-page-module.php:320
 #: includes/core/class-kklpm-plugin.php:138
 msgid "Manage routes"
 msgstr ""
 
 #. translators: 1: language code, 2: translated page ID.
-#: includes/core/class-kklpm-landing-page-module.php:378
+#: includes/core/class-kklpm-landing-page-module.php:466
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:967
 #, php-format
 msgid "%1$s -> page #%2$d is missing or invalid"
@@ -104,13 +108,13 @@ msgstr ""
 
 #. translators: 1: language code, 2: translated page title, 3: translated page
 #. ID.
-#: includes/core/class-kklpm-landing-page-module.php:387
+#: includes/core/class-kklpm-landing-page-module.php:475
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:976
 #, php-format
 msgid "%1$s -> %2$s (#%3$d) has Landing Page disabled"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-page-module.php:389
+#: includes/core/class-kklpm-landing-page-module.php:477
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:978
 msgid "Untitled page"
 msgstr ""

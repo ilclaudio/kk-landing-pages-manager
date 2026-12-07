@@ -11,6 +11,13 @@
 class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 
 	/**
+	 * Packages the meta box script needs for its notice in the block editor.
+	 *
+	 * @var string[]
+	 */
+	const NOTICE_DEPENDENCIES = array( 'wp-data', 'wp-notices' );
+
+	/**
 	 * Log in an administrator and start from a clean script queue.
 	 *
 	 * @return void
@@ -79,15 +86,86 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		try {
 			$screen->is_block_editor( false );
 			$module->enqueue_meta_box_script( 'post.php' );
-			$this->assertSame( array(), wp_scripts()->registered['kklpm-landing-meta-box']->deps );
+			$this->assertSame( array(), array_intersect( self::NOTICE_DEPENDENCIES, $this->meta_box_dependencies() ) );
 
 			wp_deregister_script( 'kklpm-landing-meta-box' );
 			$screen->is_block_editor( true );
 			$module->enqueue_meta_box_script( 'post.php' );
-			$this->assertSame( array( 'wp-data', 'wp-notices' ), wp_scripts()->registered['kklpm-landing-meta-box']->deps );
+			$this->assertSame( self::NOTICE_DEPENDENCIES, array_values( array_intersect( $this->meta_box_dependencies(), self::NOTICE_DEPENDENCIES ) ) );
 		} finally {
 			$screen->is_block_editor( $was_block_editor );
 		}
+	}
+
+	/**
+	 * Users who can write raw code get the code editor of WordPress on the three fields, with lint on JavaScript
+	 * only (HTMLHint rejects a body fragment, CSSLint rejects valid modern CSS); without unfiltered_html, or with syntax highlighting disabled in the
+	 * profile, the fields stay plain textareas.
+	 *
+	 * @return void
+	 */
+	public function test_meta_box_script_sets_up_code_editors_only_for_raw_code_authors() {
+		$module = new KKLPM_Landing_Page_Module();
+		set_current_screen( 'page' );
+
+		$module->enqueue_meta_box_script( 'post.php' );
+		$this->assertContains( 'code-editor', $this->meta_box_dependencies() );
+		$editors = $this->code_editor_settings();
+		$this->assertSame( array( 'html', 'css', 'js' ), array_keys( $editors ) );
+		$this->assertSame( 'htmlmixed', $editors['html']['codemirror']['mode'] );
+		$this->assertSame( 'text/css', $editors['css']['codemirror']['mode'] );
+		$this->assertSame( 'javascript', $editors['js']['codemirror']['mode'] );
+		foreach ( array( 'html' => false, 'css' => false, 'js' => true ) as $field => $lint ) {
+			$this->assertSame( $lint, $editors[ $field ]['codemirror']['lint'], 'Lint of ' . $field );
+			$this->assertSame( $lint, in_array( 'CodeMirror-lint-markers', $editors[ $field ]['codemirror']['gutters'], true ), 'Lint gutter of ' . $field );
+		}
+
+		// Syntax highlighting disabled in the profile.
+		wp_deregister_script( 'kklpm-landing-meta-box' );
+		update_user_meta( get_current_user_id(), 'syntax_highlighting', 'false' );
+		$module->enqueue_meta_box_script( 'post.php' );
+		$this->assertNotContains( 'code-editor', $this->meta_box_dependencies() );
+		$this->assertSame( array(), $this->code_editor_settings() );
+
+		// Without unfiltered_html: an Editor on a site that disallows it is simulated by removing the capability.
+		wp_deregister_script( 'kklpm-landing-meta-box' );
+		update_user_meta( get_current_user_id(), 'syntax_highlighting', 'true' );
+		$remove_unfiltered = static function ( $caps, $cap ) {
+			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $remove_unfiltered, 10, 2 );
+		try {
+			$module->enqueue_meta_box_script( 'post.php' );
+		} finally {
+			remove_filter( 'map_meta_cap', $remove_unfiltered, 10 );
+		}
+		$this->assertTrue( wp_script_is( 'kklpm-landing-meta-box', 'enqueued' ) );
+		$this->assertNotContains( 'code-editor', $this->meta_box_dependencies() );
+		$this->assertSame( array(), $this->code_editor_settings() );
+	}
+
+	/**
+	 * Dependencies of the registered meta box script.
+	 *
+	 * @return string[]
+	 */
+	protected function meta_box_dependencies() {
+		return wp_scripts()->registered['kklpm-landing-meta-box']->deps;
+	}
+
+	/**
+	 * Code editor settings passed to the meta box script, decoded; empty when none were printed.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	protected function code_editor_settings() {
+		$before = wp_scripts()->get_data( 'kklpm-landing-meta-box', 'before' );
+
+		if ( ! is_array( $before ) || ! preg_match( '/^window\.kklpmCodeEditors = (.*);$/s', implode( '', $before ), $matches ) ) {
+			return array();
+		}
+
+		return json_decode( $matches[1], true );
 	}
 
 	/**

@@ -59,6 +59,11 @@ class KKLPM_Landing_Page_Module {
 
 		// The block editor shows the notice about the hidden block content through its notices store.
 		$dependencies = $screen->is_block_editor() ? array( 'wp-data', 'wp-notices' ) : array();
+		$code_editors = $this->enqueue_code_editors();
+
+		if ( ! empty( $code_editors ) ) {
+			$dependencies[] = 'code-editor';
+		}
 
 		wp_enqueue_script(
 			'kklpm-landing-meta-box',
@@ -67,6 +72,83 @@ class KKLPM_Landing_Page_Module {
 			KKLPM_VERSION,
 			array( 'in_footer' => true )
 		);
+
+		if ( ! empty( $code_editors ) ) {
+			wp_add_inline_script( 'kklpm-landing-meta-box', 'window.kklpmCodeEditors = ' . wp_json_encode( $code_editors ) . ';', 'before' );
+		}
+	}
+
+	/**
+	 * Enqueues the code editor of WordPress (CodeMirror) for the HTML, CSS and JavaScript fields.
+	 *
+	 * Only for users who can edit those fields; none when the user disabled syntax highlighting in the profile,
+	 * where wp_enqueue_code_editor() returns false. Lint is on for JavaScript only (Espree, which knows modern
+	 * syntax). It is off for the HTML field, a fragment of the body that HTMLHint reports as an incomplete
+	 * document, and for CSS, where the parser of CSSLint reports valid modern CSS (custom properties, :is(),
+	 * nesting, @container, @layer, media ranges) as syntax errors.
+	 *
+	 * @return array<string, array<string, mixed>> Code editor settings by field (html, css, js); empty for none.
+	 */
+	protected function enqueue_code_editors() {
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			return array();
+		}
+
+		$fields   = array(
+			'html' => array(
+				'type' => 'text/html',
+				'lint' => false,
+			),
+			'css'  => array(
+				'type' => 'text/css',
+				'lint' => false,
+			),
+			'js'   => array(
+				'type' => 'text/javascript',
+				'lint' => true,
+			),
+		);
+		$settings = array();
+
+		foreach ( $fields as $field => $options ) {
+			$editor = wp_enqueue_code_editor(
+				array(
+					'type'       => $options['type'],
+					'codemirror' => array( 'lint' => $options['lint'] ),
+				)
+			);
+
+			if ( false === $editor ) {
+				return array();
+			}
+
+			$settings[ $field ] = $this->sync_lint_gutter( $editor, $options['lint'] );
+		}
+
+		return $settings;
+	}
+
+	/**
+	 * Adds or removes the gutter of the lint markers, which WordPress sets from its own lint default before
+	 * applying the lint option passed by the caller.
+	 *
+	 * @param array<string, mixed> $editor Code editor settings.
+	 * @param bool                 $lint   Whether lint is on.
+	 * @return array<string, mixed>
+	 */
+	protected function sync_lint_gutter( array $editor, $lint ) {
+		$codemirror = isset( $editor['codemirror'] ) && is_array( $editor['codemirror'] ) ? $editor['codemirror'] : array();
+		$gutters    = isset( $codemirror['gutters'] ) && is_array( $codemirror['gutters'] ) ? $codemirror['gutters'] : array();
+		$gutters    = array_values( array_diff( $gutters, array( 'CodeMirror-lint-markers' ) ) );
+
+		if ( $lint ) {
+			$gutters[] = 'CodeMirror-lint-markers';
+		}
+
+		$codemirror['gutters'] = $gutters;
+		$editor['codemirror']  = $codemirror;
+
+		return $editor;
 	}
 
 	/**
@@ -193,6 +275,12 @@ class KKLPM_Landing_Page_Module {
 			<p class="description">
 				<?php esc_html_e( 'Used only with the isolated landing template. When "Show theme header/footer" is enabled, this option has no effect because the page is rendered through the active theme structure instead.', 'kk-landing-pages-manager' ); ?>
 			</p>
+			<?php if ( $can_edit_raw ) : ?>
+				<?php // Shown by the meta box script when the fields become code editors, where Tab inserts a tab. ?>
+				<p id="kklpm-code-editor-help" class="description" hidden>
+					<?php esc_html_e( 'In the code editors the Tab key inserts a tab: to move to the next field, press Esc and then Tab.', 'kk-landing-pages-manager' ); ?>
+				</p>
+			<?php endif; ?>
 			<p>
 				<label for="kklpm-landing-html"><strong><?php esc_html_e( 'HTML', 'kk-landing-pages-manager' ); ?></strong></label>
 			</p>

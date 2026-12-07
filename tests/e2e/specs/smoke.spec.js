@@ -8,7 +8,7 @@
 
 const { test, expect } = require( '@playwright/test' );
 const { cleanupFixtures } = require( '../support/wp' );
-const { openLandingBox, landingControls } = require( '../support/editor' );
+const { openLandingBox, landingControls, fillCode } = require( '../support/editor' );
 
 const TITLE = 'KKLPM E2E smoke';
 const HTML = '<main><h1 id="kklpm-e2e-heading">KKLPM E2E landing</h1></main>';
@@ -38,9 +38,9 @@ test( 'an administrator publishes a landing page that the frontend serves in pla
 
 	const controls = landingControls( box );
 	await controls.enabled.check();
-	await controls.html.fill( HTML );
-	await controls.css.fill( CSS );
-	await controls.js.fill( JS );
+	await fillCode( controls.html, HTML );
+	await fillCode( controls.css, CSS );
+	await fillCode( controls.js, JS );
 
 	// The block editor saves the post first, then posts the meta boxes in a separate request, which WordPress
 	// answers with a redirect (302) to the edit screen. What was saved is checked after the reload.

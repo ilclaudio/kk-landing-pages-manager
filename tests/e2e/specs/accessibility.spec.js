@@ -12,7 +12,7 @@
 const { test, expect } = require( '@playwright/test' );
 const AxeBuilder = require( '@axe-core/playwright' ).default;
 const { createPage, createMapping, cleanupFixtures } = require( '../support/wp' );
-const { ANONYMOUS, openLandingBox, landingControls } = require( '../support/editor' );
+const { ANONYMOUS, openLandingBox, landingControls, codeEditorOf } = require( '../support/editor' );
 
 const SCREEN = '/wp-admin/options-general.php?page=kklpm-domain-router';
 const WCAG = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
@@ -48,7 +48,7 @@ test( 'the Landing Page meta box has no axe violations and works from the keyboa
 	await controls.enabled.focus();
 	await page.keyboard.press( 'Space' );
 	await expect( controls.enabled ).toBeChecked();
-	await expect( controls.html ).toBeVisible();
+	await expect( codeEditorOf( controls.html ) ).toBeVisible();
 	await page.keyboard.press( 'Tab' );
 	await expect( controls.themeHeaderFooter ).toBeFocused();
 

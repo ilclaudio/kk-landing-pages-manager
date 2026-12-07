@@ -1,5 +1,6 @@
 /**
- * Landing Page meta box: shows the code fields only while landing mode is enabled, disables "Load WordPress CSS/JS"
+ * Landing Page meta box: turns the HTML, CSS and JavaScript fields into code editors, shows them only while landing
+ * mode is enabled, disables "Load WordPress CSS/JS"
  * while the theme header/footer is used and, while landing mode is enabled, hides the page content that the
  * landing template does not show (the blocks of the block editor, the content editor of the classic editor),
  * with a notice and a button to show it again. The title stays visible.
@@ -18,8 +19,97 @@
 		return;
 	}
 
+	initCodeEditors();
+
 	function syncLandingFieldsVisibility() {
 		fields.hidden = ! toggle.checked;
+	}
+
+	/**
+	 * Turns the HTML, CSS and JavaScript fields into code editors (CodeMirror of WordPress) with the settings
+	 * printed by PHP in window.kklpmCodeEditors; absent for users who cannot edit the fields or who disabled syntax
+	 * highlighting, who keep the plain fields. The textareas stay in the page, hidden and kept up to date, because
+	 * the meta box is saved from them.
+	 *
+	 * An editor set up while hidden (landing mode disabled, or the meta box pane of the block editor collapsed) has
+	 * no size and draws no lines: each one is measured again whenever it is shown or resized. The editors can be
+	 * resized by their bottom edge, and a help line, read with each of them, explains how to leave one from the
+	 * keyboard (Esc, then Tab).
+	 */
+	function initCodeEditors() {
+		const settings = window.kklpmCodeEditors;
+
+		if ( ! settings || ! window.wp || ! window.wp.codeEditor ) {
+			return;
+		}
+
+		// Measures an editor again when it is shown or resized by its bottom edge.
+		const resizes = 'ResizeObserver' in window
+			? new window.ResizeObserver( function ( entries ) {
+				entries.forEach( function ( entry ) {
+					if ( entry.contentRect.height > 0 && entry.target.CodeMirror ) {
+						entry.target.CodeMirror.refresh();
+					}
+				} );
+			} )
+			: null;
+		const heights = { html: '400px', css: '250px', js: '250px' };
+		const help = document.getElementById( 'kklpm-code-editor-help' );
+		let started = false;
+
+		[ 'html', 'css', 'js' ].forEach( function ( field ) {
+			const textarea = document.getElementById( 'kklpm-landing-' + field );
+
+			if ( ! textarea || textarea.disabled || ! settings[ field ] ) {
+				return;
+			}
+
+			const codemirror = window.wp.codeEditor.initialize( textarea, settings[ field ] ).codemirror;
+			// initialize() deep-merges the global defaults, which are the settings of the last editor enqueued in PHP:
+			// their arrays merge by position, so a lint gutter of the JavaScript field would reach the HTML one.
+			codemirror.setOption( 'gutters', settings[ field ].codemirror.gutters || [] );
+			const label = document.querySelector( 'label[for="' + textarea.id + '"]' );
+
+			if ( label ) {
+				// The label names the editor for screen readers and, clicked, focuses it instead of the hidden field.
+				// The input of the editor is an editable div: a name needs a role there.
+				const input = codemirror.getInputField();
+				if ( 'TEXTAREA' !== input.nodeName ) {
+					input.setAttribute( 'role', 'textbox' );
+					input.setAttribute( 'aria-multiline', 'true' );
+				}
+				codemirror.setOption( 'screenReaderLabel', label.textContent.trim() );
+				label.addEventListener( 'click', function ( event ) {
+					event.preventDefault();
+					codemirror.focus();
+				} );
+			}
+
+			codemirror.on( 'change', function () {
+				codemirror.save();
+			} );
+
+			// Resizable by its bottom edge, as the plain field was.
+			const wrapper = codemirror.getWrapperElement();
+			codemirror.setSize( null, heights[ field ] );
+			wrapper.style.resize = 'vertical';
+			wrapper.style.minHeight = '120px';
+
+			if ( resizes ) {
+				resizes.observe( wrapper );
+			}
+
+			// Tab inserts a tab in the editor: the help on leaving it is read with each editor.
+			if ( help ) {
+				codemirror.getInputField().setAttribute( 'aria-describedby', help.id );
+			}
+
+			started = true;
+		} );
+
+		if ( help && started ) {
+			help.hidden = false;
+		}
 	}
 
 	function syncWpAssetsAvailability() {
