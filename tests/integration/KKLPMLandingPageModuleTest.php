@@ -111,6 +111,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		unset( $GLOBALS['kklpm_test_pll_default_language'] );
 		KKLPM_Language_Adapter_Resolver::reset();
 		$_POST = array();
+		unset( $_GET[ KKLPM_Landing_Page_Module::NEW_LANDING_ARG ] );
 		unset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] );
 		wp_set_current_user( 0 );
 		parent::tear_down();
@@ -749,6 +750,105 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		} finally {
 			remove_filter( 'map_meta_cap', $remove_unfiltered, 10 );
 		}
+	}
+
+	/**
+	 * Ensures users who can edit raw code can start from a template: a select of the starter templates with their
+	 * descriptions and an Insert button that asks before replacing code, hidden until the meta box script runs.
+	 * Users without unfiltered_html, whose fields are disabled, get nothing.
+	 *
+	 * @return void
+	 */
+	public function test_render_meta_box_offers_starter_templates_only_for_raw_code_authors() {
+		$post   = $this->create_page_for_administrator();
+		$markup = $this->render_meta_box_markup( $post );
+
+		$box = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $box, 'kklpm-landing-templates' ), 'Templates not found.' );
+		$this->assertTrue( $box->get_attribute( 'hidden' ) );
+		$this->assertStringContainsString( 'Start from a template', $markup );
+		$this->assertStringContainsString( '<option value="blank"', $markup );
+		$this->assertStringContainsString( '<option value="product-launch"', $markup );
+		$this->assertStringContainsString( 'A complete page: header, hero with calls to action', $markup );
+
+		$insert = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $insert, 'kklpm-landing-template-insert' ), 'Insert button not found.' );
+		$this->assertSame( 'Replace the current HTML, CSS and JavaScript with this template?', $insert->get_attribute( 'data-confirm' ) );
+
+		$remove_unfiltered = static function ( $caps, $cap ) {
+			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $remove_unfiltered, 10, 2 );
+		try {
+			$this->assertStringNotContainsString( 'kklpm-landing-templates', $this->render_meta_box_markup( $post ) );
+		} finally {
+			remove_filter( 'map_meta_cap', $remove_unfiltered, 10 );
+		}
+	}
+
+	/**
+	 * Ensures the "New landing page" link opens a new page with Landing Page already enabled, and marks it so the
+	 * script can skip the starter patterns of WordPress; the argument does nothing on a page already created.
+	 *
+	 * @return void
+	 */
+	public function test_new_landing_link_enables_landing_page_on_new_pages_only() {
+		$published = $this->create_page_for_administrator();
+		$new_page  = self::factory()->post->create_and_get(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'auto-draft',
+			)
+		);
+
+		$this->assertStringNotContainsString( 'checked=\'checked\'', $this->render_meta_box_markup( $new_page ) );
+
+		$_GET[ KKLPM_Landing_Page_Module::NEW_LANDING_ARG ] = '1';
+
+		$markup = $this->render_meta_box_markup( $new_page );
+		$this->assertStringContainsString( 'checked=\'checked\'', $markup );
+		$this->assertStringContainsString( 'id="kklpm-landing-fields" >', $markup );
+		$notice = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ) );
+		$this->assertSame( '1', $notice->get_attribute( 'data-new-landing' ) );
+		$this->assertNull( $notice->get_attribute( 'hidden' ) );
+
+		$markup = $this->render_meta_box_markup( $published );
+		$this->assertStringNotContainsString( 'checked=\'checked\'', $markup );
+		$this->assertStringNotContainsString( 'data-new-landing', $markup );
+	}
+
+	/**
+	 * Ensures the "New landing page" entry under Pages and on the Plugins screen needs both the landing capability
+	 * and the right to create pages.
+	 *
+	 * @return void
+	 */
+	public function test_new_landing_page_menu_and_plugin_link_need_landing_capability() {
+		global $submenu;
+
+		$this->create_page_for_administrator();
+		set_current_screen( 'dashboard' );
+		$slug = 'post-new.php?post_type=page&' . KKLPM_Landing_Page_Module::NEW_LANDING_ARG . '=1';
+
+		$this->module->register_new_landing_menu();
+		$this->assertContains( $slug, wp_list_pluck( $submenu['edit.php?post_type=page'] ?? array(), 2 ) );
+		$this->assertStringContainsString( 'New landing page', implode( ' ', ( new KKLPM_Plugin() )->add_plugin_action_links( array() ) ) );
+
+		$submenu['edit.php?post_type=page'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test reset of the admin menu.
+		$remove_landing = static function ( $caps, $cap ) {
+			return 'kklpm_manage_landing_pages' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $remove_landing, 10, 2 );
+		try {
+			$this->module->register_new_landing_menu();
+			$links = ( new KKLPM_Plugin() )->add_plugin_action_links( array() );
+		} finally {
+			remove_filter( 'map_meta_cap', $remove_landing, 10 );
+			set_current_screen( 'front' );
+		}
+		$this->assertNotContains( $slug, wp_list_pluck( $submenu['edit.php?post_type=page'], 2 ) );
+		$this->assertStringNotContainsString( 'New landing page', implode( ' ', $links ) );
 	}
 
 	/**

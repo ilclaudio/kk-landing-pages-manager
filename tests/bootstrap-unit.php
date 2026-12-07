@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once dirname( __DIR__ ) . '/includes/utils/class-kklpm-path-utils.php';
 require_once dirname( __DIR__ ) . '/includes/core/class-kklpm-landing-page-meta.php';
 require_once dirname( __DIR__ ) . '/includes/core/class-kklpm-landing-page-view.php';
+require_once dirname( __DIR__ ) . '/includes/core/class-kklpm-landing-templates.php';
 require_once dirname( __DIR__ ) . '/includes/domain-router/class-kklpm-domain-router-matcher.php';
 require_once dirname( __DIR__ ) . '/includes/language-adapters/interface-kklpm-language-adapter.php';
 require_once dirname( __DIR__ ) . '/includes/language-adapters/class-kklpm-language-adapter-null.php';

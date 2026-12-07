@@ -23,6 +23,16 @@ const ANONYMOUS = { cookies: [], origins: [] };
 async function openLandingBox( page, pageId = null ) {
 	await page.goto( null === pageId ? '/wp-admin/post-new.php?post_type=page' : '/wp-admin/post.php?post=' + pageId + '&action=edit' );
 
+	return expandLandingBox( page );
+}
+
+/**
+ * Returns the Landing Page meta box of the block editor already open, expanding its pane (see openLandingBox()).
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ * @return {Promise<import('@playwright/test').Locator>} The meta box.
+ */
+async function expandLandingBox( page ) {
 	const box = page.locator( '#kklpm-landing-page-settings' );
 	const pane = page.getByRole( 'button', { name: 'Meta Boxes' } );
 	await expect( pane ).toBeVisible();
@@ -111,4 +121,4 @@ async function signIn( browser, baseURL, user ) {
 	return context;
 }
 
-module.exports = { ANONYMOUS, openLandingBox, landingControls, codeEditorOf, fillCode, savePage, signIn };
+module.exports = { ANONYMOUS, openLandingBox, expandLandingBox, landingControls, codeEditorOf, fillCode, savePage, signIn };

@@ -110,7 +110,7 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 
 		$module->enqueue_meta_box_script( 'post.php' );
 		$this->assertContains( 'code-editor', $this->meta_box_dependencies() );
-		$editors = $this->code_editor_settings();
+		$editors = $this->inline_data( 'kklpmCodeEditors' );
 		$this->assertSame( array( 'html', 'css', 'js' ), array_keys( $editors ) );
 		$this->assertSame( 'htmlmixed', $editors['html']['codemirror']['mode'] );
 		$this->assertSame( 'text/css', $editors['css']['codemirror']['mode'] );
@@ -125,7 +125,9 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		update_user_meta( get_current_user_id(), 'syntax_highlighting', 'false' );
 		$module->enqueue_meta_box_script( 'post.php' );
 		$this->assertNotContains( 'code-editor', $this->meta_box_dependencies() );
-		$this->assertSame( array(), $this->code_editor_settings() );
+		$this->assertSame( array(), $this->inline_data( 'kklpmCodeEditors' ) );
+		// The starter templates work with plain fields too.
+		$this->assertArrayHasKey( 'product-launch', $this->inline_data( 'kklpmLandingTemplates' ) );
 
 		// Without unfiltered_html: an Editor on a site that disallows it is simulated by removing the capability.
 		wp_deregister_script( 'kklpm-landing-meta-box' );
@@ -141,7 +143,23 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		}
 		$this->assertTrue( wp_script_is( 'kklpm-landing-meta-box', 'enqueued' ) );
 		$this->assertNotContains( 'code-editor', $this->meta_box_dependencies() );
-		$this->assertSame( array(), $this->code_editor_settings() );
+		$this->assertSame( array(), $this->inline_data( 'kklpmCodeEditors' ) );
+		$this->assertSame( array(), $this->inline_data( 'kklpmLandingTemplates' ) );
+	}
+
+	/**
+	 * The code of the starter templates reaches the meta box script as JSON, only the fields it inserts.
+	 *
+	 * @return void
+	 */
+	public function test_meta_box_script_receives_starter_template_code() {
+		set_current_screen( 'page' );
+		( new KKLPM_Landing_Page_Module() )->enqueue_meta_box_script( 'post.php' );
+
+		$templates = $this->inline_data( 'kklpmLandingTemplates' );
+		$this->assertSame( array( 'blank', 'product-launch' ), array_keys( $templates ) );
+		$this->assertSame( array( 'html', 'css', 'js' ), array_keys( $templates['product-launch'] ) );
+		$this->assertStringStartsWith( '<div class="lp">', $templates['product-launch']['html'] );
 	}
 
 	/**
@@ -154,18 +172,21 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Code editor settings passed to the meta box script, decoded; empty when none were printed.
+	 * Data passed to the meta box script as window.<name> before it, decoded; empty when not printed.
 	 *
+	 * @param string $name Global variable name.
 	 * @return array<string, array<string, mixed>>
 	 */
-	protected function code_editor_settings() {
+	protected function inline_data( $name ) {
 		$before = wp_scripts()->get_data( 'kklpm-landing-meta-box', 'before' );
 
-		if ( ! is_array( $before ) || ! preg_match( '/^window\.kklpmCodeEditors = (.*);$/s', implode( '', $before ), $matches ) ) {
-			return array();
+		foreach ( is_array( $before ) ? $before : array() as $script ) {
+			if ( preg_match( '/^window\.' . preg_quote( $name, '/' ) . ' = (.*);$/s', (string) $script, $matches ) ) {
+				return json_decode( $matches[1], true );
+			}
 		}
 
-		return json_decode( $matches[1], true );
+		return array();
 	}
 
 	/**

@@ -20,7 +20,8 @@ Typical uses: campaigns, product launches, events and small microsites.
 
 = Features =
 
-* Turn any Page into a landing page from the Page editor.
+* Turn any Page into a landing page from the Page editor, or start one from Pages > New landing page.
+* Start from a template: Blank or Product launch, ready to edit.
 * Write the page in HTML, CSS and JavaScript fields, with the WordPress code editor: syntax highlighting, line numbers, search and error hints for JavaScript.
 * Show it on its own, without the theme, or inside the theme's header and footer.
 * Serve it on a subpath, a subdomain or an external domain.
@@ -68,6 +69,10 @@ Administrators and Editors can enable and configure landing pages. Only Administ
 = What happens to the blocks of a page that becomes a landing page? =
 
 They are kept but not shown on the site. While Landing Page is enabled, the editor hides them behind a notice, with a button to show them again; the title stays visible. Disable Landing Page to show them on the site again.
+
+= Can I add my own starter templates? =
+
+Yes, with the `kklpm_landing_templates` filter: add an entry with a slug, `label`, `description`, `html` (content of the body), `css` and `js`. Unset an entry to remove a bundled template. Templates are offered only to users who can write HTML, CSS and JavaScript.
 
 = What if a mapped path matches an existing page? =
 

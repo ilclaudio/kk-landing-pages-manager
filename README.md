@@ -40,6 +40,26 @@ No extra DNS record is needed for this subpath example. For a subdomain or exter
 
 Raw HTML does not execute blocks or shortcodes. WordPress visibility and password protection still apply.
 
+## Starter templates
+
+**Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled and without the WordPress pattern dialog. In the Landing Page box, **Start from a template** fills HTML, CSS and JavaScript with a bundled template, **Blank** or **Product launch**, after a confirmation if the fields already have code. Templates are self-contained (no external resources) and scoped under a `.lp` wrapper.
+
+Themes and plugins can change the list with the `kklpm_landing_templates` filter. Slugs use lowercase letters, digits, hyphens and underscores; entries without a label are ignored.
+
+```php
+add_filter( 'kklpm_landing_templates', function ( $templates ) {
+	$templates['event'] = array(
+		'label'       => 'Event',
+		'description' => 'Date, venue and a registration button.',
+		'html'        => '<div class="lp"><h1>Our event</h1></div>',
+		'css'         => '.lp h1 { color: #1d4ed8; }',
+		'js'          => '',
+	);
+	unset( $templates['blank'] );
+	return $templates;
+} );
+```
+
 ## Routing and canonical URLs
 
 Only one mapping per normalized address can be active; inactive alternatives are allowed. Conflicts are rejected with a link to the existing mapping. Older duplicates are reported for manual correction.

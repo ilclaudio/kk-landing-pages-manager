@@ -1,0 +1,194 @@
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. */
+.lp {
+	--lp-text: #1e1e1e;
+	--lp-muted: #50575e;
+	--lp-background: #ffffff;
+	--lp-surface: #f4f6fb;
+	--lp-accent: #2f5bd3;
+	--lp-accent-dark: #1d3d99;
+	--lp-accent-text: #ffffff;
+	--lp-radius: 0.5rem;
+	--lp-width: 68rem;
+
+	color: var(--lp-text);
+	background: var(--lp-background);
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	line-height: 1.6;
+}
+
+.lp *,
+.lp *::before,
+.lp *::after {
+	box-sizing: border-box;
+}
+
+.lp h1,
+.lp h2,
+.lp h3 {
+	margin: 0 0 1rem;
+	line-height: 1.2;
+}
+
+.lp-container {
+	max-width: var(--lp-width);
+	margin: 0 auto;
+	padding: 0 1.5rem;
+}
+
+/* Header */
+.lp-header {
+	border-bottom: 1px solid #dcdcde;
+}
+
+.lp-header__inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-top: 1rem;
+	padding-bottom: 1rem;
+}
+
+.lp-brand {
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+
+/* Buttons */
+.lp-button {
+	display: inline-block;
+	padding: 0.75rem 1.5rem;
+	border: 2px solid var(--lp-accent);
+	border-radius: var(--lp-radius);
+	color: var(--lp-accent-text);
+	background: var(--lp-accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.lp-button:hover {
+	border-color: var(--lp-accent-dark);
+	background: var(--lp-accent-dark);
+}
+
+.lp-button:focus-visible {
+	outline: 3px solid var(--lp-text);
+	outline-offset: 3px;
+}
+
+.lp-button--small {
+	padding: 0.5rem 1rem;
+}
+
+.lp-button--ghost {
+	color: var(--lp-accent-dark);
+	background: transparent;
+}
+
+.lp-button--ghost:hover {
+	color: var(--lp-accent-text);
+}
+
+.lp-button--light {
+	border-color: var(--lp-accent-text);
+	color: var(--lp-accent-dark);
+	background: var(--lp-accent-text);
+}
+
+.lp-button--light:hover {
+	border-color: var(--lp-accent-text);
+	color: var(--lp-accent-text);
+	background: transparent;
+}
+
+.lp-button--light:focus-visible {
+	outline-color: var(--lp-accent-text);
+}
+
+/* Hero */
+.lp-hero {
+	padding: 5rem 0 4rem;
+	text-align: center;
+}
+
+.lp-hero h1 {
+	max-width: 20ch;
+	margin-right: auto;
+	margin-left: auto;
+	font-size: clamp(2.25rem, 6vw, 3.5rem);
+}
+
+.lp-eyebrow {
+	margin: 0 0 0.75rem;
+	color: var(--lp-accent-dark);
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.lp-lead {
+	max-width: 40rem;
+	margin: 0 auto 2rem;
+	color: var(--lp-muted);
+	font-size: 1.25rem;
+}
+
+.lp-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 1rem;
+	margin: 0;
+}
+
+/* Features */
+.lp-features {
+	padding: 4rem 0;
+	background: var(--lp-surface);
+}
+
+.lp-features h2 {
+	text-align: center;
+}
+
+.lp-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	gap: 1.5rem;
+	margin: 2rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lp-card {
+	padding: 1.5rem;
+	border-radius: var(--lp-radius);
+	background: var(--lp-background);
+}
+
+.lp-card p {
+	margin: 0;
+	color: var(--lp-muted);
+}
+
+/* Call to action */
+.lp-cta {
+	padding: 4rem 0;
+	color: var(--lp-accent-text);
+	background: var(--lp-accent-dark);
+	text-align: center;
+}
+
+/* Footer */
+.lp-footer {
+	padding: 2rem 0;
+	color: var(--lp-muted);
+	font-size: 0.875rem;
+	text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.lp-button {
+		transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+	}
+}

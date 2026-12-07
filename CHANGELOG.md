@@ -12,6 +12,8 @@ First public release; date set on publication. Earlier versions were internal bu
 ### Added
 - Landing pages with custom HTML, CSS and JavaScript, isolated rendering and optional theme integration.
 - Domain and path mappings, canonical URL selection, permission controls and multilingual adapters.
+- Starter templates "Blank" and "Product launch" in the Landing Page box, extensible with the `kklpm_landing_templates` filter.
+- "New landing page" link under Pages and on the Plugins screen: a new page with Landing Page enabled, without the pattern dialog.
 ### Fixed
 - Respect page passwords, preserve saved code and handle malformed content safely.
 - Fix theme rendering, isolated page titles, canonical URLs and front-page mapping redirects.

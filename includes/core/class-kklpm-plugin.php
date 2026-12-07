@@ -122,24 +122,31 @@ class KKLPM_Plugin {
 	}
 
 	/**
-	 * Adds a "Manage routes" link to the plugin row on the Plugins list page.
+	 * Adds "New landing page" and "Manage routes" links to the plugin row on the Plugins list page, each for users
+	 * who can use it.
 	 *
 	 * @param string[] $links Existing plugin action links.
 	 * @return string[]
 	 */
 	public function add_plugin_action_links( $links ) {
-		if ( ! current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) {
-			return $links;
+		$own_links = array();
+
+		if ( KKLPM_Landing_Page_Module::can_create_landing() ) {
+			$own_links[] = sprintf(
+				'<a href="%1$s">%2$s</a>',
+				esc_url( KKLPM_Landing_Page_Module::get_new_landing_url() ),
+				esc_html__( 'New landing page', 'kk-landing-pages-manager' )
+			);
 		}
 
-		$routes_link = sprintf(
-			'<a href="%1$s">%2$s</a>',
-			esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ),
-			esc_html__( 'Manage routes', 'kk-landing-pages-manager' )
-		);
+		if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) {
+			$own_links[] = sprintf(
+				'<a href="%1$s">%2$s</a>',
+				esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ),
+				esc_html__( 'Manage routes', 'kk-landing-pages-manager' )
+			);
+		}
 
-		array_unshift( $links, $routes_link );
-
-		return $links;
+		return array_merge( $own_links, $links );
 	}
 }

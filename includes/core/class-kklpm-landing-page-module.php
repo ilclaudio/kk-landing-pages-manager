@@ -29,6 +29,13 @@ class KKLPM_Landing_Page_Module {
 	const NONCE_NAME = 'kklpm_landing_page_nonce';
 
 	/**
+	 * Query argument of the "New landing page" link: a new page opens with Landing Page enabled.
+	 *
+	 * @var string
+	 */
+	const NEW_LANDING_ARG = 'kklpm_landing';
+
+	/**
 	 * Registers module hooks.
 	 *
 	 * @return void
@@ -38,6 +45,47 @@ class KKLPM_Landing_Page_Module {
 		add_action( 'save_post_page', array( $this, 'save_meta_box' ), 10, 2 );
 		add_filter( 'template_include', array( $this, 'filter_template_include' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_meta_box_script' ) );
+		add_action( 'admin_menu', array( $this, 'register_new_landing_menu' ) );
+	}
+
+	/**
+	 * URL of a new page with Landing Page already enabled.
+	 *
+	 * @return string
+	 */
+	public static function get_new_landing_url() {
+		return admin_url( 'post-new.php?post_type=page&' . self::NEW_LANDING_ARG . '=1' );
+	}
+
+	/**
+	 * Whether the current user can create a landing page: create pages and manage landing pages.
+	 *
+	 * @return bool
+	 */
+	public static function can_create_landing() {
+		return current_user_can( 'edit_pages' ) && current_user_can( 'kklpm_manage_landing_pages' );
+	}
+
+	/**
+	 * Adds "New landing page" under Pages, after "Add New Page".
+	 *
+	 * The entry links to post-new.php with the argument that enables Landing Page; WordPress shows a menu slug
+	 * that names an admin file as a plain link, without a page callback.
+	 *
+	 * @return void
+	 */
+	public function register_new_landing_menu() {
+		if ( ! self::can_create_landing() ) {
+			return;
+		}
+
+		add_submenu_page(
+			'edit.php?post_type=page',
+			__( 'New landing page', 'kk-landing-pages-manager' ),
+			__( 'New landing page', 'kk-landing-pages-manager' ),
+			'edit_pages',
+			'post-new.php?post_type=page&' . self::NEW_LANDING_ARG . '=1'
+		);
 	}
 
 	/**
@@ -76,6 +124,55 @@ class KKLPM_Landing_Page_Module {
 		if ( ! empty( $code_editors ) ) {
 			wp_add_inline_script( 'kklpm-landing-meta-box', 'window.kklpmCodeEditors = ' . wp_json_encode( $code_editors ) . ';', 'before' );
 		}
+
+		$templates = $this->get_template_code();
+
+		if ( ! empty( $templates ) ) {
+			// wp_json_encode() escapes slashes, so a </script> in a template cannot close this script.
+			wp_add_inline_script( 'kklpm-landing-meta-box', 'window.kklpmLandingTemplates = ' . wp_json_encode( $templates ) . ';', 'before' );
+		}
+	}
+
+	/**
+	 * Code of the starter templates for the meta box script, for users who can write raw code.
+	 *
+	 * @return array<string, array<string, string>> HTML, CSS and JavaScript by template slug; empty for none.
+	 */
+	protected function get_template_code() {
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			return array();
+		}
+
+		$code = array();
+
+		foreach ( KKLPM_Landing_Templates::get_templates() as $slug => $template ) {
+			$code[ $slug ] = array(
+				'html' => $template['html'],
+				'css'  => $template['css'],
+				'js'   => $template['js'],
+			);
+		}
+
+		return $code;
+	}
+
+	/**
+	 * Whether the meta box is shown for a new page opened from the "New landing page" link.
+	 *
+	 * Only a page not yet saved (auto-draft) qualifies: the argument only preselects the toggle of the form,
+	 * nothing is saved until the user saves the page with the nonce of the meta box.
+	 *
+	 * @param WP_Post $post Current post object.
+	 * @return bool
+	 */
+	protected function is_new_landing_request( $post ) {
+		if ( 'auto-draft' !== $post->post_status || ! isset( $_GET[ self::NEW_LANDING_ARG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preset of a form field; saving checks its own nonce.
+			return false;
+		}
+
+		$value = wp_unslash( $_GET[ self::NEW_LANDING_ARG ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only preset; type-checked and sanitized below.
+
+		return is_string( $value ) && '1' === sanitize_text_field( $value );
 	}
 
 	/**
@@ -178,7 +275,8 @@ class KKLPM_Landing_Page_Module {
 	 * @return void
 	 */
 	public function render_meta_box( $post ) {
-		$enabled             = KKLPM_Landing_Page_Meta::is_enabled( $post->ID );
+		$is_new_landing      = $this->is_new_landing_request( $post );
+		$enabled             = $is_new_landing || KKLPM_Landing_Page_Meta::is_enabled( $post->ID );
 		$theme_header_footer = KKLPM_Landing_Page_Meta::is_theme_header_footer_enabled( $post->ID );
 		$wp_assets           = KKLPM_Landing_Page_Meta::is_wp_assets_enabled( $post->ID );
 		$wp_assets_disabled  = $theme_header_footer;
@@ -219,6 +317,7 @@ class KKLPM_Landing_Page_Module {
 			data-block-show-label="<?php esc_attr_e( 'Show block content', 'kk-landing-pages-manager' ); ?>"
 			data-block-hide-label="<?php esc_attr_e( 'Hide block content', 'kk-landing-pages-manager' ); ?>"
 			data-hide-label="<?php esc_attr_e( 'Hide page content', 'kk-landing-pages-manager' ); ?>"
+			<?php echo $is_new_landing ? 'data-new-landing="1"' : ''; ?>
 			<?php echo $enabled ? '' : 'hidden'; ?>
 		>
 			<p>
@@ -275,6 +374,7 @@ class KKLPM_Landing_Page_Module {
 			<p class="description">
 				<?php esc_html_e( 'Used only with the isolated landing template. When "Show theme header/footer" is enabled, this option has no effect because the page is rendered through the active theme structure instead.', 'kk-landing-pages-manager' ); ?>
 			</p>
+			<?php $this->render_template_picker( $can_edit_raw ); ?>
 			<?php if ( $can_edit_raw ) : ?>
 				<?php // Shown by the meta box script when the fields become code editors, where Tab inserts a tab. ?>
 				<p id="kklpm-code-editor-help" class="description" hidden>
@@ -321,6 +421,43 @@ class KKLPM_Landing_Page_Module {
 					</a>
 				</p>
 			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Renders the starter template picker: a select with the description of the chosen template and an Insert
+	 * button. Hidden until the meta box script, which inserts the code, shows it; nothing for users who cannot
+	 * edit the raw fields.
+	 *
+	 * @param bool $can_edit_raw Whether the current user can edit the raw fields.
+	 * @return void
+	 */
+	protected function render_template_picker( $can_edit_raw ) {
+		$templates = $can_edit_raw ? KKLPM_Landing_Templates::get_templates() : array();
+
+		if ( empty( $templates ) ) {
+			return;
+		}
+
+		$first = reset( $templates );
+		?>
+		<div id="kklpm-landing-templates" hidden>
+			<p>
+				<label for="kklpm-landing-template"><?php esc_html_e( 'Start from a template', 'kk-landing-pages-manager' ); ?></label>
+				<select id="kklpm-landing-template" aria-describedby="kklpm-landing-template-description">
+					<?php foreach ( $templates as $slug => $template ) : ?>
+						<option value="<?php echo esc_attr( $slug ); ?>" data-description="<?php echo esc_attr( $template['description'] ); ?>"><?php echo esc_html( $template['label'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<button
+					type="button"
+					class="button"
+					id="kklpm-landing-template-insert"
+					data-confirm="<?php esc_attr_e( 'Replace the current HTML, CSS and JavaScript with this template?', 'kk-landing-pages-manager' ); ?>"
+				><?php esc_html_e( 'Insert template', 'kk-landing-pages-manager' ); ?></button>
+			</p>
+			<p id="kklpm-landing-template-description" class="description"><?php echo esc_html( $first['description'] ); ?></p>
 		</div>
 		<?php
 	}
