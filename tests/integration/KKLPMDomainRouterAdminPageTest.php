@@ -449,6 +449,29 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Inactive mappings have a dimmed row and every status is a labelled badge.
+	 *
+	 * @return void
+	 */
+	public function test_inactive_mappings_are_recognizable_in_the_list() {
+		$page_id  = $this->create_published_page( 'status-badges' );
+		$active   = KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/on', 'page_id' => $page_id, 'active' => 1 ) );
+		$inactive = KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/off', 'page_id' => $page_id, 'active' => 0 ) );
+
+		// The inactive row is also the one being edited: both classes apply.
+		$_GET = array( 'edit' => (string) $inactive );
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '#<tr>\s*<td>' . $active . '</td>#', $html );
+		$this->assertMatchesRegularExpression( '#<tr class="kklpm-mapping--inactive kklpm-mapping--editing" aria-current="true">\s*<td>' . $inactive . '</td>#', $html );
+		$this->assertSame( 1, substr_count( $html, 'kklpm-mapping--inactive' ) );
+		$this->assertStringContainsString( '<span class="kklpm-badge kklpm-badge--active">Active</span>', $html );
+		$this->assertStringContainsString( '<span class="kklpm-badge kklpm-badge--inactive">Inactive</span>', $html );
+	}
+
+	/**
 	 * Success messages name the saved route; a mapping that no longer exists falls back to the generic text.
 	 *
 	 * @return void

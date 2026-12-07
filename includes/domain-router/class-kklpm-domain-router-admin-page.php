@@ -345,13 +345,31 @@ class KKLPM_Domain_Router_Admin_Page {
 					</thead>
 					<tbody>
 						<?php foreach ( $mappings as $mapping ) : ?>
-							<tr<?php echo $edit_mapping && (int) $edit_mapping['id'] === (int) $mapping['id'] ? ' class="kklpm-mapping--editing" aria-current="true"' : ''; ?>>
+							<?php
+							$row_classes = array();
+							$is_editing  = $edit_mapping && (int) $edit_mapping['id'] === (int) $mapping['id'];
+
+							if ( empty( $mapping['active'] ) ) {
+								$row_classes[] = 'kklpm-mapping--inactive';
+							}
+
+							if ( $is_editing ) {
+								$row_classes[] = 'kklpm-mapping--editing';
+							}
+							?>
+							<tr<?php echo $row_classes ? ' class="' . esc_attr( implode( ' ', $row_classes ) ) . '"' : ''; ?><?php echo $is_editing ? ' aria-current="true"' : ''; ?>>
 								<td><?php echo esc_html( (string) $mapping['id'] ); ?></td>
 								<td><?php echo esc_html( self::get_type_label( (string) $mapping['type'] ) ); ?></td>
 								<td><code><?php echo esc_html( (string) $mapping['value'] ); ?></code></td>
 								<td><?php echo esc_html( $this->get_page_label( (int) $mapping['page_id'] ) ); ?></td>
 								<td><?php echo ! empty( $mapping['is_canonical'] ) ? esc_html__( 'Yes', 'kk-landing-pages-manager' ) : esc_html__( 'No', 'kk-landing-pages-manager' ); ?></td>
-								<td><?php echo ! empty( $mapping['active'] ) ? esc_html__( 'Active', 'kk-landing-pages-manager' ) : esc_html__( 'Inactive', 'kk-landing-pages-manager' ); ?></td>
+								<td>
+									<?php if ( ! empty( $mapping['active'] ) ) : ?>
+										<span class="kklpm-badge kklpm-badge--active"><?php esc_html_e( 'Active', 'kk-landing-pages-manager' ); ?></span>
+									<?php else : ?>
+										<span class="kklpm-badge kklpm-badge--inactive"><?php esc_html_e( 'Inactive', 'kk-landing-pages-manager' ); ?></span>
+									<?php endif; ?>
+								</td>
 								<td>
 									<a href="<?php echo esc_url( self::get_edit_mapping_url( (int) $mapping['id'] ) ); ?>"><?php esc_html_e( 'Edit mapping', 'kk-landing-pages-manager' ); ?></a>
 									|

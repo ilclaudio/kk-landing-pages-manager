@@ -21,6 +21,7 @@ First public release; date set on publication. Earlier versions were internal bu
 ### Changed
 - Add separate "Edit mapping" and "Edit page" links.
 - Show which mapping is being edited, with Cancel and a highlighted row, and name the route in save messages.
+- Dim inactive mappings in the list and show each status as a labelled badge.
 - Use WordPress.org language packs and the `kk-landing-pages-manager` slug and text domain.
 - Require WordPress 7.1 and PHP 8.3; exclude network activation and MultilingualPress.
 

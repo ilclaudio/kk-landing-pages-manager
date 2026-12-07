@@ -84,6 +84,9 @@ test( 'the Domain Router screen has no axe violations and works from the keyboar
 	await page.keyboard.press( 'Enter' );
 	await expect( page.getByText( 'Mapping /kklpm-e2e-keyboard disabled.' ) ).toBeVisible();
 	await expect( row ).toContainText( 'Inactive' );
+
+	// The dimmed inactive row and the status badges keep enough contrast.
+	expect( await violations( page, [ '#wpbody-content table' ] ) ).toEqual( [] );
 } );
 
 test.describe( 'the isolated template', () => {
