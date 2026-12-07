@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: KK Landing Pages Manager 1.0.0\n"
+"Project-Id-Version: KK Landing Pages Manager 1.0.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/kk-landing-pages-manager/\n"
 "POT-Creation-Date: 2026-12-06 00:00+0100\n"
 "MIME-Version: 1.0\n"

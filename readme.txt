@@ -4,7 +4,7 @@ Tags: landing page, custom html, domain mapping, subdomain, custom domain
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,5 +99,5 @@ No. Landing page content and mappings are kept. Only the plugin's permissions ar
 
 == Changelog ==
 
-= 1.0.0 =
+= 1.0.1 =
 * First public release.

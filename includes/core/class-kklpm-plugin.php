@@ -33,7 +33,7 @@ class KKLPM_Plugin {
 	/**
 	 * Runs plugin activation tasks.
 	 *
-	 * Network activation is refused in 1.0.0: provisioning (mapping table and
+	 * Network activation is refused: provisioning (mapping table and
 	 * capabilities) only covers the current site, so the plugin must be
 	 * activated on each site individually. Dying here aborts activate_plugin()
 	 * before WordPress records the plugin as network-active.

@@ -77,7 +77,7 @@ class KKLPM_Language_Adapter_Resolver_Test extends TestCase {
 	}
 
 	/**
-	 * Ensure MultilingualPress is never selected in 1.0.0, even when the plugin is present.
+	 * Ensure MultilingualPress is never selected, even when the plugin is present.
 	 *
 	 * Runs in a separate process because defining the plugin marker constant is irreversible.
 	 *

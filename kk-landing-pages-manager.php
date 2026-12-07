@@ -5,7 +5,7 @@
  * Description: Publish hand-coded HTML, CSS and JavaScript landing pages, on their own path, subdomain or external domain.
  * Requires at least: 7.1
  * Requires PHP:      8.3
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      IoClaudio
  * Author URI:  https://www.claudiobattaglino.it
  * Text Domain: kk-landing-pages-manager
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'KKLPM_VERSION', '1.0.0' );
+define( 'KKLPM_VERSION', '1.0.1' );
 define( 'KKLPM_PLUGIN_FILE', __FILE__ );
 define( 'KKLPM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KKLPM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

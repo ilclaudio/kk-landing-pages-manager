@@ -16,8 +16,8 @@ class KKLPM_Language_Adapter_Resolver {
 	 * Adapter classes excluded from selection, subclasses included.
 	 *
 	 * MultilingualPress keeps each language on a separate multisite site, while the
-	 * Domain Router only resolves pages on the current site: it is not supported in
-	 * 1.0.0 and cannot be re-enabled through the priority filter.
+	 * Domain Router only resolves pages on the current site: it is not supported
+	 * and cannot be re-enabled through the priority filter.
 	 *
 	 * @var string[]
 	 */
