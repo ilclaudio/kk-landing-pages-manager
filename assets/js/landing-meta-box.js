@@ -4,7 +4,7 @@
  * while the theme header/footer is used and, while landing mode is enabled, hides the page content that the
  * landing template does not show (the blocks of the block editor, the content editor of the classic editor),
  * with a notice and a button to show it again. The title stays visible. A page opened with landing mode enabled
- * skips the starter patterns of WordPress.
+ * skips the starter patterns of WordPress. Leaving the editor with unsaved changes of the box asks for confirmation.
  * Translated texts come from data attributes printed by the PHP meta box; template code from
  * window.kklpmLandingTemplates.
  *
@@ -29,6 +29,7 @@
 
 	initTemplatePicker();
 	watchPlainFields();
+	initUnsavedChangesWarning();
 
 	function getCode( field ) {
 		const textarea = document.getElementById( 'kklpm-landing-' + field );
@@ -43,6 +44,70 @@
 
 	function notifyCodeChange() {
 		document.dispatchEvent( new window.CustomEvent( CODE_CHANGE_EVENT ) );
+	}
+
+	/**
+	 * Warns before leaving the editor with unsaved changes of the box. WordPress warns only about the post itself:
+	 * the meta boxes are a separate form, saved after the post. The values of the box are compared with those of
+	 * the last save, so a change set back does not count. The browser shows its own "Leave site?" dialog, whose text
+	 * cannot be changed.
+	 *
+	 * Block editor: the values sent with a save of the meta boxes become the saved ones once that save ends.
+	 * Classic editor: saving reloads the page, so submitting the form stops the warning, except for a preview, which
+	 * opens in another tab.
+	 */
+	function initUnsavedChangesWarning() {
+		const options = [ toggle, themeHeaderFooterToggle, wpAssetsToggle ];
+		let saved = boxValues();
+		let leaving = false;
+
+		function boxValues() {
+			return JSON.stringify(
+				options.map( function ( option ) {
+					return option.checked;
+				} ).concat( RAW_FIELDS.map( getCode ) )
+			);
+		}
+
+		window.addEventListener( 'beforeunload', function ( event ) {
+			if ( leaving || boxValues() === saved ) {
+				return;
+			}
+
+			event.preventDefault();
+			// Older browsers show the dialog only when a return value is set.
+			event.returnValue = '';
+		} );
+
+		const inBlockEditor = document.body.classList.contains( 'block-editor-page' ) && window.wp && window.wp.data;
+		const editPost = inBlockEditor ? window.wp.data.select( 'core/edit-post' ) : null;
+
+		if ( editPost && editPost.isSavingMetaBoxes ) {
+			let saving = false;
+			let sent = saved;
+
+			window.wp.data.subscribe( function () {
+				const nowSaving = editPost.isSavingMetaBoxes();
+
+				if ( nowSaving && ! saving ) {
+					sent = boxValues();
+				} else if ( ! nowSaving && saving ) {
+					saved = sent;
+				}
+
+				saving = nowSaving;
+			} );
+
+			return;
+		}
+
+		if ( toggle.form ) {
+			toggle.form.addEventListener( 'submit', function ( event ) {
+				if ( ! event.submitter || 'post-preview' !== event.submitter.id ) {
+					leaving = true;
+				}
+			} );
+		}
 	}
 
 	// Plain fields, without a code editor, report typing too.

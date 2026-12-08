@@ -112,10 +112,11 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 	test.slow();
 
 	const { context, page, patternDialog, waitForPatternDialog } = await signInWithPatternDialog( browser, baseURL, 'templates' );
+	// Confirmations of the page are refused; the "Leave site?" warning of the browser is accepted.
 	const answers = [];
 	page.on( 'dialog', ( dialog ) => {
-		answers.push( dialog.message() );
-		return dialog.dismiss();
+		answers.push( dialog.type() );
+		return 'beforeunload' === dialog.type() ? dialog.accept() : dialog.dismiss();
 	} );
 
 	try {
@@ -140,8 +141,10 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 		expect( answers ).toEqual( [] );
 		await expect( notice ).not.toContainText( TEMPLATE_HINT );
 
-		// The dialog was closed, not turned off: a normal new page still offers the patterns.
+		// The dialog was closed, not turned off: a normal new page still offers the patterns. Leaving with the
+		// template not saved asks first.
 		await page.goto( '/wp-admin/post-new.php?post_type=page' );
+		expect( answers ).toEqual( [ 'beforeunload' ] );
 		await expect( patternDialog ).toBeVisible();
 	} finally {
 		await context.close();

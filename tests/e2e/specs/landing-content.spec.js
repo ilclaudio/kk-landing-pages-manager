@@ -10,7 +10,8 @@
  * block editor, which also hides the blocks of the canvas: integration only checks the texts printed by PHP.
  * The code editors of the raw fields are set up in the browser: integration checks their settings (lint on
  * JavaScript only, none without unfiltered_html or with syntax highlighting disabled); here typing, lint
- * markers and the save of the hidden fields.
+ * markers and the save of the hidden fields. The warning on leaving with unsaved changes of the box is a browser
+ * dialog raised by the meta box script: only a browser shows it.
  *
  * @package KKLPM
  */
@@ -213,4 +214,58 @@ test( 'disabling and enabling Landing Page keeps the raw content and switches th
 	} finally {
 		await visitor.close();
 	}
+} );
+
+/**
+ * Leaves the editor as closing its tab does and returns the "Leave site?" warning of the browser, dismissed so
+ * that the page stays open, or null when the page closed without a warning.
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ * @return {Promise<import('@playwright/test').Dialog|null>} The warning, or null.
+ */
+async function leaveEditor( page ) {
+	const warning = page.waitForEvent( 'dialog', { timeout: 5000 } ).catch( () => null );
+	await page.close( { runBeforeUnload: true } );
+	const dialog = await warning;
+
+	if ( dialog ) {
+		expect( dialog.type() ).toBe( 'beforeunload' );
+		await dialog.dismiss();
+	}
+
+	return dialog;
+}
+
+test( 'leaving with unsaved changes of the Landing Page box asks for confirmation', async ( { context } ) => {
+	// Two block editor loads and a save.
+	test.slow();
+
+	const landing = createPage( 'unsaved', { enabled: true, html: HTML } );
+
+	// Nothing changed: no warning.
+	const untouched = await context.newPage();
+	await openLandingBox( untouched, landing.id );
+	expect( await leaveEditor( untouched ) ).toBeNull();
+	expect( untouched.isClosed() ).toBe( true );
+
+	const page = await context.newPage();
+	const controls = landingControls( await openLandingBox( page, landing.id ) );
+
+	// Code typed in the box: the browser asks before leaving, the page stays.
+	await page.locator( 'label[for="kklpm-landing-html"]' ).click();
+	await page.keyboard.press( 'ControlOrMeta+End' );
+	await page.keyboard.type( 'Not saved yet' );
+	expect( await leaveEditor( page ) ).not.toBeNull();
+	expect( page.isClosed() ).toBe( false );
+
+	// Saved: nothing left to lose.
+	await savePage( page );
+	await page.waitForFunction( () => ! window.wp.data.select( 'core/edit-post' ).isSavingMetaBoxes() );
+
+	// An option of the box changed counts too; set back as it was, it does not.
+	await controls.themeHeaderFooter.check();
+	expect( await leaveEditor( page ) ).not.toBeNull();
+	await controls.themeHeaderFooter.uncheck();
+	expect( await leaveEditor( page ) ).toBeNull();
+	expect( page.isClosed() ).toBe( true );
 } );
