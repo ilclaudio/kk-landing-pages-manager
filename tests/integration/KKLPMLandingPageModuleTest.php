@@ -755,7 +755,9 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	/**
 	 * Ensures users who can edit raw code can start from a template: a select of the starter templates with their
 	 * descriptions and an Insert button that asks before replacing code, hidden until the meta box script runs.
-	 * Users without unfiltered_html, whose fields are disabled, get nothing.
+	 * Nothing is chosen at first: the select starts on a neutral entry and Insert stays disabled until a template
+	 * is chosen. The notice of the block editor points to the templates. Users without unfiltered_html, whose
+	 * fields are disabled, get neither.
 	 *
 	 * @return void
 	 */
@@ -767,6 +769,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertTrue( $this->seek_id( $box, 'kklpm-landing-templates' ), 'Templates not found.' );
 		$this->assertTrue( $box->get_attribute( 'hidden' ) );
 		$this->assertStringContainsString( 'Start from a template', $markup );
+		$this->assertStringContainsString( '<option value="" selected>— Choose a template —</option>', $markup );
 		$this->assertStringContainsString( '<option value="blank"', $markup );
 		$this->assertStringContainsString( '<option value="product-launch"', $markup );
 		$this->assertStringContainsString( 'A complete page: header, hero with calls to action', $markup );
@@ -774,21 +777,30 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$insert = new WP_HTML_Tag_Processor( $markup );
 		$this->assertTrue( $this->seek_id( $insert, 'kklpm-landing-template-insert' ), 'Insert button not found.' );
 		$this->assertSame( 'Replace the current HTML, CSS and JavaScript with this template?', $insert->get_attribute( 'data-confirm' ) );
+		$this->assertTrue( $insert->get_attribute( 'disabled' ) );
+		$this->assertStringContainsString( '<p id="kklpm-landing-template-description" class="description"></p>', $markup );
+
+		$notice = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ), 'Notice not found.' );
+		$this->assertSame( 'Start from a template in the Landing Page box below.', $notice->get_attribute( 'data-block-template-hint' ) );
 
 		$remove_unfiltered = static function ( $caps, $cap ) {
 			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
 		};
 		add_filter( 'map_meta_cap', $remove_unfiltered, 10, 2 );
 		try {
-			$this->assertStringNotContainsString( 'kklpm-landing-templates', $this->render_meta_box_markup( $post ) );
+			$markup = $this->render_meta_box_markup( $post );
+			$this->assertStringNotContainsString( 'kklpm-landing-templates', $markup );
+			$this->assertStringNotContainsString( 'data-block-template-hint', $markup );
 		} finally {
 			remove_filter( 'map_meta_cap', $remove_unfiltered, 10 );
 		}
 	}
 
 	/**
-	 * Ensures the "New landing page" link opens a new page with Landing Page already enabled, and marks it so the
-	 * script can skip the starter patterns of WordPress; the argument does nothing on a page already created.
+	 * Ensures the "New landing page" link opens a new page with Landing Page already enabled; the argument does
+	 * nothing on a page already created. The script skips the starter patterns of WordPress on any page opened with
+	 * Landing Page enabled, so the page needs no other mark.
 	 *
 	 * @return void
 	 */
@@ -810,8 +822,8 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'id="kklpm-landing-fields" >', $markup );
 		$notice = new WP_HTML_Tag_Processor( $markup );
 		$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ) );
-		$this->assertSame( '1', $notice->get_attribute( 'data-new-landing' ) );
 		$this->assertNull( $notice->get_attribute( 'hidden' ) );
+		$this->assertStringNotContainsString( 'data-new-landing', $markup );
 
 		$markup = $this->render_meta_box_markup( $published );
 		$this->assertStringNotContainsString( 'checked=\'checked\'', $markup );
@@ -951,7 +963,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$markup = $this->render_landing_template( $post );
 
 		$this->assertStringContainsString( 'Landing page ready', $markup );
-		$this->assertStringContainsString( 'Add custom HTML, CSS, and JavaScript in the Landing Page panel to start building this page.', $markup );
+		$this->assertStringContainsString( 'Add HTML, CSS and JavaScript in the Landing Page box, or start from a template, to build this page.', $markup );
 		$this->assertStringContainsString( 'class="kklpm-placeholder"', $markup );
 	}
 

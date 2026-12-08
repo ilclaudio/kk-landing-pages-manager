@@ -30,7 +30,7 @@ if ( post_password_required( $kklpm_post_id ) ) {
 		sprintf(
 			'<section class="kklpm-placeholder"><h1>%s</h1><p>%s</p></section>',
 			esc_html__( 'Landing page ready', 'kk-landing-pages-manager' ),
-			esc_html__( 'Add custom HTML, CSS, and JavaScript in the Landing Page panel to start building this page.', 'kk-landing-pages-manager' )
+			esc_html__( 'Add HTML, CSS and JavaScript in the Landing Page box, or start from a template, to build this page.', 'kk-landing-pages-manager' )
 		)
 	);
 }

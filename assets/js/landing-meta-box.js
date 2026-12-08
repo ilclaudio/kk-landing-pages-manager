@@ -3,8 +3,8 @@
  * template, shows them only while landing mode is enabled, disables "Load WordPress CSS/JS"
  * while the theme header/footer is used and, while landing mode is enabled, hides the page content that the
  * landing template does not show (the blocks of the block editor, the content editor of the classic editor),
- * with a notice and a button to show it again. The title stays visible. A new page opened from the
- * "New landing page" link skips the starter patterns of WordPress.
+ * with a notice and a button to show it again. The title stays visible. A page opened with landing mode enabled
+ * skips the starter patterns of WordPress.
  * Translated texts come from data attributes printed by the PHP meta box; template code from
  * window.kklpmLandingTemplates.
  *
@@ -21,9 +21,40 @@
 		return;
 	}
 
+	const RAW_FIELDS = [ 'html', 'css', 'js' ];
+	// Fired on the document whenever the code of a raw field changes, typed or inserted from a template.
+	const CODE_CHANGE_EVENT = 'kklpm-landing-code-change';
+
 	const codeEditors = initCodeEditors();
 
 	initTemplatePicker();
+	watchPlainFields();
+
+	function getCode( field ) {
+		const textarea = document.getElementById( 'kklpm-landing-' + field );
+		return textarea ? textarea.value : '';
+	}
+
+	function rawFieldsAreEmpty() {
+		return RAW_FIELDS.every( function ( field ) {
+			return '' === getCode( field ).trim();
+		} );
+	}
+
+	function notifyCodeChange() {
+		document.dispatchEvent( new window.CustomEvent( CODE_CHANGE_EVENT ) );
+	}
+
+	// Plain fields, without a code editor, report typing too.
+	function watchPlainFields() {
+		RAW_FIELDS.forEach( function ( field ) {
+			const textarea = document.getElementById( 'kklpm-landing-' + field );
+
+			if ( textarea && ! codeEditors[ field ] ) {
+				textarea.addEventListener( 'input', notifyCodeChange );
+			}
+		} );
+	}
 
 	function syncLandingFieldsVisibility() {
 		fields.hidden = ! toggle.checked;
@@ -93,6 +124,7 @@
 
 			codemirror.on( 'change', function () {
 				codemirror.save();
+				notifyCodeChange();
 			} );
 
 			// Resizable by its bottom edge, as the plain field was.
@@ -121,8 +153,9 @@
 	}
 
 	/**
-	 * Starter templates: the select shows the description of the chosen template, Insert puts its code in the
-	 * three fields (through their code editors when present), after a confirmation if any field has code.
+	 * Starter templates: the select shows the description of the chosen template and enables Insert only once a
+	 * template is chosen; Insert puts its code in the three fields (through their code editors when present),
+	 * after a confirmation if any field has code.
 	 */
 	function initTemplatePicker() {
 		const picker = document.getElementById( 'kklpm-landing-templates' );
@@ -135,13 +168,6 @@
 			return;
 		}
 
-		const fieldsCode = [ 'html', 'css', 'js' ];
-
-		function getCode( field ) {
-			const textarea = document.getElementById( 'kklpm-landing-' + field );
-			return textarea ? textarea.value : '';
-		}
-
 		function setCode( field, code ) {
 			if ( codeEditors[ field ] ) {
 				// The change handler of the editor copies the code into the textarea.
@@ -152,15 +178,20 @@
 			const textarea = document.getElementById( 'kklpm-landing-' + field );
 			if ( textarea ) {
 				textarea.value = code;
+				notifyCodeChange();
 			}
 		}
 
-		picker.hidden = false;
-
-		select.addEventListener( 'change', function () {
+		function syncChoice() {
 			const option = select.options[ select.selectedIndex ];
 			description.textContent = option ? option.dataset.description || '' : '';
-		} );
+			insert.disabled = ! templates[ select.value ];
+		}
+
+		picker.hidden = false;
+		select.addEventListener( 'change', syncChoice );
+		// A browser may restore an earlier choice when the page is reloaded.
+		syncChoice();
 
 		insert.addEventListener( 'click', function () {
 			const template = templates[ select.value ];
@@ -169,15 +200,11 @@
 				return;
 			}
 
-			const hasCode = fieldsCode.some( function ( field ) {
-				return '' !== getCode( field ).trim();
-			} );
-
-			if ( hasCode && ! window.confirm( insert.dataset.confirm ) ) {
+			if ( ! rawFieldsAreEmpty() && ! window.confirm( insert.dataset.confirm ) ) {
 				return;
 			}
 
-			fieldsCode.forEach( function ( field ) {
+			RAW_FIELDS.forEach( function ( field ) {
 				setCode( field, template[ field ] || '' );
 			} );
 
@@ -236,14 +263,16 @@
 		// The notice above the canvas replaces the one in the meta box, which stays at the bottom of the screen.
 		notice.hidden = true;
 
-		if ( '1' === texts.newLanding ) {
+		if ( toggle.checked ) {
 			skipStarterPatterns();
 		}
 
 		/**
-		 * Closes the "Choose a pattern" dialog that WordPress opens on new empty pages: a page created from the
-		 * "New landing page" link is built in the Landing Page box. The dialog is closed with its own Close
-		 * button, which keeps the preference of the user; if its markup changes, the dialog simply stays.
+		 * Closes the "Choose a pattern" dialog that WordPress opens on pages without blocks, new or existing: a
+		 * landing page is built in the Landing Page box, and a pattern chosen there would only add blocks hidden by
+		 * the notice. Only for pages opened with landing mode enabled; pages without it keep the dialog. The dialog
+		 * is closed with its own Close button, which keeps the preference of the user; if its markup changes, the
+		 * dialog simply stays.
 		 */
 		function skipStarterPatterns() {
 			const observer = new window.MutationObserver( closeDialog );
@@ -295,8 +324,15 @@
 			return ! withBlocks && ! ( title || '' ).trim();
 		}
 
+		// The box may be collapsed with the meta box pane: while the raw fields are empty, the notice points to the
+		// templates (only offered, with the hint, to users who can insert them).
+		function pageNeedsTemplate() {
+			return Boolean( texts.blockTemplateHint ) && rawFieldsAreEmpty();
+		}
+
 		let hasBlocks = pageHasBlocks();
 		let needsTitle = pageNeedsTitle( hasBlocks );
+		let needsTemplate = pageNeedsTemplate();
 
 		// Called on every change of the editor stores: a canvas created again gets the style back, and the notice
 		// is updated when the page gains or loses its blocks (button) or its title (hint).
@@ -355,7 +391,13 @@
 				]
 				: [];
 
-			notices.createInfoNotice( needsTitle ? texts.blockMessage + ' ' + texts.blockTitleHint : texts.blockMessage, {
+			const message = [
+				texts.blockMessage,
+				needsTitle ? texts.blockTitleHint : '',
+				needsTemplate ? texts.blockTemplateHint : '',
+			].filter( Boolean ).join( ' ' );
+
+			notices.createInfoNotice( message, {
 				id: NOTICE_ID,
 				isDismissible: false,
 				speak,
@@ -367,6 +409,14 @@
 			contentShown = false;
 			syncNotice( true );
 			syncCanvas();
+		} );
+		document.addEventListener( CODE_CHANGE_EVENT, function () {
+			const nowNeedsTemplate = pageNeedsTemplate();
+
+			if ( nowNeedsTemplate !== needsTemplate ) {
+				needsTemplate = nowNeedsTemplate;
+				syncNotice( false );
+			}
 		} );
 		window.wp.data.subscribe( syncEditor );
 		syncNotice( true );

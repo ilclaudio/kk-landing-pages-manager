@@ -42,7 +42,7 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 ## Starter templates
 
-**Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled and without the WordPress pattern dialog. In the Landing Page box, **Start from a template** fills HTML, CSS and JavaScript with a bundled template, **Blank** or **Product launch**, after a confirmation if the fields already have code. Templates are self-contained (no external resources) and scoped under a `.lp` wrapper.
+**Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. Pages opened with Landing Page enabled skip the WordPress pattern dialog; your preference for it is kept for other pages. In the Landing Page box, choose a template in **Start from a template**, **Blank** or **Product launch**, and press **Insert template** to fill HTML, CSS and JavaScript, after a confirmation if the fields already have code. Templates are self-contained (no external resources) and scoped under a `.lp` wrapper.
 
 Themes and plugins can change the list with the `kklpm_landing_templates` filter. Slugs use lowercase letters, digits, hyphens and underscores; entries without a label are ignored.
 

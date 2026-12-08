@@ -284,6 +284,7 @@ class KKLPM_Landing_Page_Module {
 		$css_content         = KKLPM_Landing_Page_Meta::get_content( $post->ID, KKLPM_Landing_Page_Meta::CSS );
 		$js_content          = KKLPM_Landing_Page_Meta::get_content( $post->ID, KKLPM_Landing_Page_Meta::JS );
 		$can_edit_raw        = current_user_can( 'unfiltered_html' );
+		$templates           = $can_edit_raw ? KKLPM_Landing_Templates::get_templates() : array();
 		$translation_gaps    = $enabled ? KKLPM_Landing_Page_Meta::get_translation_landing_gaps( $post->ID ) : array();
 
 		wp_nonce_field( self::NONCE_ACTION, self::NONCE_NAME );
@@ -306,7 +307,8 @@ class KKLPM_Landing_Page_Module {
 		<?php
 		/*
 		 * Shown while Landing Page is enabled. The meta box script hides the page content of the classic editor and
-		 * shows the button; in the block editor it uses the data-block-* texts for a notice above the canvas instead.
+		 * shows the button; in the block editor it uses the data-block-* texts for a notice above the canvas instead,
+		 * where the template hint, offered only to users who get the templates, points to the collapsible box.
 		 */
 		?>
 		<div
@@ -317,7 +319,9 @@ class KKLPM_Landing_Page_Module {
 			data-block-show-label="<?php esc_attr_e( 'Show block content', 'kk-landing-pages-manager' ); ?>"
 			data-block-hide-label="<?php esc_attr_e( 'Hide block content', 'kk-landing-pages-manager' ); ?>"
 			data-hide-label="<?php esc_attr_e( 'Hide page content', 'kk-landing-pages-manager' ); ?>"
-			<?php echo $is_new_landing ? 'data-new-landing="1"' : ''; ?>
+			<?php if ( ! empty( $templates ) ) : ?>
+				data-block-template-hint="<?php esc_attr_e( 'Start from a template in the Landing Page box below.', 'kk-landing-pages-manager' ); ?>"
+			<?php endif; ?>
 			<?php echo $enabled ? '' : 'hidden'; ?>
 		>
 			<p>
@@ -374,7 +378,7 @@ class KKLPM_Landing_Page_Module {
 			<p class="description">
 				<?php esc_html_e( 'Used only with the isolated landing template. When "Show theme header/footer" is enabled, this option has no effect because the page is rendered through the active theme structure instead.', 'kk-landing-pages-manager' ); ?>
 			</p>
-			<?php $this->render_template_picker( $can_edit_raw ); ?>
+			<?php $this->render_template_picker( $templates ); ?>
 			<?php if ( $can_edit_raw ) : ?>
 				<?php // Shown by the meta box script when the fields become code editors, where Tab inserts a tab. ?>
 				<p id="kklpm-code-editor-help" class="description" hidden>
@@ -427,25 +431,23 @@ class KKLPM_Landing_Page_Module {
 
 	/**
 	 * Renders the starter template picker: a select with the description of the chosen template and an Insert
-	 * button. Hidden until the meta box script, which inserts the code, shows it; nothing for users who cannot
-	 * edit the raw fields.
+	 * button. Nothing is chosen at first: the select starts on a neutral entry, the description is empty and Insert
+	 * stays disabled until the meta box script, which inserts the code, sees a template chosen. Hidden until that
+	 * script shows it; nothing without templates (users who cannot edit the raw fields get none).
 	 *
-	 * @param bool $can_edit_raw Whether the current user can edit the raw fields.
+	 * @param array<string, array<string, string>> $templates Templates by slug, from KKLPM_Landing_Templates.
 	 * @return void
 	 */
-	protected function render_template_picker( $can_edit_raw ) {
-		$templates = $can_edit_raw ? KKLPM_Landing_Templates::get_templates() : array();
-
+	protected function render_template_picker( $templates ) {
 		if ( empty( $templates ) ) {
 			return;
 		}
-
-		$first = reset( $templates );
 		?>
 		<div id="kklpm-landing-templates" hidden>
 			<p>
 				<label for="kklpm-landing-template"><?php esc_html_e( 'Start from a template', 'kk-landing-pages-manager' ); ?></label>
 				<select id="kklpm-landing-template" aria-describedby="kklpm-landing-template-description">
+					<option value="" selected><?php esc_html_e( '— Choose a template —', 'kk-landing-pages-manager' ); ?></option>
 					<?php foreach ( $templates as $slug => $template ) : ?>
 						<option value="<?php echo esc_attr( $slug ); ?>" data-description="<?php echo esc_attr( $template['description'] ); ?>"><?php echo esc_html( $template['label'] ); ?></option>
 					<?php endforeach; ?>
@@ -454,10 +456,11 @@ class KKLPM_Landing_Page_Module {
 					type="button"
 					class="button"
 					id="kklpm-landing-template-insert"
+					disabled
 					data-confirm="<?php esc_attr_e( 'Replace the current HTML, CSS and JavaScript with this template?', 'kk-landing-pages-manager' ); ?>"
 				><?php esc_html_e( 'Insert template', 'kk-landing-pages-manager' ); ?></button>
 			</p>
-			<p id="kklpm-landing-template-description" class="description"><?php echo esc_html( $first['description'] ); ?></p>
+			<p id="kklpm-landing-template-description" class="description"></p>
 		</div>
 		<?php
 	}

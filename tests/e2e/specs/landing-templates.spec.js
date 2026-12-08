@@ -4,8 +4,10 @@
  * Already covered by integration tests (tests/integration/KKLPMLandingPageModuleTest.php, KKLPMAdminScriptsTest.php,
  * KKLPMLandingTemplatesTest.php): the picker printed only for users with unfiltered_html, the template code passed
  * to the script, the filter, the link in the Pages menu and on the Plugins screen, Landing Page enabled on new
- * pages only. Added here: the insertion in the code editors with its confirmation, and the "Choose a pattern"
- * dialog of WordPress, which the meta box script closes on pages created from the link.
+ * pages only, the texts of the template hint. Added here: the choice of a template and its insertion in the code
+ * editors with its confirmation, the template hint of the block editor notice while the fields are empty, and the
+ * "Choose a pattern" dialog of WordPress, which the meta box script closes on every page opened with Landing Page
+ * enabled, new or existing.
  *
  * @package KKLPM
  */
@@ -16,6 +18,7 @@ const { openLandingBox, expandLandingBox, landingControls, codeEditorOf, signIn 
 
 const HTML = '<main><h1>KKLPM E2E own content</h1></main>';
 const CONFIRM = 'Replace the current HTML, CSS and JavaScript with this template?';
+const TEMPLATE_HINT = 'Start from a template in the Landing Page box below.';
 
 test.afterEach( () => {
 	cleanupFixtures();
@@ -42,8 +45,14 @@ test( 'a template replaces the raw code only after a confirmation', async ( { pa
 	const picker = templateControls( box );
 	const answers = [];
 
+	// Nothing chosen at first: Insert waits for a template.
 	await expect( picker.select ).toBeVisible();
+	await expect( picker.select ).toHaveValue( '' );
+	await expect( picker.description ).toBeEmpty();
+	await expect( picker.insert ).toBeDisabled();
+	await picker.select.selectOption( { label: 'Blank' } );
 	await expect( picker.description ).toContainText( 'A minimal page' );
+	await expect( picker.insert ).toBeEnabled();
 	await picker.select.selectOption( { label: 'Product launch' } );
 	await expect( picker.description ).toContainText( 'A complete page' );
 
@@ -69,15 +78,19 @@ test( 'a template replaces the raw code only after a confirmation', async ( { pa
 	await expect( codeEditorOf( controls.html ) ).toHaveClass( /\bCodeMirror-focused\b/ );
 } );
 
-test( 'the New landing page link opens a landing page without the pattern dialog', async ( { browser, baseURL } ) => {
-	// Two block editor loads, the first one waiting for the patterns of WordPress.
-	test.slow();
-
-	// A new administrator still has the "Choose a pattern" dialog on, unlike the admin of the suite.
-	const context = await signIn( browser, baseURL, createUser( 'templates', { role: 'administrator' } ) );
+/**
+ * Signs in a new administrator, who still has the "Choose a pattern" dialog of WordPress on, unlike the admin of
+ * the suite. WordPress opens the dialog seconds after the editor, once its patterns are loaded: the page records
+ * when the dialog is mounted, so that a test waits for it instead of checking too early.
+ *
+ * @param {import('@playwright/test').Browser} browser Browser.
+ * @param {string}                             baseURL Base URL.
+ * @param {string}                             name    Short name of the user.
+ * @return {Promise<{context: Object, page: Object, patternDialog: Object, waitForPatternDialog: Function}>} Session.
+ */
+async function signInWithPatternDialog( browser, baseURL, name ) {
+	const context = await signIn( browser, baseURL, createUser( name, { role: 'administrator' } ) );
 	const page = await context.newPage();
-	// WordPress opens the dialog seconds after the editor, once its patterns are loaded: record when it is mounted,
-	// so that the test waits for it instead of checking too early.
 	await page.addInitScript( () => {
 		new window.MutationObserver( () => {
 			if ( document.querySelector( '.editor-start-page-options__modal' ) ) {
@@ -85,7 +98,20 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 			}
 		} ).observe( document, { childList: true, subtree: true } );
 	} );
-	const patternDialog = page.getByRole( 'dialog', { name: 'Choose a pattern' } );
+
+	return {
+		context,
+		page,
+		patternDialog: page.getByRole( 'dialog', { name: 'Choose a pattern' } ),
+		waitForPatternDialog: () => page.waitForFunction( () => true === window.kklpmE2ePatternDialogMounted ),
+	};
+}
+
+test( 'the New landing page link opens a landing page without the pattern dialog', async ( { browser, baseURL } ) => {
+	// Two block editor loads, the first one waiting for the patterns of WordPress.
+	test.slow();
+
+	const { context, page, patternDialog, waitForPatternDialog } = await signInWithPatternDialog( browser, baseURL, 'templates' );
 	const answers = [];
 	page.on( 'dialog', ( dialog ) => {
 		answers.push( dialog.message() );
@@ -99,20 +125,42 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 
 		const box = await expandLandingBox( page );
 		const controls = landingControls( box );
+		const notice = page.locator( '.components-notice' ).filter( { hasText: 'Landing page is enabled' } );
 		await expect( controls.enabled ).toBeChecked();
 		await expect( codeEditorOf( controls.html ) ).toBeVisible();
 		// Mounted by WordPress, closed at once by the meta box script.
-		await page.waitForFunction( () => true === window.kklpmE2ePatternDialogMounted );
+		await waitForPatternDialog();
 		await expect( patternDialog ).toHaveCount( 0 );
 
-		// Empty fields: the template goes in without a confirmation.
+		// Empty fields: the notice points to the templates, and a template goes in without a confirmation.
+		await expect( notice ).toContainText( TEMPLATE_HINT );
+		await templateControls( box ).select.selectOption( { label: 'Blank' } );
 		await templateControls( box ).insert.click();
 		await expect( controls.html ).toHaveValue( /Your headline/ );
 		expect( answers ).toEqual( [] );
+		await expect( notice ).not.toContainText( TEMPLATE_HINT );
 
 		// The dialog was closed, not turned off: a normal new page still offers the patterns.
 		await page.goto( '/wp-admin/post-new.php?post_type=page' );
 		await expect( patternDialog ).toBeVisible();
+	} finally {
+		await context.close();
+	}
+} );
+
+test( 'an existing landing page without blocks opens without the pattern dialog', async ( { browser, baseURL } ) => {
+	// A block editor load waiting for the patterns of WordPress.
+	test.slow();
+
+	// Built in the Landing Page box: no blocks, so WordPress offers its starter patterns at every visit.
+	const landing = createPage( 'template-reopen', { enabled: true, html: HTML, content: '' } );
+	const { context, page, patternDialog, waitForPatternDialog } = await signInWithPatternDialog( browser, baseURL, 'reopen' );
+
+	try {
+		await page.goto( '/wp-admin/post.php?post=' + landing.id + '&action=edit' );
+		await expect( landingControls( await expandLandingBox( page ) ).enabled ).toBeChecked();
+		await waitForPatternDialog();
+		await expect( patternDialog ).toHaveCount( 0 );
 	} finally {
 		await context.close();
 	}
