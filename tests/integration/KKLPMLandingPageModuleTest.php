@@ -676,7 +676,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'Enable Landing Page', $markup );
 		$this->assertStringContainsString( 'id="kklpm-landing-fields" hidden', $markup );
-		$this->assertStringContainsString( 'Disabling the landing page hides these fields in the editor, but keeps their saved content for later reuse.', $markup );
+		$this->assertStringContainsString( 'Visitors see the HTML, CSS and JavaScript below instead of the page content. Disabling keeps your saved code and shows the normal theme page again. Without block content the page will be empty; its routes stay active.', $markup );
 	}
 
 	/**
@@ -698,10 +698,10 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the notice about the hidden page content is shown only while Landing Page is enabled, right under the
-	 * Enable Landing Page checkbox (above, it would push the checkbox away from the pointer when it appears). It is
-	 * the only copy in both editors: the same message, the title hint shown by the block editor script, and the row
-	 * of the content toggle button, which needs JavaScript and starts hidden.
+	 * Ensures the notice about the hidden page content is shown only while Landing Page is enabled, under the Enable
+	 * Landing Page checkbox and its description (above them, it would push the checkbox away from the pointer when it
+	 * appears). It is the only copy in both editors: the same short message, the title hint shown by the block editor
+	 * script, and the row of the content toggle button, which needs JavaScript and starts hidden.
 	 *
 	 * @return void
 	 */
@@ -712,14 +712,15 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 			update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, (string) $enabled );
 			$markup = $this->render_meta_box_markup( $post );
 
-			$this->assertStringContainsString( 'Landing page is enabled: the content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in this box.', $markup );
+			$this->assertStringContainsString( 'Landing page is enabled: the content of this page is not shown on the front end.', $markup );
+			$this->assertStringNotContainsString( 'Edit the HTML, CSS and JavaScript in this box.', $markup );
 			$this->assertStringNotContainsString( 'block content of this page', $markup );
 
 			$checkbox    = strpos( $markup, 'id="kklpm-landing-enabled"' );
+			$description = strpos( $markup, 'id="kklpm-landing-enabled-description"' );
 			$notice_at   = strpos( $markup, 'id="kklpm-landing-content-notice"' );
-			$description = strpos( $markup, 'When enabled, this page uses the plugin landing page template' );
-			$this->assertGreaterThan( $checkbox, $notice_at, 'Notice before the checkbox.' );
-			$this->assertGreaterThan( $notice_at, $description, 'Notice after the description of the checkbox.' );
+			$this->assertGreaterThan( $checkbox, $description, 'Description before the checkbox.' );
+			$this->assertGreaterThan( $description, $notice_at, 'Notice before the description of the checkbox.' );
 
 			$notice = new WP_HTML_Tag_Processor( $markup );
 			$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ), 'Notice not found.' );
@@ -798,6 +799,9 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertTrue( $insert->get_attribute( 'disabled' ) );
 		$this->assertStringContainsString( '<p id="kklpm-landing-template-description" class="description"></p>', $markup );
 
+		// Empty fields: the select is shown at once; with code, a button offers to replace it with a template.
+		$this->assert_template_choice_shown( $markup, true );
+
 		// The notice points to the templates while HTML, CSS and JavaScript are empty; the script keeps it updated.
 		$hint = new WP_HTML_Tag_Processor( $markup );
 		$this->assertTrue( $this->seek_id( $hint, 'kklpm-landing-template-hint' ), 'Template hint not found.' );
@@ -806,9 +810,12 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Landing Page box below', $markup );
 
 		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, 'body { color: red; }' );
-		$hint = new WP_HTML_Tag_Processor( $this->render_meta_box_markup( $post ) );
+		$markup = $this->render_meta_box_markup( $post );
+		$hint   = new WP_HTML_Tag_Processor( $markup );
 		$this->assertTrue( $this->seek_id( $hint, 'kklpm-landing-template-hint' ), 'Template hint not found.' );
 		$this->assertTrue( $hint->get_attribute( 'hidden' ) );
+		$this->assert_template_choice_shown( $markup, false );
+		$this->assertStringContainsString( 'Replace with a template…', $markup );
 
 		$remove_unfiltered = static function ( $caps, $cap ) {
 			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
@@ -890,6 +897,27 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Asserts which part of the template picker the markup shows first: the choice of a template (empty raw fields)
+	 * or the row with the button that offers to replace the code with a template.
+	 *
+	 * @param string $markup Markup of the meta box.
+	 * @param bool   $shown  Whether the choice is shown (and the replace row hidden).
+	 * @return void
+	 */
+	protected function assert_template_choice_shown( $markup, $shown ) {
+		$choice = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $choice, 'kklpm-landing-template-choice' ), 'Template choice not found.' );
+		$this->assertSame( ! $shown, true === $choice->get_attribute( 'hidden' ), 'Template choice visibility.' );
+
+		$replace = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $replace, 'kklpm-landing-template-replace' ), 'Replace row not found.' );
+		$this->assertSame( $shown, true === $replace->get_attribute( 'hidden' ), 'Replace row visibility.' );
+		$replace->next_tag();
+		$this->assertSame( 'kklpm-landing-template-replace-toggle', $replace->get_attribute( 'id' ) );
+		$this->assertSame( 'kklpm-landing-template-choice', $replace->get_attribute( 'aria-controls' ) );
+	}
+
+	/**
 	 * Moves a tag processor to the first tag with the given id.
 	 *
 	 * @param WP_HTML_Tag_Processor $processor Tag processor.
@@ -924,7 +952,8 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the wp_head/wp_footer toggle is disabled when theme header/footer is enabled.
+	 * Ensures the wp_head/wp_footer toggle is disabled when theme header/footer is enabled, with a description that
+	 * says why; both descriptions are printed for the meta box script, which swaps them with the toggle.
 	 *
 	 * @return void
 	 */
@@ -932,14 +961,83 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$post = $this->create_page_for_administrator();
 
 		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, '1' );
-		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, '1' );
 		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::WP_ASSETS, '1' );
 
+		$enabled_text  = 'Adds the styles and scripts of WordPress and other plugins.';
+		$disabled_text = 'Already included with the theme header/footer.';
+
+		foreach ( array( '0' => $enabled_text, '1' => $disabled_text ) as $theme_header_footer => $expected ) {
+			update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::THEME_HEADER_FOOTER, (string) $theme_header_footer );
+			$markup = $this->render_meta_box_markup( $post );
+
+			$toggle = new WP_HTML_Tag_Processor( $markup );
+			$this->assertTrue( $this->seek_id( $toggle, 'kklpm-landing-wp-assets' ), 'Toggle not found.' );
+			$this->assertSame( '1' === (string) $theme_header_footer, null !== $toggle->get_attribute( 'disabled' ) );
+			$this->assertSame( 'kklpm-landing-wp-assets-description', $toggle->get_attribute( 'aria-describedby' ) );
+
+			$description = new WP_HTML_Tag_Processor( $markup );
+			$this->assertTrue( $this->seek_id( $description, 'kklpm-landing-wp-assets-description' ), 'Description not found.' );
+			$this->assertSame( $enabled_text, $description->get_attribute( 'data-enabled-text' ) );
+			$this->assertSame( $disabled_text, $description->get_attribute( 'data-disabled-text' ) );
+			$this->assertStringContainsString( '>' . $expected . '</p>', $markup );
+		}
+	}
+
+	/**
+	 * Ensures the box follows the order of who builds a page: Enable Landing Page with its description (what it does,
+	 * what disabling keeps), the notice, the starter templates, the display options, then HTML, CSS and JavaScript
+	 * each with a help line, and the routes at the end. "Template" no longer names the rendering of the plugin.
+	 *
+	 * @return void
+	 */
+	public function test_render_meta_box_orders_the_box_for_who_builds_the_page() {
+		$post = $this->create_page_for_administrator();
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, '1' );
 		$markup = $this->render_meta_box_markup( $post );
 
-		$this->assertStringContainsString( 'id="kklpm-landing-wp-assets"', $markup );
-		$this->assertStringContainsString( 'disabled=\'disabled\'', $markup );
-		$this->assertStringContainsString( 'Used only with the isolated landing template.', $markup );
+		$order = array(
+			'id="kklpm-landing-enabled"',
+			'id="kklpm-landing-enabled-description"',
+			'id="kklpm-landing-content-notice"',
+			'id="kklpm-landing-templates"',
+			'<legend><strong>Display options</strong></legend>',
+			'id="kklpm-landing-theme-header-footer"',
+			'id="kklpm-landing-wp-assets"',
+			'id="kklpm-code-editor-help"',
+			'id="kklpm-landing-html-help"',
+			'id="kklpm-landing-html"',
+			'id="kklpm-landing-css-help"',
+			'id="kklpm-landing-css"',
+			'id="kklpm-landing-js-help"',
+			'id="kklpm-landing-js"',
+			'Manage routes',
+		);
+		$last  = -1;
+		foreach ( $order as $needle ) {
+			$position = strpos( $markup, $needle );
+			$this->assertNotFalse( $position, $needle . ' not found.' );
+			$this->assertGreaterThan( $last, $position, $needle . ' out of order.' );
+			$last = $position;
+		}
+
+		$this->assertStringContainsString( 'Visitors see the HTML, CSS and JavaScript below instead of the page content. Disabling keeps your saved code and shows the normal theme page again. Without block content the page will be empty; its routes stay active.', $markup );
+		$this->assertStringContainsString( 'Shows the page inside the header and footer of the active theme.', $markup );
+		$this->assertStringContainsString( 'Only the content of the page body.', $markup );
+		$this->assertStringContainsString( 'CSS rules only, without a style tag.', $markup );
+		$this->assertStringContainsString( 'JavaScript only, without a script tag.', $markup );
+
+		$checkbox = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $checkbox, 'kklpm-landing-enabled' ) );
+		$this->assertSame( 'kklpm-landing-enabled-description', $checkbox->get_attribute( 'aria-describedby' ) );
+		foreach ( array( 'html', 'css', 'js' ) as $field ) {
+			$textarea = new WP_HTML_Tag_Processor( $markup );
+			$this->assertTrue( $this->seek_id( $textarea, 'kklpm-landing-' . $field ) );
+			$this->assertSame( 'kklpm-landing-' . $field . '-help', $textarea->get_attribute( 'aria-describedby' ) );
+		}
+
+		foreach ( array( 'plugin landing page template', 'isolated shell', 'Used only with the isolated', 'Disabling the landing page hides' ) as $old_text ) {
+			$this->assertStringNotContainsString( $old_text, $markup );
+		}
 	}
 
 	/**

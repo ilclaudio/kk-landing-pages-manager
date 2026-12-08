@@ -46,13 +46,16 @@ test( 'the Landing Page meta box has no axe violations and works from the keyboa
 	expect( await violations( page, [ '#kklpm-landing-page-settings .inside' ] ) ).toEqual( [] );
 
 	// Space on the focused checkbox enables the landing and shows the fields. Tab follows the visual order: the
-	// button of the notice right under the checkbox (the page has blocks), then the next option.
+	// button of the notice (the page has blocks), the button that opens the templates (the fields have code), then
+	// the display options.
 	await controls.enabled.focus();
 	await page.keyboard.press( 'Space' );
 	await expect( controls.enabled ).toBeChecked();
 	await expect( codeEditorOf( controls.html ) ).toBeVisible();
 	await page.keyboard.press( 'Tab' );
 	await expect( box.getByRole( 'button', { name: 'Show block content' } ) ).toBeFocused();
+	await page.keyboard.press( 'Tab' );
+	await expect( box.getByRole( 'button', { name: 'Replace with a template…' } ) ).toBeFocused();
 	await page.keyboard.press( 'Tab' );
 	await expect( controls.themeHeaderFooter ).toBeFocused();
 

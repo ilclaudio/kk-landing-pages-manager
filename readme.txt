@@ -78,7 +78,7 @@ Save the page after changing the code or display options, or inserting a templat
 
 = How do I use a starter template? =
 
-Choose Blank or Product launch in the Landing Page box and press Insert template. Replacing existing code requires confirmation. Edit the example text and placeholder links, then save. New and existing landing pages skip the WordPress pattern dialog without changing your preference for other pages.
+Choose Blank or Product launch in the Landing Page box and press Insert template. When the fields already contain code, open the list with Replace with a template…; replacing existing code requires confirmation. Edit the example text and placeholder links, then save. New and existing landing pages skip the WordPress pattern dialog without changing your preference for other pages.
 
 = Can I add my own starter templates? =
 

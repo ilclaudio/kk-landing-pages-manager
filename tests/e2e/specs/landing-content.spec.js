@@ -53,11 +53,12 @@ test( 'while Landing Page is enabled the block editor hides the block content be
 	const { notice, editorNotice } = landingNotices( page, box );
 	const toggleButton = ( name ) => notice.getByRole( 'button', { name } );
 
-	// One informative (blue) notice, in the box right under the checkbox, and none above the canvas.
+	// One informative (blue) notice, in the box under the checkbox and its description, and none above the canvas.
+	// Only the short message and the button are shown: the hints are hidden (the page has a title and code).
 	await expect( notice ).toBeVisible();
 	await expect( notice ).toHaveClass( /\bnotice-info\b/ );
-	await expect( notice ).toContainText( 'Landing page is enabled: the content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in this box.' );
-	expect( await notice.evaluate( ( element ) => element.previousElementSibling.contains( document.getElementById( 'kklpm-landing-enabled' ) ) ) ).toBe( true );
+	await expect( notice ).toHaveText( /^\s*Landing page is enabled: the content of this page is not shown on the front end\.\s*Show block content\s*$/, { useInnerText: true } );
+	expect( await notice.evaluate( ( element ) => element.previousElementSibling.id ) ).toBe( 'kklpm-landing-enabled-description' );
 	await expect( editorNotice ).toHaveCount( 0 );
 
 	const setPane = ( expanded ) => setMetaBoxPane( page, expanded );
@@ -110,9 +111,10 @@ test( 'the raw fields are code editors whose typed content is saved', async ( { 
 	await expect( htmlEditor ).toBeVisible();
 	await expect( controls.html ).toBeHidden();
 
-	// Help on leaving the editor from the keyboard, read with each editor; editors resizable, HTML the tallest.
+	// The help line of the field and the help on leaving the editor from the keyboard, read with each editor;
+	// editors resizable, HTML the tallest.
 	await expect( page.locator( '#kklpm-code-editor-help' ) ).toBeVisible();
-	await expect( htmlEditor.locator( '[role="textbox"]' ) ).toHaveAttribute( 'aria-describedby', 'kklpm-code-editor-help' );
+	await expect( htmlEditor.locator( '[role="textbox"]' ) ).toHaveAttribute( 'aria-describedby', 'kklpm-landing-html-help kklpm-code-editor-help' );
 	await expect( htmlEditor ).toHaveCSS( 'resize', 'vertical' );
 	expect( ( await htmlEditor.boundingBox() ).height ).toBeGreaterThan( ( await cssEditor.boundingBox() ).height );
 

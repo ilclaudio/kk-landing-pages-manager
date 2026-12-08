@@ -202,9 +202,10 @@
 				resizes.observe( wrapper );
 			}
 
-			// Tab inserts a tab in the editor: the help on leaving it is read with each editor.
-			if ( help ) {
-				codemirror.getInputField().setAttribute( 'aria-describedby', help.id );
+			// The help line of the field, then the help on leaving the editor (Tab inserts a tab), read with each editor.
+			const describedBy = [ textarea.getAttribute( 'aria-describedby' ), help ? help.id : '' ].filter( Boolean ).join( ' ' );
+			if ( describedBy ) {
+				codemirror.getInputField().setAttribute( 'aria-describedby', describedBy );
 			}
 
 			editors[ field ] = codemirror;
@@ -221,16 +222,33 @@
 	 * Starter templates: the select shows the description of the chosen template and enables Insert only once a
 	 * template is chosen; Insert puts its code in the three fields (through their code editors when present),
 	 * after a confirmation if any field has code.
+	 *
+	 * While the fields are empty the choice is shown; once a field has code, it waits behind a "Replace with a
+	 * template…" button, which opens it. The two follow the fields while they change: emptied, the choice comes
+	 * back; after an insertion, the button. A choice opened by the button stays open until a template goes in.
 	 */
 	function initTemplatePicker() {
 		const picker = document.getElementById( 'kklpm-landing-templates' );
+		const choice = document.getElementById( 'kklpm-landing-template-choice' );
+		const replaceRow = document.getElementById( 'kklpm-landing-template-replace' );
+		const replace = document.getElementById( 'kklpm-landing-template-replace-toggle' );
 		const select = document.getElementById( 'kklpm-landing-template' );
 		const insert = document.getElementById( 'kklpm-landing-template-insert' );
 		const description = document.getElementById( 'kklpm-landing-template-description' );
 		const templates = window.kklpmLandingTemplates;
 
-		if ( ! picker || ! select || ! insert || ! description || ! templates ) {
+		if ( ! picker || ! choice || ! replaceRow || ! replace || ! select || ! insert || ! description || ! templates ) {
 			return;
+		}
+
+		let opened = false;
+
+		function syncPicker() {
+			const showChoice = opened || rawFieldsAreEmpty();
+
+			choice.hidden = ! showChoice;
+			replaceRow.hidden = showChoice;
+			replace.setAttribute( 'aria-expanded', showChoice ? 'true' : 'false' );
 		}
 
 		function setCode( field, code ) {
@@ -255,8 +273,16 @@
 
 		picker.hidden = false;
 		select.addEventListener( 'change', syncChoice );
-		// A browser may restore an earlier choice when the page is reloaded.
+		// A browser may restore an earlier choice, or earlier code in the fields, when the page is reloaded.
 		syncChoice();
+		syncPicker();
+		document.addEventListener( CODE_CHANGE_EVENT, syncPicker );
+
+		replace.addEventListener( 'click', function () {
+			opened = true;
+			syncPicker();
+			select.focus();
+		} );
 
 		insert.addEventListener( 'click', function () {
 			const template = templates[ select.value ];
@@ -273,6 +299,10 @@
 				setCode( field, template[ field ] || '' );
 			} );
 
+			// The template is in: the choice goes back behind its button (or stays, for a template without code).
+			opened = false;
+			syncPicker();
+
 			// Show where the code went: the HTML field, ready to edit.
 			if ( codeEditors.html ) {
 				codeEditors.html.focus();
@@ -285,8 +315,18 @@
 		} );
 	}
 
+	// The theme header/footer loads the CSS and JavaScript of WordPress anyway: the option is disabled, and its
+	// description says why.
 	function syncWpAssetsAvailability() {
+		const wpAssetsDescription = document.getElementById( 'kklpm-landing-wp-assets-description' );
+
 		wpAssetsToggle.disabled = themeHeaderFooterToggle.checked;
+
+		if ( wpAssetsDescription ) {
+			wpAssetsDescription.textContent = wpAssetsToggle.disabled
+				? wpAssetsDescription.dataset.disabledText
+				: wpAssetsDescription.dataset.enabledText;
+		}
 	}
 
 	toggle.addEventListener( 'change', syncLandingFieldsVisibility );

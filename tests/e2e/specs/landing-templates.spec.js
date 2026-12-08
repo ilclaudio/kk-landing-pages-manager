@@ -36,6 +36,7 @@ function templateControls( box ) {
 		select: box.getByLabel( 'Start from a template' ),
 		insert: box.getByRole( 'button', { name: 'Insert template' } ),
 		description: box.locator( '#kklpm-landing-template-description' ),
+		replace: box.getByRole( 'button', { name: 'Replace with a template…' } ),
 	};
 }
 
@@ -45,6 +46,12 @@ test( 'a template replaces the raw code only after a confirmation', async ( { pa
 	const controls = landingControls( box );
 	const picker = templateControls( box );
 	const answers = [];
+
+	// The fields have code: the picker waits behind a button, which opens it.
+	await expect( picker.select ).toBeHidden();
+	await expect( picker.replace ).toHaveAttribute( 'aria-expanded', 'false' );
+	await picker.replace.click();
+	await expect( picker.replace ).toBeHidden();
 
 	// Nothing chosen at first: Insert waits for a template.
 	await expect( picker.select ).toBeVisible();
@@ -77,6 +84,9 @@ test( 'a template replaces the raw code only after a confirmation', async ( { pa
 	// Inserted through the code editor, which shows the code and keeps the hidden field up to date.
 	await expect( codeEditorOf( controls.html ) ).toContainText( 'Get early access' );
 	await expect( codeEditorOf( controls.html ) ).toHaveClass( /\bCodeMirror-focused\b/ );
+	// With code again, the picker goes back behind its button.
+	await expect( picker.select ).toBeHidden();
+	await expect( picker.replace ).toBeVisible();
 } );
 
 /**
@@ -146,6 +156,7 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 		await expect( controls.html ).toHaveValue( /Your headline/ );
 		expect( answers ).toEqual( [] );
 		await expect( notice.getByText( TEMPLATE_HINT ) ).toBeHidden();
+		await expect( templateControls( box ).replace ).toBeVisible();
 
 		// The code of the box does not count for the editor: the title does, and the title hint goes away.
 		await expect( saveDraft ).toBeDisabled();

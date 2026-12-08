@@ -297,18 +297,23 @@ class KKLPM_Landing_Page_Module {
 					name="kklpm_landing_enabled"
 					id="kklpm-landing-enabled"
 					value="1"
+					aria-describedby="kklpm-landing-enabled-description"
 					<?php checked( $enabled ); ?>
 				/>
 				<?php esc_html_e( 'Enable Landing Page', 'kk-landing-pages-manager' ); ?>
 			</label>
 		</p>
+		<?php // What the checkbox does and what disabling keeps, read before unchecking it. ?>
+		<p id="kklpm-landing-enabled-description" class="description">
+			<?php esc_html_e( 'Visitors see the HTML, CSS and JavaScript below instead of the page content. Disabling keeps your saved code and shows the normal theme page again. Without block content the page will be empty; its routes stay active.', 'kk-landing-pages-manager' ); ?>
+		</p>
 		<?php
 		/*
-		 * Shown while Landing Page is enabled, right under the checkbox: above it, the notice would push the checkbox
-		 * away from the pointer when it appears. It is the only copy in both editors. The meta box script keeps it
-		 * in step: the title hint in the block editor, which cannot save a page without title or blocks; the
-		 * template hint, offered only to users who get the templates, while the raw fields are empty; the button
-		 * that shows or hides the block content (block editor) or the content editor (classic editor).
+		 * Shown while Landing Page is enabled, under the checkbox and its description: above them, the notice would push
+		 * the checkbox away from the pointer when it appears. It is the only copy in both editors. The meta box script
+		 * keeps it in step: the title hint in the block editor, which cannot save a page without title or blocks; the
+		 * template hint, offered only to users who get the templates, while the raw fields are empty; the button that
+		 * shows or hides the block content (block editor) or the content editor (classic editor).
 		 */
 		?>
 		<div
@@ -320,7 +325,7 @@ class KKLPM_Landing_Page_Module {
 			<?php echo $enabled ? '' : 'hidden'; ?>
 		>
 			<p>
-				<?php esc_html_e( 'Landing page is enabled: the content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in this box.', 'kk-landing-pages-manager' ); ?>
+				<?php esc_html_e( 'Landing page is enabled: the content of this page is not shown on the front end.', 'kk-landing-pages-manager' ); ?>
 			</p>
 			<p id="kklpm-landing-title-hint" hidden>
 				<?php esc_html_e( 'Add a page title to save this page.', 'kk-landing-pages-manager' ); ?>
@@ -334,9 +339,6 @@ class KKLPM_Landing_Page_Module {
 				<button type="button" id="kklpm-landing-content-toggle" class="button-link"><?php esc_html_e( 'Show page content', 'kk-landing-pages-manager' ); ?></button>
 			</p>
 		</div>
-		<p class="description">
-			<?php esc_html_e( 'When enabled, this page uses the plugin landing page template instead of the active theme template.', 'kk-landing-pages-manager' ); ?>
-		</p>
 		<?php if ( ! $can_edit_raw ) : ?>
 			<p>
 				<?php esc_html_e( 'Custom HTML, CSS, and JavaScript fields are available only to users with the unfiltered_html capability.', 'kk-landing-pages-manager' ); ?>
@@ -353,77 +355,80 @@ class KKLPM_Landing_Page_Module {
 			</div>
 		<?php endif; ?>
 		<div id="kklpm-landing-fields" <?php echo $enabled ? '' : 'hidden'; ?>>
-			<p>
-				<label for="kklpm-landing-theme-header-footer">
-					<input
-						type="checkbox"
-						name="kklpm_landing_theme_header_footer"
-						id="kklpm-landing-theme-header-footer"
-						value="1"
-						<?php checked( $theme_header_footer ); ?>
-					/>
-					<?php esc_html_e( 'Show theme header/footer', 'kk-landing-pages-manager' ); ?>
-				</label>
-			</p>
-			<p class="description">
-				<?php esc_html_e( 'When enabled, the template uses the active theme header and footer instead of the isolated shell. Supports classic themes and block themes.', 'kk-landing-pages-manager' ); ?>
-			</p>
-			<p>
-				<label for="kklpm-landing-wp-assets">
-					<input
-						type="checkbox"
-						name="kklpm_landing_wp_assets"
-						id="kklpm-landing-wp-assets"
-						value="1"
-						<?php checked( $wp_assets ); ?>
-						<?php disabled( $wp_assets_disabled ); ?>
-					/>
-					<?php esc_html_e( 'Load WordPress CSS/JS (wp_head/wp_footer)', 'kk-landing-pages-manager' ); ?>
-				</label>
-			</p>
-			<p class="description">
-				<?php esc_html_e( 'Used only with the isolated landing template. When "Show theme header/footer" is enabled, this option has no effect because the page is rendered through the active theme structure instead.', 'kk-landing-pages-manager' ); ?>
-			</p>
-			<?php $this->render_template_picker( $templates ); ?>
+			<?php $this->render_template_picker( $templates, $raw_fields_empty ); ?>
+			<?php
+			/*
+			 * The WordPress CSS/JS option has no effect with the theme header/footer, which loads them anyway: it is
+			 * disabled then, and its description says why. The meta box script swaps the two texts with the toggle.
+			 */
+			$wp_assets_enabled_text  = __( 'Adds the styles and scripts of WordPress and other plugins.', 'kk-landing-pages-manager' );
+			$wp_assets_disabled_text = __( 'Already included with the theme header/footer.', 'kk-landing-pages-manager' );
+			?>
+			<fieldset id="kklpm-landing-display-options">
+				<legend><strong><?php esc_html_e( 'Display options', 'kk-landing-pages-manager' ); ?></strong></legend>
+				<p>
+					<label for="kklpm-landing-theme-header-footer">
+						<input
+							type="checkbox"
+							name="kklpm_landing_theme_header_footer"
+							id="kklpm-landing-theme-header-footer"
+							value="1"
+							aria-describedby="kklpm-landing-theme-header-footer-description"
+							<?php checked( $theme_header_footer ); ?>
+						/>
+						<?php esc_html_e( 'Show theme header/footer', 'kk-landing-pages-manager' ); ?>
+					</label>
+				</p>
+				<p id="kklpm-landing-theme-header-footer-description" class="description"><?php esc_html_e( 'Shows the page inside the header and footer of the active theme.', 'kk-landing-pages-manager' ); ?></p>
+				<p>
+					<label for="kklpm-landing-wp-assets">
+						<input
+							type="checkbox"
+							name="kklpm_landing_wp_assets"
+							id="kklpm-landing-wp-assets"
+							value="1"
+							aria-describedby="kklpm-landing-wp-assets-description"
+							<?php checked( $wp_assets ); ?>
+							<?php disabled( $wp_assets_disabled ); ?>
+						/>
+						<?php esc_html_e( 'Load WordPress CSS/JS (wp_head/wp_footer)', 'kk-landing-pages-manager' ); ?>
+					</label>
+				</p>
+				<p
+					id="kklpm-landing-wp-assets-description"
+					class="description"
+					data-enabled-text="<?php echo esc_attr( $wp_assets_enabled_text ); ?>"
+					data-disabled-text="<?php echo esc_attr( $wp_assets_disabled_text ); ?>"
+				><?php echo esc_html( $wp_assets_disabled ? $wp_assets_disabled_text : $wp_assets_enabled_text ); ?></p>
+			</fieldset>
 			<?php if ( $can_edit_raw ) : ?>
 				<?php // Shown by the meta box script when the fields become code editors, where Tab inserts a tab. ?>
 				<p id="kklpm-code-editor-help" class="description" hidden>
 					<?php esc_html_e( 'In the code editors the Tab key inserts a tab: to move to the next field, press Esc and then Tab.', 'kk-landing-pages-manager' ); ?>
 				</p>
 			<?php endif; ?>
-			<p>
-				<label for="kklpm-landing-html"><strong><?php esc_html_e( 'HTML', 'kk-landing-pages-manager' ); ?></strong></label>
-			</p>
-			<textarea
-				id="kklpm-landing-html"
-				name="kklpm_landing_html"
-				rows="10"
-				style="width:100%;"
-				<?php disabled( ! $can_edit_raw ); ?>
-			><?php echo esc_textarea( $html_content ); ?></textarea>
-			<p>
-				<label for="kklpm-landing-css"><strong><?php esc_html_e( 'CSS', 'kk-landing-pages-manager' ); ?></strong></label>
-			</p>
-			<textarea
-				id="kklpm-landing-css"
-				name="kklpm_landing_css"
-				rows="8"
-				style="width:100%;"
-				<?php disabled( ! $can_edit_raw ); ?>
-			><?php echo esc_textarea( $css_content ); ?></textarea>
-			<p>
-				<label for="kklpm-landing-js"><strong><?php esc_html_e( 'JavaScript', 'kk-landing-pages-manager' ); ?></strong></label>
-			</p>
-			<textarea
-				id="kklpm-landing-js"
-				name="kklpm_landing_js"
-				rows="8"
-				style="width:100%;"
-				<?php disabled( ! $can_edit_raw ); ?>
-			><?php echo esc_textarea( $js_content ); ?></textarea>
-			<p class="description">
-				<?php esc_html_e( 'Disabling the landing page hides these fields in the editor, but keeps their saved content for later reuse.', 'kk-landing-pages-manager' ); ?>
-			</p>
+			<?php
+			// The landing template prints the CSS and the JavaScript inside its own style and script tags.
+			$raw_fields = array(
+				'html' => array( __( 'HTML', 'kk-landing-pages-manager' ), __( 'Only the content of the page body.', 'kk-landing-pages-manager' ), 10, $html_content ),
+				'css'  => array( __( 'CSS', 'kk-landing-pages-manager' ), __( 'CSS rules only, without a style tag.', 'kk-landing-pages-manager' ), 8, $css_content ),
+				'js'   => array( __( 'JavaScript', 'kk-landing-pages-manager' ), __( 'JavaScript only, without a script tag.', 'kk-landing-pages-manager' ), 8, $js_content ),
+			);
+			foreach ( $raw_fields as $field => list( $label, $help, $rows, $content ) ) :
+				?>
+				<p>
+					<label for="kklpm-landing-<?php echo esc_attr( $field ); ?>"><strong><?php echo esc_html( $label ); ?></strong></label>
+				</p>
+				<p id="kklpm-landing-<?php echo esc_attr( $field ); ?>-help" class="description"><?php echo esc_html( $help ); ?></p>
+				<textarea
+					id="kklpm-landing-<?php echo esc_attr( $field ); ?>"
+					name="kklpm_landing_<?php echo esc_attr( $field ); ?>"
+					rows="<?php echo esc_attr( (string) $rows ); ?>"
+					style="width:100%;"
+					aria-describedby="kklpm-landing-<?php echo esc_attr( $field ); ?>-help"
+					<?php disabled( ! $can_edit_raw ); ?>
+				><?php echo esc_textarea( $content ); ?></textarea>
+			<?php endforeach; ?>
 			<?php if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) : ?>
 				<p>
 					<a href="<?php echo esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ); ?>">
@@ -438,35 +443,49 @@ class KKLPM_Landing_Page_Module {
 	/**
 	 * Renders the starter template picker: a select with the description of the chosen template and an Insert
 	 * button. Nothing is chosen at first: the select starts on a neutral entry, the description is empty and Insert
-	 * stays disabled until the meta box script, which inserts the code, sees a template chosen. Hidden until that
-	 * script shows it; nothing without templates (users who cannot edit the raw fields get none).
+	 * stays disabled until the meta box script, which inserts the code, sees a template chosen. While a raw field has
+	 * code, the choice waits behind a "Replace with a template…" button that opens it; the script keeps the two in
+	 * step with the fields. Hidden until that script shows it; nothing without templates (users who cannot edit the
+	 * raw fields get none).
 	 *
-	 * @param array<string, array<string, string>> $templates Templates by slug, from KKLPM_Landing_Templates.
+	 * @param array<string, array<string, string>> $templates        Templates by slug, from KKLPM_Landing_Templates.
+	 * @param bool                                 $raw_fields_empty Whether HTML, CSS and JavaScript are all empty.
 	 * @return void
 	 */
-	protected function render_template_picker( $templates ) {
+	protected function render_template_picker( $templates, $raw_fields_empty ) {
 		if ( empty( $templates ) ) {
 			return;
 		}
 		?>
 		<div id="kklpm-landing-templates" hidden>
-			<p>
-				<label for="kklpm-landing-template"><?php esc_html_e( 'Start from a template', 'kk-landing-pages-manager' ); ?></label>
-				<select id="kklpm-landing-template" aria-describedby="kklpm-landing-template-description">
-					<option value="" selected><?php esc_html_e( '— Choose a template —', 'kk-landing-pages-manager' ); ?></option>
-					<?php foreach ( $templates as $slug => $template ) : ?>
-						<option value="<?php echo esc_attr( $slug ); ?>" data-description="<?php echo esc_attr( $template['description'] ); ?>"><?php echo esc_html( $template['label'] ); ?></option>
-					<?php endforeach; ?>
-				</select>
+			<p id="kklpm-landing-template-replace" <?php echo $raw_fields_empty ? 'hidden' : ''; ?>>
 				<button
 					type="button"
-					class="button"
-					id="kklpm-landing-template-insert"
-					disabled
-					data-confirm="<?php esc_attr_e( 'Replace the current HTML, CSS and JavaScript with this template?', 'kk-landing-pages-manager' ); ?>"
-				><?php esc_html_e( 'Insert template', 'kk-landing-pages-manager' ); ?></button>
+					class="button-link"
+					id="kklpm-landing-template-replace-toggle"
+					aria-controls="kklpm-landing-template-choice"
+					aria-expanded="false"
+				><?php esc_html_e( 'Replace with a template…', 'kk-landing-pages-manager' ); ?></button>
 			</p>
-			<p id="kklpm-landing-template-description" class="description"></p>
+			<div id="kklpm-landing-template-choice" <?php echo $raw_fields_empty ? '' : 'hidden'; ?>>
+				<p>
+					<label for="kklpm-landing-template"><?php esc_html_e( 'Start from a template', 'kk-landing-pages-manager' ); ?></label>
+					<select id="kklpm-landing-template" aria-describedby="kklpm-landing-template-description">
+						<option value="" selected><?php esc_html_e( '— Choose a template —', 'kk-landing-pages-manager' ); ?></option>
+						<?php foreach ( $templates as $slug => $template ) : ?>
+							<option value="<?php echo esc_attr( $slug ); ?>" data-description="<?php echo esc_attr( $template['description'] ); ?>"><?php echo esc_html( $template['label'] ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<button
+						type="button"
+						class="button"
+						id="kklpm-landing-template-insert"
+						disabled
+						data-confirm="<?php esc_attr_e( 'Replace the current HTML, CSS and JavaScript with this template?', 'kk-landing-pages-manager' ); ?>"
+					><?php esc_html_e( 'Insert template', 'kk-landing-pages-manager' ); ?></button>
+				</p>
+				<p id="kklpm-landing-template-description" class="description"></p>
+			</div>
 		</div>
 		<?php
 	}

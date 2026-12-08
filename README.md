@@ -23,7 +23,7 @@ No extra DNS record is needed for this subpath example. For a subdomain or exter
 
 ## Editing a landing page
 
-While **Enable Landing Page** is checked, the editor hides the page's blocks and shows an informational notice. **Show block content** lets you inspect existing blocks; they stay saved but are not rendered by the landing template. Add a title to save a new page without blocks.
+While **Enable Landing Page** is checked, the editor hides the page's blocks and shows an informational notice in the Landing Page box. **Show block content** lets you inspect existing blocks; they stay saved but are not rendered by the landing template. Disabling the landing page keeps its code and shows the normal theme page again; without block content that page is empty, and its routes stay active. Add a title to save a new page without blocks.
 
 The HTML, CSS and JavaScript fields use the WordPress code editor, with syntax highlighting, search and resizable panels. Error hints are enabled only for JavaScript. Press **Esc**, then **Tab** to move out of an editor. If syntax highlighting is disabled in your WordPress profile, plain text fields are used instead.
 
@@ -52,7 +52,7 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 **Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
 
-In the Landing Page box, select **Blank** or **Product launch** under **Start from a template**, then press **Insert template**. No template is selected initially. Inserting one fills HTML, CSS and JavaScript and asks for confirmation before replacing existing code. Save the page to keep it. The bundled templates use no external resources and keep their styles inside a `.lp` wrapper; replace example text and placeholder links before publishing.
+In the Landing Page box, select **Blank** or **Product launch** under **Start from a template**, then press **Insert template**. No template is selected initially. When the fields already contain code, the list is behind **Replace with a template…**. Inserting one fills HTML, CSS and JavaScript and asks for confirmation before replacing existing code. Save the page to keep it. The bundled templates use no external resources and keep their styles inside a `.lp` wrapper; replace example text and placeholder links before publishing.
 
 Themes and plugins can change the list with the `kklpm_landing_templates` filter. Slugs use lowercase letters, digits, hyphens and underscores; entries without a label are ignored.
 
