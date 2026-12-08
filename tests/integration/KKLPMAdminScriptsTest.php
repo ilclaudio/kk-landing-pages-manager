@@ -11,11 +11,12 @@
 class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 
 	/**
-	 * Packages the meta box script needs for its notice in the block editor.
+	 * Packages the meta box script needs in the block editor only: the editor stores, read to update the notice in
+	 * the box and to follow the save of the meta boxes. The notices package is no longer used.
 	 *
 	 * @var string[]
 	 */
-	const NOTICE_DEPENDENCIES = array( 'wp-data', 'wp-notices' );
+	const BLOCK_EDITOR_DEPENDENCIES = array( 'wp-data' );
 
 	/**
 	 * Log in an administrator and start from a clean script queue.
@@ -70,12 +71,13 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * In the block editor the meta box script depends on the data and notices packages, which it uses for the notice
-	 * about the hidden block content; in the classic editor it loads without them.
+	 * In the block editor the meta box script depends on the data package, which it uses to update the notice in
+	 * the box; in the classic editor it loads without it. In both editors it announces the notice through wp-a11y
+	 * when Landing Page is enabled, and never uses the notices store of the block editor.
 	 *
 	 * @return void
 	 */
-	public function test_meta_box_script_depends_on_notices_only_in_block_editor() {
+	public function test_meta_box_script_depends_on_data_only_in_block_editor() {
 		$module = new KKLPM_Landing_Page_Module();
 
 		set_current_screen( 'page' );
@@ -86,12 +88,16 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		try {
 			$screen->is_block_editor( false );
 			$module->enqueue_meta_box_script( 'post.php' );
-			$this->assertSame( array(), array_intersect( self::NOTICE_DEPENDENCIES, $this->meta_box_dependencies() ) );
+			$this->assertSame( array(), array_intersect( self::BLOCK_EDITOR_DEPENDENCIES, $this->meta_box_dependencies() ) );
+			$this->assertContains( 'wp-a11y', $this->meta_box_dependencies() );
+			$this->assertNotContains( 'wp-notices', $this->meta_box_dependencies() );
 
 			wp_deregister_script( 'kklpm-landing-meta-box' );
 			$screen->is_block_editor( true );
 			$module->enqueue_meta_box_script( 'post.php' );
-			$this->assertSame( self::NOTICE_DEPENDENCIES, array_values( array_intersect( $this->meta_box_dependencies(), self::NOTICE_DEPENDENCIES ) ) );
+			$this->assertSame( self::BLOCK_EDITOR_DEPENDENCIES, array_values( array_intersect( $this->meta_box_dependencies(), self::BLOCK_EDITOR_DEPENDENCIES ) ) );
+			$this->assertContains( 'wp-a11y', $this->meta_box_dependencies() );
+			$this->assertNotContains( 'wp-notices', $this->meta_box_dependencies() );
 		} finally {
 			$screen->is_block_editor( $was_block_editor );
 		}

@@ -105,8 +105,8 @@ class KKLPM_Landing_Page_Module {
 			return;
 		}
 
-		// The block editor shows the notice about the hidden block content through its notices store.
-		$dependencies = $screen->is_block_editor() ? array( 'wp-data', 'wp-notices' ) : array();
+		// The notice is announced when Landing Page is enabled; the block editor stores keep it up to date there.
+		$dependencies = $screen->is_block_editor() ? array( 'wp-a11y', 'wp-data' ) : array( 'wp-a11y' );
 		$code_editors = $this->enqueue_code_editors();
 
 		if ( ! empty( $code_editors ) ) {
@@ -286,6 +286,7 @@ class KKLPM_Landing_Page_Module {
 		$can_edit_raw        = current_user_can( 'unfiltered_html' );
 		$templates           = $can_edit_raw ? KKLPM_Landing_Templates::get_templates() : array();
 		$translation_gaps    = $enabled ? KKLPM_Landing_Page_Meta::get_translation_landing_gaps( $post->ID ) : array();
+		$raw_fields_empty    = '' === trim( $html_content . $css_content . $js_content );
 
 		wp_nonce_field( self::NONCE_ACTION, self::NONCE_NAME );
 		?>
@@ -301,36 +302,41 @@ class KKLPM_Landing_Page_Module {
 				<?php esc_html_e( 'Enable Landing Page', 'kk-landing-pages-manager' ); ?>
 			</label>
 		</p>
-		<p class="description">
-			<?php esc_html_e( 'When enabled, this page uses the plugin landing page template instead of the active theme template.', 'kk-landing-pages-manager' ); ?>
-		</p>
 		<?php
 		/*
-		 * Shown while Landing Page is enabled. The meta box script hides the page content of the classic editor and
-		 * shows the button; in the block editor it uses the data-block-* texts for a notice above the canvas instead,
-		 * where the template hint, offered only to users who get the templates, points to the collapsible box.
+		 * Shown while Landing Page is enabled, right under the checkbox: above it, the notice would push the checkbox
+		 * away from the pointer when it appears. It is the only copy in both editors. The meta box script keeps it
+		 * in step: the title hint in the block editor, which cannot save a page without title or blocks; the
+		 * template hint, offered only to users who get the templates, while the raw fields are empty; the button
+		 * that shows or hides the block content (block editor) or the content editor (classic editor).
 		 */
 		?>
 		<div
 			id="kklpm-landing-content-notice"
 			class="notice notice-info inline"
-			data-block-message="<?php esc_attr_e( 'Landing page is enabled: the block content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in the Landing Page box.', 'kk-landing-pages-manager' ); ?>"
-			data-block-title-hint="<?php esc_attr_e( 'Add a page title to save this page.', 'kk-landing-pages-manager' ); ?>"
 			data-block-show-label="<?php esc_attr_e( 'Show block content', 'kk-landing-pages-manager' ); ?>"
 			data-block-hide-label="<?php esc_attr_e( 'Hide block content', 'kk-landing-pages-manager' ); ?>"
 			data-hide-label="<?php esc_attr_e( 'Hide page content', 'kk-landing-pages-manager' ); ?>"
-			<?php if ( ! empty( $templates ) ) : ?>
-				data-block-template-hint="<?php esc_attr_e( 'Start from a template in the Landing Page box below.', 'kk-landing-pages-manager' ); ?>"
-			<?php endif; ?>
 			<?php echo $enabled ? '' : 'hidden'; ?>
 		>
 			<p>
 				<?php esc_html_e( 'Landing page is enabled: the content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in this box.', 'kk-landing-pages-manager' ); ?>
 			</p>
-			<p>
-				<button type="button" id="kklpm-landing-content-toggle" class="button-link" hidden><?php esc_html_e( 'Show page content', 'kk-landing-pages-manager' ); ?></button>
+			<p id="kklpm-landing-title-hint" hidden>
+				<?php esc_html_e( 'Add a page title to save this page.', 'kk-landing-pages-manager' ); ?>
+			</p>
+			<?php if ( ! empty( $templates ) ) : ?>
+				<p id="kklpm-landing-template-hint" <?php echo $raw_fields_empty ? '' : 'hidden'; ?>>
+					<?php esc_html_e( 'Start from a template below.', 'kk-landing-pages-manager' ); ?>
+				</p>
+			<?php endif; ?>
+			<p id="kklpm-landing-content-actions" hidden>
+				<button type="button" id="kklpm-landing-content-toggle" class="button-link"><?php esc_html_e( 'Show page content', 'kk-landing-pages-manager' ); ?></button>
 			</p>
 		</div>
+		<p class="description">
+			<?php esc_html_e( 'When enabled, this page uses the plugin landing page template instead of the active theme template.', 'kk-landing-pages-manager' ); ?>
+		</p>
 		<?php if ( ! $can_edit_raw ) : ?>
 			<p>
 				<?php esc_html_e( 'Custom HTML, CSS, and JavaScript fields are available only to users with the unfiltered_html capability.', 'kk-landing-pages-manager' ); ?>

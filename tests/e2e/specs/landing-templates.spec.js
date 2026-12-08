@@ -18,7 +18,7 @@ const { openLandingBox, expandLandingBox, landingControls, codeEditorOf, signIn 
 
 const HTML = '<main><h1>KKLPM E2E own content</h1></main>';
 const CONFIRM = 'Replace the current HTML, CSS and JavaScript with this template?';
-const TEMPLATE_HINT = 'Start from a template in the Landing Page box below.';
+const TEMPLATE_HINT = 'Start from a template below.';
 
 test.afterEach( () => {
 	cleanupFixtures();
@@ -126,7 +126,7 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 
 		const box = await expandLandingBox( page );
 		const controls = landingControls( box );
-		const notice = page.locator( '.components-notice' ).filter( { hasText: 'Landing page is enabled' } );
+		const notice = box.locator( '#kklpm-landing-content-notice' );
 		await expect( controls.enabled ).toBeChecked();
 		await expect( codeEditorOf( controls.html ) ).toBeVisible();
 		// Mounted by WordPress, closed at once by the meta box script.
@@ -134,12 +134,12 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 		await expect( patternDialog ).toHaveCount( 0 );
 
 		// Empty fields: the notice points to the templates, and a template goes in without a confirmation.
-		await expect( notice ).toContainText( TEMPLATE_HINT );
+		await expect( notice.getByText( TEMPLATE_HINT ) ).toBeVisible();
 		await templateControls( box ).select.selectOption( { label: 'Blank' } );
 		await templateControls( box ).insert.click();
 		await expect( controls.html ).toHaveValue( /Your headline/ );
 		expect( answers ).toEqual( [] );
-		await expect( notice ).not.toContainText( TEMPLATE_HINT );
+		await expect( notice.getByText( TEMPLATE_HINT ) ).toBeHidden();
 
 		// The dialog was closed, not turned off: a normal new page still offers the patterns. Leaving with the
 		// template not saved asks first.

@@ -698,8 +698,10 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the notice about the hidden page content is shown only while Landing Page is enabled and carries the
-	 * texts of the meta box script, whose content toggle button needs JavaScript and starts hidden.
+	 * Ensures the notice about the hidden page content is shown only while Landing Page is enabled, right under the
+	 * Enable Landing Page checkbox (above, it would push the checkbox away from the pointer when it appears). It is
+	 * the only copy in both editors: the same message, the title hint shown by the block editor script, and the row
+	 * of the content toggle button, which needs JavaScript and starts hidden.
 	 *
 	 * @return void
 	 */
@@ -710,20 +712,36 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 			update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::ENABLED, (string) $enabled );
 			$markup = $this->render_meta_box_markup( $post );
 
-			$this->assertStringContainsString( 'Landing page is enabled: the content of this page is not shown on the front end.', $markup );
+			$this->assertStringContainsString( 'Landing page is enabled: the content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in this box.', $markup );
+			$this->assertStringNotContainsString( 'block content of this page', $markup );
+
+			$checkbox    = strpos( $markup, 'id="kklpm-landing-enabled"' );
+			$notice_at   = strpos( $markup, 'id="kklpm-landing-content-notice"' );
+			$description = strpos( $markup, 'When enabled, this page uses the plugin landing page template' );
+			$this->assertGreaterThan( $checkbox, $notice_at, 'Notice before the checkbox.' );
+			$this->assertGreaterThan( $notice_at, $description, 'Notice after the description of the checkbox.' );
 
 			$notice = new WP_HTML_Tag_Processor( $markup );
 			$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ), 'Notice not found.' );
 			$this->assertSame( $expected_hidden, true === $notice->get_attribute( 'hidden' ), 'Notice visibility with enabled = ' . $enabled );
-			$this->assertSame( 'Landing page is enabled: the block content of this page is not shown on the front end. Edit the HTML, CSS and JavaScript in the Landing Page box.', $notice->get_attribute( 'data-block-message' ) );
-			$this->assertSame( 'Add a page title to save this page.', $notice->get_attribute( 'data-block-title-hint' ) );
+			$this->assertTrue( $notice->has_class( 'notice-info' ) );
+			$this->assertNull( $notice->get_attribute( 'data-block-message' ) );
+			$this->assertNull( $notice->get_attribute( 'data-block-title-hint' ) );
 			$this->assertSame( 'Show block content', $notice->get_attribute( 'data-block-show-label' ) );
 			$this->assertSame( 'Hide block content', $notice->get_attribute( 'data-block-hide-label' ) );
 			$this->assertSame( 'Hide page content', $notice->get_attribute( 'data-hide-label' ) );
 
-			$button = new WP_HTML_Tag_Processor( $markup );
-			$this->assertTrue( $this->seek_id( $button, 'kklpm-landing-content-toggle' ), 'Toggle button not found.' );
-			$this->assertTrue( $button->get_attribute( 'hidden' ) );
+			$title_hint = new WP_HTML_Tag_Processor( $markup );
+			$this->assertTrue( $this->seek_id( $title_hint, 'kklpm-landing-title-hint' ), 'Title hint not found.' );
+			$this->assertTrue( $title_hint->get_attribute( 'hidden' ) );
+			$this->assertStringContainsString( 'Add a page title to save this page.', $markup );
+
+			$actions = new WP_HTML_Tag_Processor( $markup );
+			$this->assertTrue( $this->seek_id( $actions, 'kklpm-landing-content-actions' ), 'Toggle row not found.' );
+			$this->assertTrue( $actions->get_attribute( 'hidden' ) );
+			$actions->next_tag();
+			$this->assertSame( 'kklpm-landing-content-toggle', $actions->get_attribute( 'id' ), 'Toggle button not in its row.' );
+			$this->assertStringContainsString( '>Show page content</button>', $markup );
 		}
 	}
 
@@ -756,7 +774,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	 * Ensures users who can edit raw code can start from a template: a select of the starter templates with their
 	 * descriptions and an Insert button that asks before replacing code, hidden until the meta box script runs.
 	 * Nothing is chosen at first: the select starts on a neutral entry and Insert stays disabled until a template
-	 * is chosen. The notice of the block editor points to the templates. Users without unfiltered_html, whose
+	 * is chosen. The notice points to the templates while the raw fields are empty. Users without unfiltered_html, whose
 	 * fields are disabled, get neither.
 	 *
 	 * @return void
@@ -780,9 +798,17 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertTrue( $insert->get_attribute( 'disabled' ) );
 		$this->assertStringContainsString( '<p id="kklpm-landing-template-description" class="description"></p>', $markup );
 
-		$notice = new WP_HTML_Tag_Processor( $markup );
-		$this->assertTrue( $this->seek_id( $notice, 'kklpm-landing-content-notice' ), 'Notice not found.' );
-		$this->assertSame( 'Start from a template in the Landing Page box below.', $notice->get_attribute( 'data-block-template-hint' ) );
+		// The notice points to the templates while HTML, CSS and JavaScript are empty; the script keeps it updated.
+		$hint = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $this->seek_id( $hint, 'kklpm-landing-template-hint' ), 'Template hint not found.' );
+		$this->assertNull( $hint->get_attribute( 'hidden' ) );
+		$this->assertStringContainsString( 'Start from a template below.', $markup );
+		$this->assertStringNotContainsString( 'Landing Page box below', $markup );
+
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, 'body { color: red; }' );
+		$hint = new WP_HTML_Tag_Processor( $this->render_meta_box_markup( $post ) );
+		$this->assertTrue( $this->seek_id( $hint, 'kklpm-landing-template-hint' ), 'Template hint not found.' );
+		$this->assertTrue( $hint->get_attribute( 'hidden' ) );
 
 		$remove_unfiltered = static function ( $caps, $cap ) {
 			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
@@ -791,7 +817,7 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		try {
 			$markup = $this->render_meta_box_markup( $post );
 			$this->assertStringNotContainsString( 'kklpm-landing-templates', $markup );
-			$this->assertStringNotContainsString( 'data-block-template-hint', $markup );
+			$this->assertStringNotContainsString( 'kklpm-landing-template-hint', $markup );
 		} finally {
 			remove_filter( 'map_meta_cap', $remove_unfiltered, 10 );
 		}

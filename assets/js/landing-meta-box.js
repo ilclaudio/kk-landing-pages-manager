@@ -3,7 +3,7 @@
  * template, shows them only while landing mode is enabled, disables "Load WordPress CSS/JS"
  * while the theme header/footer is used and, while landing mode is enabled, hides the page content that the
  * landing template does not show (the blocks of the block editor, the content editor of the classic editor),
- * with a notice and a button to show it again. The title stays visible. A page opened with landing mode enabled
+ * with a notice in the box, right under the checkbox, and a button to show it again. The title stays visible. A page opened with landing mode enabled
  * skips the starter patterns of WordPress. Leaving the editor with unsaved changes of the box asks for confirmation.
  * Translated texts come from data attributes printed by the PHP meta box; template code from
  * window.kklpmLandingTemplates.
@@ -296,13 +296,41 @@
 
 	const notice = document.getElementById( 'kklpm-landing-content-notice' );
 	const contentToggle = document.getElementById( 'kklpm-landing-content-toggle' );
+	const contentActions = document.getElementById( 'kklpm-landing-content-actions' );
 
-	if ( ! notice || ! contentToggle ) {
+	if ( ! notice || ! contentToggle || ! contentActions ) {
 		return;
 	}
 
+	// Absent for users who do not get the templates.
+	const templateHint = document.getElementById( 'kklpm-landing-template-hint' );
+
 	// Shown on request while landing mode is enabled; hidden again each time landing mode is enabled.
 	let contentShown = false;
+
+	/**
+	 * Shows the notice while landing mode is enabled, and announces it to screen readers when it appears.
+	 *
+	 * @param {boolean} speak Whether to announce it: on enabling, not on load.
+	 */
+	function syncNoticeVisibility( speak ) {
+		notice.hidden = ! toggle.checked;
+
+		if ( speak && toggle.checked && window.wp && window.wp.a11y ) {
+			window.wp.a11y.speak( notice.firstElementChild.textContent.trim() );
+		}
+	}
+
+	// The template hint stays while the raw fields are empty: the templates are offered just below.
+	function syncTemplateHint() {
+		if ( templateHint ) {
+			templateHint.hidden = ! rawFieldsAreEmpty();
+		}
+	}
+
+	document.addEventListener( CODE_CHANGE_EVENT, syncTemplateHint );
+	syncTemplateHint();
+	syncNoticeVisibility( false );
 
 	const isBlockEditor = document.body.classList.contains( 'block-editor-page' ) && window.wp && window.wp.data;
 
@@ -313,20 +341,17 @@
 	}
 
 	/**
-	 * Block editor: a notice above the canvas and a style that hides the post content inside the canvas.
+	 * Block editor: the notice in the box, a title hint, a button and a style that hides the post content inside
+	 * the canvas.
 	 *
 	 * In the post-only view the post content is the root block list, in the template view it is the Post Content
 	 * block: both carry the wp-block-post-content class, the title does not. If a future editor changes that
 	 * markup, the style matches nothing and only the notice remains.
 	 */
 	function initBlockEditor() {
-		const NOTICE_ID = 'kklpm-landing-content-hidden';
 		const STYLE_ID = 'kklpm-hide-block-content';
-		const notices = window.wp.data.dispatch( 'core/notices' );
 		const texts = notice.dataset;
-
-		// The notice above the canvas replaces the one in the meta box, which stays at the bottom of the screen.
-		notice.hidden = true;
+		const titleHint = document.getElementById( 'kklpm-landing-title-hint' );
 
 		if ( toggle.checked ) {
 			skipStarterPatterns();
@@ -389,15 +414,8 @@
 			return ! withBlocks && ! ( title || '' ).trim();
 		}
 
-		// The box may be collapsed with the meta box pane: while the raw fields are empty, the notice points to the
-		// templates (only offered, with the hint, to users who can insert them).
-		function pageNeedsTemplate() {
-			return Boolean( texts.blockTemplateHint ) && rawFieldsAreEmpty();
-		}
-
 		let hasBlocks = pageHasBlocks();
 		let needsTitle = pageNeedsTitle( hasBlocks );
-		let needsTemplate = pageNeedsTemplate();
 
 		// Called on every change of the editor stores: a canvas created again gets the style back, and the notice
 		// is updated when the page gains or loses its blocks (button) or its title (hint).
@@ -408,7 +426,7 @@
 			if ( nowHasBlocks !== hasBlocks || nowNeedsTitle !== needsTitle ) {
 				hasBlocks = nowHasBlocks;
 				needsTitle = nowNeedsTitle;
-				syncNotice( false );
+				syncNotice();
 			}
 
 			syncCanvas();
@@ -431,60 +449,29 @@
 			} );
 		}
 
-		/**
-		 * Creates, updates or removes the notice. A notice with the same id replaces the previous one.
-		 *
-		 * @param {boolean} speak Whether screen readers announce it: only when it appears, not on updates.
-		 */
-		function syncNotice( speak ) {
-			if ( ! toggle.checked ) {
-				notices.removeNotice( NOTICE_ID );
-				return;
+		// Updates the title hint and the button; without blocks the button would show nothing.
+		function syncNotice() {
+			if ( titleHint ) {
+				titleHint.hidden = ! needsTitle;
 			}
 
-			// Without blocks the button would show nothing: only the message remains.
-			const actions = hasBlocks
-				? [
-					{
-						label: contentShown ? texts.blockHideLabel : texts.blockShowLabel,
-						onClick: function () {
-							contentShown = ! contentShown;
-							syncNotice( false );
-							syncCanvas();
-						},
-					},
-				]
-				: [];
-
-			const message = [
-				texts.blockMessage,
-				needsTitle ? texts.blockTitleHint : '',
-				needsTemplate ? texts.blockTemplateHint : '',
-			].filter( Boolean ).join( ' ' );
-
-			notices.createInfoNotice( message, {
-				id: NOTICE_ID,
-				isDismissible: false,
-				speak,
-				actions,
-			} );
+			contentActions.hidden = ! hasBlocks;
+			contentToggle.textContent = contentShown ? texts.blockHideLabel : texts.blockShowLabel;
 		}
 
-		toggle.addEventListener( 'change', function () {
-			contentShown = false;
-			syncNotice( true );
+		contentToggle.addEventListener( 'click', function () {
+			contentShown = ! contentShown;
+			syncNotice();
 			syncCanvas();
 		} );
-		document.addEventListener( CODE_CHANGE_EVENT, function () {
-			const nowNeedsTemplate = pageNeedsTemplate();
-
-			if ( nowNeedsTemplate !== needsTemplate ) {
-				needsTemplate = nowNeedsTemplate;
-				syncNotice( false );
-			}
+		toggle.addEventListener( 'change', function () {
+			contentShown = false;
+			syncNoticeVisibility( true );
+			syncNotice();
+			syncCanvas();
 		} );
 		window.wp.data.subscribe( syncEditor );
-		syncNotice( true );
+		syncNotice();
 		syncCanvas();
 	}
 
@@ -498,8 +485,6 @@
 		function sync() {
 			const hide = toggle.checked && ! contentShown;
 
-			notice.hidden = ! toggle.checked;
-
 			if ( ! content ) {
 				return;
 			}
@@ -510,7 +495,7 @@
 		}
 
 		if ( content ) {
-			contentToggle.hidden = false;
+			contentActions.hidden = false;
 			contentToggle.setAttribute( 'aria-controls', 'postdivrich' );
 			contentToggle.addEventListener( 'click', function () {
 				contentShown = ! contentShown;
@@ -523,6 +508,7 @@
 
 		toggle.addEventListener( 'change', function () {
 			contentShown = false;
+			syncNoticeVisibility( true );
 			sync();
 		} );
 		sync();
