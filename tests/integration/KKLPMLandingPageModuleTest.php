@@ -1225,7 +1225,8 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	 *
 	 * Block themes render their header/footer template parts instead of calling the classic
 	 * get_header()/get_footer(). The parts are rendered before wp_head(), like core's
-	 * template-canvas.php, so that block assets they enqueue can be printed in the document head.
+	 * template-canvas.php, so that block assets they enqueue can be printed in the document head. The landing HTML
+	 * goes in a plain wrapper: a main element there would nest with the one of a starter template or of the theme.
 	 *
 	 * @return void
 	 */
@@ -1261,7 +1262,9 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		// No get_header/get_footer event: the classic theme wrappers are never called.
 		$this->assertSame( array( 'header-part', 'footer-part', 'wp_head', 'wp_footer' ), $events );
 		$this->assertStringContainsString( 'class="kklpm-theme-header"', $markup );
-		$this->assertStringContainsString( 'class="kklpm-landing-content"', $markup );
+		// A plain wrapper, not a main landmark: the landing HTML or the theme brings its own, and two would nest.
+		$this->assertStringContainsString( '<div class="kklpm-landing-content">', $markup );
+		$this->assertSame( 0, substr_count( $markup, '<main' ) );
 		$this->assertStringContainsString( 'class="kklpm-theme-footer"', $markup );
 		$this->assertMatchesRegularExpression( '/^\s*<!DOCTYPE html>/i', $markup );
 		$this->assertSame( 1, substr_count( $markup, '<head>' ) );

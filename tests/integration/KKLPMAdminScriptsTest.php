@@ -12,11 +12,12 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 
 	/**
 	 * Packages the meta box script needs in the block editor only: the editor stores, read to update the notice in
-	 * the box and to follow the save of the meta boxes. The notices package is no longer used.
+	 * the box, and the API fetch package, whose middleware sees whether the save of the meta boxes succeeded. The
+	 * notices package is no longer used.
 	 *
 	 * @var string[]
 	 */
-	const BLOCK_EDITOR_DEPENDENCIES = array( 'wp-data' );
+	const BLOCK_EDITOR_DEPENDENCIES = array( 'wp-api-fetch', 'wp-data' );
 
 	/**
 	 * Log in an administrator and start from a clean script queue.
@@ -71,8 +72,8 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * In the block editor the meta box script depends on the data package, which it uses to update the notice in
-	 * the box; in the classic editor it loads without it. In both editors it announces the notice through wp-a11y
+	 * In the block editor the meta box script depends on the data and API fetch packages, which it uses to update the
+	 * notice in the box and to follow the save of the meta boxes; in the classic editor it loads without them. In both editors it announces the notice through wp-a11y
 	 * when Landing Page is enabled, and never uses the notices store of the block editor.
 	 *
 	 * @return void

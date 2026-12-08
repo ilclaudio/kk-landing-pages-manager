@@ -159,7 +159,7 @@ async function leaveEditor( page ) {
 }
 
 test( 'leaving with unsaved changes of the Landing Page box asks for confirmation', async ( { context } ) => {
-	// Two block editor loads and a save.
+	// Two block editor loads, a failed save and a save.
 	test.slow();
 
 	const landing = createPage( 'unsaved', { enabled: true, html: HTML } );
@@ -179,6 +179,16 @@ test( 'leaving with unsaved changes of the Landing Page box asks for confirmatio
 	await page.keyboard.type( 'Not saved yet' );
 	expect( await leaveEditor( page ) ).not.toBeNull();
 	expect( page.isClosed() ).toBe( false );
+
+	// The save of the box fails (the post itself is saved): the code is still not saved, and the browser still asks.
+	const failBoxSave = ( route ) => ( 'POST' === route.request().method() ? route.fulfill( { status: 500, body: '' } ) : route.continue() );
+	await page.route( /meta-box-loader=1/, failBoxSave );
+	const failedSave = page.waitForResponse( ( response ) => response.url().includes( 'meta-box-loader=1' ) && 'POST' === response.request().method() );
+	await page.getByRole( 'region', { name: 'Editor top bar' } ).getByRole( 'button', { name: /^(Save|Update)$/ } ).click();
+	expect( ( await failedSave ).status() ).toBe( 500 );
+	await page.waitForFunction( () => ! window.wp.data.select( 'core/edit-post' ).isSavingMetaBoxes() );
+	expect( await leaveEditor( page ) ).not.toBeNull();
+	await page.unroute( /meta-box-loader=1/, failBoxSave );
 
 	// Saved: nothing left to lose.
 	await savePage( page );

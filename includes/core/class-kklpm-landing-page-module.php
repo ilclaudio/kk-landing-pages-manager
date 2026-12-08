@@ -105,8 +105,9 @@ class KKLPM_Landing_Page_Module {
 			return;
 		}
 
-		// The notice is announced when Landing Page is enabled; the block editor stores keep it up to date there.
-		$dependencies = $screen->is_block_editor() ? array( 'wp-a11y', 'wp-data' ) : array( 'wp-a11y' );
+		// The notice is announced when Landing Page is enabled; the block editor stores keep it up to date there, and
+		// the API fetch package tells whether the save of the meta boxes succeeded.
+		$dependencies = $screen->is_block_editor() ? array( 'wp-a11y', 'wp-api-fetch', 'wp-data' ) : array( 'wp-a11y' );
 		$code_editors = $this->enqueue_code_editors();
 
 		if ( ! empty( $code_editors ) ) {

@@ -52,7 +52,10 @@
 	 * the last save, so a change set back does not count. The browser shows its own "Leave site?" dialog, whose text
 	 * cannot be changed.
 	 *
-	 * Block editor: the values sent with a save of the meta boxes become the saved ones once that save ends.
+	 * Block editor: the values sent with a save of the meta boxes become the saved ones once that save succeeds. The
+	 * editor reports the end of a failed save as it does a successful one (isSavingMetaBoxes() turns false either
+	 * way), so the answer is read from the request itself, through a middleware of the API fetch package. A save
+	 * refused by the server with a successful answer (nonce, capability) cannot be told apart.
 	 * Classic editor: saving reloads the page, so submitting the form stops the warning, except for a preview, which
 	 * opens in another tab.
 	 */
@@ -80,22 +83,25 @@
 		} );
 
 		const inBlockEditor = document.body.classList.contains( 'block-editor-page' ) && window.wp && window.wp.data;
-		const editPost = inBlockEditor ? window.wp.data.select( 'core/edit-post' ) : null;
 
-		if ( editPost && editPost.isSavingMetaBoxes ) {
-			let saving = false;
-			let sent = saved;
+		if ( inBlockEditor && window.wp.apiFetch ) {
+			window.wp.apiFetch.use( function ( options, next ) {
+				const result = next( options );
+				const metaBoxUrl = window._wpMetaBoxUrl;
 
-			window.wp.data.subscribe( function () {
-				const nowSaving = editPost.isSavingMetaBoxes();
+				// The editor reads the form of the meta boxes just before this request: those are the values sent.
+				if ( metaBoxUrl && 'string' === typeof options.url && 0 === options.url.indexOf( metaBoxUrl ) ) {
+					const sent = boxValues();
 
-				if ( nowSaving && ! saving ) {
-					sent = boxValues();
-				} else if ( ! nowSaving && saving ) {
-					saved = sent;
+					result.then(
+						function () {
+							saved = sent;
+						},
+						function () {}
+					);
 				}
 
-				saving = nowSaving;
+				return result;
 			} );
 
 			return;

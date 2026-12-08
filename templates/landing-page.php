@@ -60,8 +60,12 @@ else :
 	<?php
 endif;
 ?>
-<?php if ( $kklpm_show_theme_header_footer ) : ?>
-	<main class="kklpm-landing-content">
+<?php
+// A plain wrapper, not a main landmark: the landing HTML (the starter templates have one) or the theme brings its
+// own main element, and a second one here would nest with it.
+if ( $kklpm_show_theme_header_footer ) :
+	?>
+	<div class="kklpm-landing-content">
 <?php endif; ?>
 <?php if ( '' !== trim( $kklpm_css_content ) ) : ?>
 	<style>
@@ -93,7 +97,7 @@ endif;
 	</script>
 <?php endif; ?>
 <?php if ( $kklpm_show_theme_header_footer ) : ?>
-	</main>
+	</div>
 <?php endif; ?>
 <?php
 if ( $kklpm_show_theme_header_footer ) :
