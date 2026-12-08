@@ -52,9 +52,42 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 **Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
 
-In the Landing Page box, select **Blank** or **Product launch** under **Start from a template**, then press **Insert template**. No template is selected initially. When the fields already contain code, the list is behind **Replace with a template…**. Inserting one fills HTML, CSS and JavaScript and asks for confirmation before replacing existing code. Save the page to keep it. The bundled templates use no external resources and keep their styles inside a `.lp` wrapper; replace example text and placeholder links before publishing.
+In the Landing Page box, select a template under **Start from a template**, then press **Insert template**. The plugin includes seven:
 
-Themes and plugins can change the list with the `kklpm_landing_templates` filter. Slugs use lowercase letters, digits, hyphens and underscores; entries without a label are ignored.
+- **Simple call to action**: a headline, a paragraph and a button.
+- **Launch with sign-up**: header, hero, three benefits, a sign-up section and a footer.
+- **Plugin showcase**: a plugin or an app already available, with screenshot, features, compatibility, optional plans, FAQ and download.
+- **Consultant – request a quote**: a professional or a service, with method, sample testimonials and a request for a quote.
+- **Workshop with registration**: a workshop with date and time zone, program, speaker, registration and a countdown. The countdown reads `data-start` and `data-end`; after the start it hides the registration.
+- **Mobile link card**: a business card for phones with large link buttons.
+- **Thank you – next steps**: a confirmation after a form or a purchase.
+
+ No template is selected initially. When the fields already contain code, the list is behind **Replace with a template…**. Inserting one fills HTML, CSS and JavaScript and asks for confirmation before replacing existing code. Save the page to keep it. The bundled templates use no external resources and no forms, and keep their styles inside a `.lp` wrapper. Replace example text and the links marked with a `Replace` comment before publishing.
+
+### Adding your own templates
+
+A template is a folder named after its slug (lowercase letters, digits, hyphens and underscores) with:
+
+- `index.html`: the content of the page body (required);
+- `style.css` and `script.js`: CSS without a `<style>` tag and JavaScript without a `<script>` tag (optional);
+- `template.json`: `label`, `description` and `order` (optional; without it the label comes from the slug, and templates without an order are listed last).
+
+```json
+{ "label": "Event", "description": "Date, venue and a registration button.", "order": 30 }
+```
+
+Put the folder in `kklpm-templates/` of your child theme, of your theme or of `wp-content/uploads/`. Do not add folders to the plugin itself: updates replace it. For a slug, the first folder found wins, in this order: child theme, parent theme, uploads, plugin. A folder with the slug of a bundled template replaces it.
+
+Templates contain raw HTML, CSS and JavaScript. They are offered only to users with the `unfiltered_html` capability and are inserted only on their request. The uploads folder is writable by the web server: to ignore it, remove it with the `kklpm_landing_template_paths` filter, which receives the folders scanned in order of precedence.
+
+```php
+add_filter( 'kklpm_landing_template_paths', function ( $paths ) {
+	$uploads = wp_upload_dir( null, false );
+	return array_values( array_diff( $paths, array( $uploads['basedir'] . '/kklpm-templates' ) ) );
+} );
+```
+
+Themes and plugins can also change the list from code with the `kklpm_landing_templates` filter. Slugs use lowercase letters, digits, hyphens and underscores; entries without a label are ignored.
 
 ```php
 add_filter( 'kklpm_landing_templates', function ( $templates ) {
@@ -65,7 +98,7 @@ add_filter( 'kklpm_landing_templates', function ( $templates ) {
 		'css'         => '.lp h1 { color: #1d4ed8; }',
 		'js'          => '',
 	);
-	unset( $templates['blank'] );
+	unset( $templates['simple-cta'] );
 	return $templates;
 } );
 ```

@@ -1,0 +1,5 @@
+{
+	"label": "Simple call to action",
+	"description": "A minimal page: a headline, a paragraph and a button, with colors in CSS variables.",
+	"order": 10
+}

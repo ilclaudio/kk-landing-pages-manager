@@ -789,8 +789,8 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 		$this->assertTrue( $box->get_attribute( 'hidden' ) );
 		$this->assertStringContainsString( 'Start from a template', $markup );
 		$this->assertStringContainsString( '<option value="" selected>— Choose a template —</option>', $markup );
-		$this->assertStringContainsString( '<option value="blank"', $markup );
-		$this->assertStringContainsString( '<option value="product-launch"', $markup );
+		$this->assertStringContainsString( '<option value="simple-cta"', $markup );
+		$this->assertStringContainsString( '<option value="launch-signup"', $markup );
 		$this->assertStringContainsString( 'A complete page: header, hero with calls to action', $markup );
 
 		$insert = new WP_HTML_Tag_Processor( $markup );

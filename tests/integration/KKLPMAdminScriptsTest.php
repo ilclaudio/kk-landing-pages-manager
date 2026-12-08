@@ -134,7 +134,7 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		$this->assertNotContains( 'code-editor', $this->meta_box_dependencies() );
 		$this->assertSame( array(), $this->inline_data( 'kklpmCodeEditors' ) );
 		// The starter templates work with plain fields too.
-		$this->assertArrayHasKey( 'product-launch', $this->inline_data( 'kklpmLandingTemplates' ) );
+		$this->assertArrayHasKey( 'launch-signup', $this->inline_data( 'kklpmLandingTemplates' ) );
 
 		// Without unfiltered_html: an Editor on a site that disallows it is simulated by removing the capability.
 		wp_deregister_script( 'kklpm-landing-meta-box' );
@@ -164,9 +164,9 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		( new KKLPM_Landing_Page_Module() )->enqueue_meta_box_script( 'post.php' );
 
 		$templates = $this->inline_data( 'kklpmLandingTemplates' );
-		$this->assertSame( array( 'blank', 'product-launch' ), array_keys( $templates ) );
-		$this->assertSame( array( 'html', 'css', 'js' ), array_keys( $templates['product-launch'] ) );
-		$this->assertStringStartsWith( '<div class="lp">', $templates['product-launch']['html'] );
+		$this->assertSame( array( 'simple-cta', 'launch-signup' ), array_slice( array_keys( $templates ), 0, 2 ) );
+		$this->assertSame( array( 'html', 'css', 'js' ), array_keys( $templates['launch-signup'] ) );
+		$this->assertStringStartsWith( '<div class="lp">', $templates['launch-signup']['html'] );
 	}
 
 	/**

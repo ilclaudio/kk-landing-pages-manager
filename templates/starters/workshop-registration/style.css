@@ -1,0 +1,196 @@
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. */
+.lp {
+	--lp-text: #1e1e1e;
+	--lp-muted: #50575e;
+	--lp-background: #ffffff;
+	--lp-surface: #f3f5f9;
+	--lp-accent: #0f6b74;
+	--lp-accent-dark: #0a4d54;
+	--lp-accent-text: #ffffff;
+	--lp-radius: 0.5rem;
+	--lp-width: 56rem;
+
+	color: var(--lp-text);
+	background: var(--lp-background);
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	line-height: 1.6;
+}
+
+.lp *,
+.lp *::before,
+.lp *::after {
+	box-sizing: border-box;
+}
+
+.lp [hidden] {
+	display: none !important;
+}
+
+.lp h1,
+.lp h2 {
+	margin: 0 0 1rem;
+	line-height: 1.2;
+}
+
+.lp-container {
+	max-width: var(--lp-width);
+	margin: 0 auto;
+	padding: 0 1.5rem;
+}
+
+.lp-hero {
+	padding: 5rem 0 4rem;
+	text-align: center;
+}
+
+.lp-hero h1 {
+	max-width: 22ch;
+	margin-right: auto;
+	margin-left: auto;
+	font-size: clamp(2.25rem, 6vw, 3.25rem);
+}
+
+.lp-eyebrow {
+	margin: 0 0 0.75rem;
+	color: var(--lp-accent-dark);
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.lp-lead {
+	max-width: 40rem;
+	margin: 0 auto 2rem;
+	color: var(--lp-muted);
+	font-size: 1.2rem;
+}
+
+/* Date, time and time zone: the essential information, readable without JavaScript. */
+.lp-when {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0 0 1rem;
+	padding: 1rem 1.5rem;
+	border-radius: var(--lp-radius);
+	background: var(--lp-surface);
+	font-size: 1.2rem;
+	font-weight: 700;
+}
+
+.lp-zone {
+	color: var(--lp-muted);
+	font-size: 1rem;
+	font-weight: 400;
+}
+
+.lp-countdown {
+	margin: 0 0 2rem;
+	color: var(--lp-accent-dark);
+	font-weight: 600;
+}
+
+.lp-actions {
+	margin: 0;
+}
+
+.lp-button {
+	display: inline-block;
+	padding: 0.75rem 1.5rem;
+	border: 2px solid var(--lp-accent);
+	border-radius: var(--lp-radius);
+	color: var(--lp-accent-text);
+	background: var(--lp-accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.lp-button:hover {
+	border-color: var(--lp-accent-dark);
+	background: var(--lp-accent-dark);
+}
+
+.lp-button:focus-visible {
+	outline: 3px solid var(--lp-text);
+	outline-offset: 3px;
+}
+
+.lp-button--light {
+	border-color: var(--lp-accent-text);
+	color: var(--lp-accent-dark);
+	background: var(--lp-accent-text);
+}
+
+.lp-button--light:hover {
+	color: var(--lp-accent-text);
+	background: transparent;
+}
+
+.lp-button--light:focus-visible {
+	outline-color: var(--lp-accent-text);
+}
+
+.lp-section {
+	padding: 3.5rem 0;
+}
+
+.lp-section--alt {
+	background: var(--lp-surface);
+}
+
+.lp-program {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lp-program li {
+	display: flex;
+	gap: 1rem;
+	padding: 0.75rem 0;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.lp-time {
+	min-width: 3.5rem;
+	color: var(--lp-accent-dark);
+	font-weight: 700;
+}
+
+.lp-speaker {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1.5rem;
+}
+
+.lp-speaker > div {
+	flex: 1 1 18rem;
+}
+
+.lp-speaker p {
+	margin: 0;
+}
+
+.lp-avatar {
+	display: grid;
+	width: 6rem;
+	height: 6rem;
+	border-radius: 50%;
+	color: var(--lp-accent-text);
+	background: var(--lp-accent);
+	font-size: 1.75rem;
+	font-weight: 700;
+	place-items: center;
+	object-fit: cover;
+}
+
+.lp-cta {
+	color: var(--lp-accent-text);
+	background: var(--lp-accent-dark);
+	text-align: center;
+}
+
+.lp-cta p {
+	margin: 0 0 1rem;
+}

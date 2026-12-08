@@ -1,0 +1,94 @@
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. */
+.lp {
+	--lp-text: #1e1e1e;
+	--lp-muted: #50575e;
+	--lp-background: #ffffff;
+	--lp-surface: #f4f6fb;
+	--lp-accent: #1f7a4d;
+	--lp-accent-dark: #155c39;
+	--lp-accent-text: #ffffff;
+	--lp-radius: 0.5rem;
+
+	color: var(--lp-text);
+	background: var(--lp-surface);
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	line-height: 1.6;
+}
+
+.lp *,
+.lp *::before,
+.lp *::after {
+	box-sizing: border-box;
+}
+
+.lp-main {
+	padding: 4rem 1.5rem;
+}
+
+.lp-thanks {
+	max-width: 36rem;
+	margin: 0 auto;
+	padding: 2.5rem 2rem;
+	border-radius: var(--lp-radius);
+	background: var(--lp-background);
+	box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.06);
+	text-align: center;
+}
+
+.lp-icon {
+	color: var(--lp-accent);
+}
+
+.lp h1,
+.lp h2 {
+	margin: 1rem 0;
+	line-height: 1.2;
+}
+
+.lp h1 {
+	font-size: clamp(2rem, 6vw, 2.75rem);
+}
+
+.lp h2 {
+	margin-top: 2rem;
+	font-size: 1.25rem;
+}
+
+.lp-lead {
+	margin: 0;
+	color: var(--lp-muted);
+	font-size: 1.125rem;
+}
+
+.lp-steps {
+	margin: 0;
+	padding-left: 1.25rem;
+	text-align: left;
+}
+
+.lp-steps li + li {
+	margin-top: 0.75rem;
+}
+
+.lp-actions {
+	margin: 2rem 0 0;
+}
+
+.lp-button {
+	display: inline-block;
+	padding: 0.75rem 1.5rem;
+	border-radius: var(--lp-radius);
+	color: var(--lp-accent-text);
+	background: var(--lp-accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.lp-button:hover {
+	background: var(--lp-accent-dark);
+}
+
+.lp-button:focus-visible {
+	outline: 3px solid var(--lp-text);
+	outline-offset: 3px;
+}

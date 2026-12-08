@@ -21,7 +21,7 @@ Typical uses: campaigns, product launches, events and small microsites.
 = Features =
 
 * Turn any Page into a landing page from the Page editor, or start one from Pages > New landing page.
-* Start from a template: Blank or Product launch, ready to edit.
+* Start from a template: Simple call to action, Launch with sign-up, Plugin showcase, Consultant – request a quote, Workshop with registration (with a countdown), Mobile link card or Thank you – next steps, ready to edit.
 * Write the page in HTML, CSS and JavaScript fields, with the WordPress code editor: syntax highlighting, line numbers, search and error hints for JavaScript.
 * Show it on its own, without the theme, or inside the theme's header and footer.
 * Serve it on a subpath, a subdomain or an external domain.
@@ -78,11 +78,13 @@ Save the page after changing the code or display options, or inserting a templat
 
 = How do I use a starter template? =
 
-Choose Blank or Product launch in the Landing Page box and press Insert template. When the fields already contain code, open the list with Replace with a template…; replacing existing code requires confirmation. Edit the example text and placeholder links, then save. New and existing landing pages skip the WordPress pattern dialog without changing your preference for other pages.
+Choose a template in the Landing Page box and press Insert template. When the fields already contain code, open the list with Replace with a template…; replacing existing code requires confirmation. Edit the example text and the links marked with a Replace comment, then save. New and existing landing pages skip the WordPress pattern dialog without changing your preference for other pages.
 
 = Can I add my own starter templates? =
 
-Yes, with the `kklpm_landing_templates` filter: add an entry with a slug, `label`, `description`, `html` (content of the body), `css` and `js`. Unset an entry to remove a bundled template. Templates are offered only to users who can write HTML, CSS and JavaScript.
+Yes. Create a folder named after the template (lowercase letters, digits, hyphens, underscores) in `kklpm-templates/` of your child theme, of your theme or of `wp-content/uploads/`, with `index.html` (content of the body) and, optionally, `style.css`, `script.js` and `template.json` (`label`, `description`, `order`). Do not add folders to the plugin: updates replace it. For the same name, the child theme wins over the theme, the theme over uploads, uploads over the plugin, so a folder can replace a bundled template.
+
+Developers can change the folders scanned with the `kklpm_landing_template_paths` filter (for example to ignore uploads, which the web server can write to) and the list with the `kklpm_landing_templates` filter: add an entry with a slug, `label`, `description`, `html`, `css` and `js`, or unset one. Templates are offered only to users who can write HTML, CSS and JavaScript, and inserted only on their request.
 
 = What if a mapped path matches an existing page? =
 

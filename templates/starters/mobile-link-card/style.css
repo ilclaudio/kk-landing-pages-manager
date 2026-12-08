@@ -1,0 +1,115 @@
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. Designed for phones first. */
+.lp {
+	--lp-text: #1e1e1e;
+	--lp-muted: #50575e;
+	--lp-background: #f7f3ee;
+	--lp-card: #ffffff;
+	--lp-accent: #7a3e9d;
+	--lp-accent-dark: #5b2d76;
+	--lp-accent-text: #ffffff;
+	--lp-radius: 0.75rem;
+
+	color: var(--lp-text);
+	background: var(--lp-background);
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	line-height: 1.5;
+}
+
+.lp *,
+.lp *::before,
+.lp *::after {
+	box-sizing: border-box;
+}
+
+.lp-profile {
+	max-width: 28rem;
+	margin: 0 auto;
+	padding: 3rem 1.25rem;
+	text-align: center;
+}
+
+.lp-avatar {
+	display: grid;
+	width: 6rem;
+	height: 6rem;
+	margin: 0 auto 1rem;
+	border-radius: 50%;
+	color: var(--lp-accent-text);
+	background: var(--lp-accent);
+	font-size: 2rem;
+	font-weight: 700;
+	place-items: center;
+	object-fit: cover;
+}
+
+.lp h1 {
+	margin: 0;
+	font-size: 1.75rem;
+	line-height: 1.2;
+}
+
+.lp-role {
+	margin: 0.25rem 0 0;
+	color: var(--lp-accent-dark);
+	font-weight: 600;
+}
+
+.lp-bio {
+	margin: 1rem 0 2rem;
+	color: var(--lp-muted);
+}
+
+.lp-links,
+.lp-contacts {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lp-links li + li {
+	margin-top: 0.75rem;
+}
+
+/* Large buttons, easy to tap. */
+.lp-link {
+	display: block;
+	padding: 1rem;
+	border: 2px solid var(--lp-accent);
+	border-radius: var(--lp-radius);
+	color: var(--lp-accent-dark);
+	background: var(--lp-card);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.lp-link:hover {
+	color: var(--lp-accent-text);
+	background: var(--lp-accent);
+}
+
+.lp a:focus-visible {
+	outline: 3px solid var(--lp-text);
+	outline-offset: 3px;
+}
+
+.lp-contacts-title {
+	margin: 2.5rem 0 0.75rem;
+	font-size: 1rem;
+}
+
+.lp-contacts {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 1.25rem;
+}
+
+.lp-contacts a {
+	color: var(--lp-accent-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.lp-link {
+		transition: background-color 0.2s, color 0.2s;
+	}
+}

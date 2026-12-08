@@ -58,10 +58,10 @@ test( 'a template replaces the raw code only after a confirmation', async ( { pa
 	await expect( picker.select ).toHaveValue( '' );
 	await expect( picker.description ).toBeEmpty();
 	await expect( picker.insert ).toBeDisabled();
-	await picker.select.selectOption( { label: 'Blank' } );
+	await picker.select.selectOption( { label: 'Simple call to action' } );
 	await expect( picker.description ).toContainText( 'A minimal page' );
 	await expect( picker.insert ).toBeEnabled();
-	await picker.select.selectOption( { label: 'Product launch' } );
+	await picker.select.selectOption( { label: 'Launch with sign-up' } );
 	await expect( picker.description ).toContainText( 'A complete page' );
 
 	// The browser confirmation: dismissed first, accepted then.
@@ -151,7 +151,7 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 
 		// Empty fields: the notice points to the templates, and a template goes in without a confirmation.
 		await expect( notice.getByText( TEMPLATE_HINT ) ).toBeVisible();
-		await templateControls( box ).select.selectOption( { label: 'Blank' } );
+		await templateControls( box ).select.selectOption( { label: 'Simple call to action' } );
 		await templateControls( box ).insert.click();
 		await expect( controls.html ).toHaveValue( /Your headline/ );
 		expect( answers ).toEqual( [] );

@@ -1,0 +1,238 @@
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. */
+.lp {
+	--lp-text: #1e1e1e;
+	--lp-muted: #50575e;
+	--lp-background: #ffffff;
+	--lp-surface: #f6f4ef;
+	--lp-accent: #9a4a1c;
+	--lp-accent-dark: #763713;
+	--lp-accent-text: #ffffff;
+	--lp-radius: 0.5rem;
+	--lp-width: 64rem;
+
+	color: var(--lp-text);
+	background: var(--lp-background);
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	line-height: 1.6;
+}
+
+.lp *,
+.lp *::before,
+.lp *::after {
+	box-sizing: border-box;
+}
+
+.lp h1,
+.lp h2,
+.lp h3 {
+	margin: 0 0 1rem;
+	line-height: 1.2;
+}
+
+.lp-container {
+	max-width: var(--lp-width);
+	margin: 0 auto;
+	padding: 0 1.5rem;
+}
+
+/* Header */
+.lp-header {
+	border-bottom: 1px solid #dcdcde;
+}
+
+.lp-header__inner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-top: 1rem;
+	padding-bottom: 1rem;
+}
+
+.lp-brand {
+	font-size: 1.125rem;
+	font-weight: 700;
+}
+
+/* Buttons */
+.lp-button {
+	display: inline-block;
+	padding: 0.75rem 1.5rem;
+	border: 2px solid var(--lp-accent);
+	border-radius: var(--lp-radius);
+	color: var(--lp-accent-text);
+	background: var(--lp-accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.lp-button:hover {
+	border-color: var(--lp-accent-dark);
+	background: var(--lp-accent-dark);
+}
+
+.lp a:focus-visible {
+	outline: 3px solid var(--lp-text);
+	outline-offset: 3px;
+}
+
+.lp-button--small {
+	padding: 0.5rem 1rem;
+}
+
+.lp-button--ghost {
+	color: var(--lp-accent-dark);
+	background: transparent;
+}
+
+.lp-button--ghost:hover {
+	color: var(--lp-accent-text);
+}
+
+.lp-button--light {
+	border-color: var(--lp-accent-text);
+	color: var(--lp-accent-dark);
+	background: var(--lp-accent-text);
+}
+
+.lp-button--light:hover {
+	color: var(--lp-accent-text);
+	background: transparent;
+}
+
+.lp-cta a:focus-visible {
+	outline-color: var(--lp-accent-text);
+}
+
+/* Hero */
+.lp-hero {
+	padding: 5rem 0 4rem;
+}
+
+.lp-hero h1 {
+	max-width: 22ch;
+	font-size: clamp(2.25rem, 5vw, 3.25rem);
+}
+
+.lp-eyebrow {
+	margin: 0 0 0.75rem;
+	color: var(--lp-accent-dark);
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.lp-lead {
+	max-width: 40rem;
+	margin: 0 0 2rem;
+	color: var(--lp-muted);
+	font-size: 1.2rem;
+}
+
+.lp-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin: 0;
+}
+
+/* Sections */
+.lp-section {
+	padding: 4rem 0;
+}
+
+.lp-section--alt {
+	background: var(--lp-surface);
+}
+
+.lp-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	gap: 1.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lp-card {
+	margin: 0;
+	padding: 1.5rem;
+	border-radius: var(--lp-radius);
+	background: var(--lp-background);
+}
+
+.lp-card p {
+	margin: 0;
+	color: var(--lp-muted);
+}
+
+.lp-steps {
+	max-width: 44rem;
+	margin: 0;
+	padding-left: 1.25rem;
+}
+
+.lp-steps li + li {
+	margin-top: 0.75rem;
+}
+
+/* Testimonials */
+.lp-note {
+	margin: -0.5rem 0 1.5rem;
+	color: var(--lp-muted);
+	font-style: italic;
+}
+
+.lp-quote blockquote {
+	margin: 0 0 1rem;
+	font-size: 1.125rem;
+}
+
+.lp-quote blockquote p {
+	color: var(--lp-text);
+}
+
+.lp-quote figcaption {
+	color: var(--lp-muted);
+	font-size: 0.875rem;
+}
+
+/* Contact */
+.lp-cta {
+	color: var(--lp-accent-text);
+	background: var(--lp-accent-dark);
+	text-align: center;
+}
+
+.lp-cta p {
+	margin: 0 0 1rem;
+}
+
+.lp-contacts {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 1.5rem;
+}
+
+.lp-contacts a {
+	color: var(--lp-accent-text);
+}
+
+.lp-footer {
+	padding: 2rem 0;
+	color: var(--lp-muted);
+	font-size: 0.875rem;
+	text-align: center;
+}
+
+.lp-footer p {
+	margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.lp-button {
+		transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+	}
+}
