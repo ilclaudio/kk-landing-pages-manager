@@ -78,12 +78,13 @@ class KKLPM_Domain_Router_Admin_Page {
 	}
 
 	/**
-	 * Registers the plugin settings page.
+	 * Registers the router screen in the Landing Pages menu.
 	 *
 	 * @return void
 	 */
 	public function register_menu() {
-		$this->page_hook = (string) add_options_page(
+		$this->page_hook = (string) add_submenu_page(
+			KKLPM_Landing_Pages_Admin::MENU_SLUG,
 			__( 'Landing Domain Router', 'kk-landing-pages-manager' ),
 			__( 'Landing Domain Router', 'kk-landing-pages-manager' ),
 			self::CAPABILITY,
@@ -1053,7 +1054,7 @@ class KKLPM_Domain_Router_Admin_Page {
 				),
 				$args
 			),
-			admin_url( 'options-general.php' )
+			admin_url( 'admin.php' )
 		);
 	}
 

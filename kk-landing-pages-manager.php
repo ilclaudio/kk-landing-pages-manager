@@ -27,6 +27,7 @@ require_once KKLPM_PLUGIN_DIR . 'includes/core/class-kklpm-landing-page-meta.php
 require_once KKLPM_PLUGIN_DIR . 'includes/core/class-kklpm-landing-page-view.php';
 require_once KKLPM_PLUGIN_DIR . 'includes/core/class-kklpm-landing-templates.php';
 require_once KKLPM_PLUGIN_DIR . 'includes/core/class-kklpm-landing-page-module.php';
+require_once KKLPM_PLUGIN_DIR . 'includes/core/class-kklpm-landing-pages-admin.php';
 require_once KKLPM_PLUGIN_DIR . 'includes/core/class-kklpm-plugin.php';
 require_once KKLPM_PLUGIN_DIR . 'includes/domain-router/class-kklpm-domain-map-repository.php';
 require_once KKLPM_PLUGIN_DIR . 'includes/domain-router/class-kklpm-domain-router-matcher.php';

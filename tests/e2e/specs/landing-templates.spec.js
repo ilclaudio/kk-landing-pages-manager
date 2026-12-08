@@ -131,7 +131,9 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 	} );
 
 	try {
-		await page.goto( '/wp-admin/edit.php?post_type=page' );
+		// The landing view of Pages opens the Landing Pages menu, with "New landing page" in it.
+		await page.goto( '/wp-admin/edit.php?post_type=page&kklpm_landing_pages=1' );
+		await expect( page.locator( '.subsubsub .current' ) ).toContainText( 'Landing pages' );
 		await page.locator( '#adminmenu' ).getByRole( 'link', { name: 'New landing page' } ).click();
 		await page.waitForURL( /post-new\.php\?post_type=page&kklpm_landing=1/ );
 

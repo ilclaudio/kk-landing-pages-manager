@@ -15,7 +15,7 @@ const { test, expect } = require( '@playwright/test' );
 const { createPage, createMapping, cleanupFixtures } = require( '../support/wp' );
 const { ANONYMOUS } = require( '../support/editor' );
 
-const SCREEN = '/wp-admin/options-general.php?page=kklpm-domain-router';
+const SCREEN = '/wp-admin/admin.php?page=kklpm-domain-router';
 
 // Confirmation and cancellation must also work without browser scripting.
 test.use( { javaScriptEnabled: false } );
@@ -42,6 +42,13 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 	const row = ( value ) => page.getByRole( 'row' ).filter( { has: page.getByRole( 'cell', { name: value, exact: true } ) } );
 
 	try {
+		// Reached from the Landing Pages menu, where the new landing is listed with its state.
+		await page.goto( '/wp-admin/admin.php?page=kklpm-landing-pages' );
+		await expect( page ).toHaveURL( /edit\.php\?post_type=page&kklpm_landing_pages=1/ );
+		await expect( page.getByRole( 'row' ).filter( { hasText: 'KKLPM E2E router landing' } ) ).toContainText( 'Landing page' );
+		await page.locator( '#adminmenu' ).getByRole( 'link', { name: 'Landing Domain Router' } ).click();
+		await expect( page ).toHaveURL( /admin\.php\?page=kklpm-domain-router$/ );
+
 		// Create.
 		await page.goto( SCREEN );
 		await page.getByLabel( 'Type' ).selectOption( { label: 'Subpath' } );

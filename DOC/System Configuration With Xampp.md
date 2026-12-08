@@ -79,7 +79,7 @@ Optional HTTPS is outside this HTTP test procedure: configure a `:443` VirtualHo
 
 1. Keep WordPress **Address** and **Site Address** on the primary URL, `http://lpmanager.test`, for this root-installed setup. Do not change them to each alias. Save **Settings → Permalinks** after changing the primary URL or rewrite configuration.
 2. Create a disposable published Page, enable **Landing Page**, and set its HTML to `<p>Domain Router test</p>`.
-3. In **Settings → Landing Domain Router**, create the three mappings from section 2. Select that Page and enable **Active**. Choose an unused subpath; existing native content has priority.
+3. In **Landing Pages → Landing Domain Router**, create the three mappings from section 2. Select that Page and enable **Active**. Choose an unused subpath; existing native content has priority.
 4. Optionally add separate `external` mappings for `www.astronomy.net` and `www.landingpagemanager.net`, using the full hostname only. They must already reach this same WordPress installation.
 
 ## 5. Verify the three URL types

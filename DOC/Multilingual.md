@@ -18,7 +18,7 @@ An adapter class does not guarantee full integration with its plugin. For Transl
 ## Configuration
 
 1. Activate and configure one multilingual plugin and link the page translations.
-2. Create the mapping to the source page under **Settings → Landing Domain Router**.
+2. Create the mapping to the source page under **Landing Pages → Landing Domain Router**.
 3. Check HTML, CSS, JavaScript and rendering options on each translation: they are read from the page actually served, without content fallback to the source.
 
 The mapping form has no language field. The `lang` column in `{prefix}kklpm_landing_domain_map` remains for compatibility and does not drive routing.

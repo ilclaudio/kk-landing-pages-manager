@@ -60,24 +60,16 @@ server_name lpmanager.local *.lpmanager.local
 
 ### Validate and reload the running router
 
-Use the executable of the **router** process, not another site's nginx. Run the following in the same PowerShell session/account (administrator if process inspection is denied):
+From the plugin directory, open PowerShell **as administrator**, using the same Windows account that runs Local. The [reload utility](../utils/README.md) finds the **router** executable from its PID, without CIM or a fixed nginx version. First check the saved configuration:
 
 ```powershell
-$prefix = $router.Replace('\', '/')
-$process = Get-CimInstance Win32_Process -Filter "Name='nginx.exe'" |
-    Where-Object { $_.CommandLine -and $_.CommandLine.Replace('\', '/').Contains($prefix) } |
-    Select-Object -First 1
-if (-not $process -or -not $process.ExecutablePath) { throw 'Local router process not found.' }
-$nginx = $process.ExecutablePath
-& $nginx -p "$prefix/" -c "$prefix/conf/nginx.conf" -t
-if ($LASTEXITCODE -ne 0) { throw 'Invalid configuration: restore the backup before continuing.' }
+powershell -NoProfile -ExecutionPolicy Bypass -File .\utils\reload-local-router.ps1 -CheckOnly
 ```
 
 Read the test output and resolve any conflicting-name warnings before reloading. Then run:
 
 ```powershell
-& $nginx -p "$prefix/" -c "$prefix/conf/nginx.conf" -s reload
-if ($LASTEXITCODE -ne 0) { throw 'Router reload failed: inspect its logs.' }
+powershell -NoProfile -ExecutionPolicy Bypass -File .\utils\reload-local-router.ps1
 ```
 
 Do not start a second nginx process. Restarting the site instead of reloading the router may erase the aliases.
@@ -88,7 +80,7 @@ Optional HTTPS is outside this HTTP test procedure: it requires a trusted local 
 
 1. Keep WordPress **Address** and **Site Address** on the primary URL, `http://lpmanager.local`, for this root-installed setup. Do not change them to each alias. Save **Settings → Permalinks** after changing the primary URL or rewrite configuration.
 2. Create a disposable published Page, enable **Landing Page**, and set its HTML to `<p>Domain Router test</p>`.
-3. In **Settings → Landing Domain Router**, create the three mappings from section 2. Select that Page and enable **Active**. Choose an unused subpath; existing native content has priority.
+3. In **Landing Pages → Landing Domain Router**, create the three mappings from section 2. Select that Page and enable **Active**. Choose an unused subpath; existing native content has priority.
 4. Optionally add separate `external` mappings for `www.astronomy.net` and `www.landingpagemanager.net`, using the full hostname only. They must already reach this same WordPress installation.
 
 ## 5. Verify the three URL types

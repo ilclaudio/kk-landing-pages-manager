@@ -81,6 +81,55 @@ class KKLPM_Landing_Page_Meta {
 	}
 
 	/**
+	 * IDs of the pages that are landing pages, with the same rule as is_enabled().
+	 *
+	 * Pages with the flag saved as enabled, plus their translations that inherit it (never saved explicitly). Trashed
+	 * pages and auto-drafts are left out, as in the "All" view of the Pages list.
+	 *
+	 * @return int[] Page IDs, ascending.
+	 */
+	public static function get_enabled_page_ids() {
+		$explicit = get_posts(
+			array(
+				'post_type'        => 'page',
+				'post_status'      => 'any',
+				'fields'           => 'ids',
+				'nopaging'         => true,
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+				'lang'             => '', // Polylang: every language.
+				'meta_key'         => self::ENABLED, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Admin list only.
+				'meta_value'       => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Admin list only.
+			)
+		);
+		$ids      = array_map( 'intval', $explicit );
+		$adapter  = KKLPM_Language_Adapter_Resolver::get_active_adapter();
+		$langs    = array_filter( (array) $adapter->get_available_languages(), 'is_string' );
+
+		foreach ( $ids as $page_id ) {
+			foreach ( $langs as $lang ) {
+				$translated_id = $adapter->get_translated_page_id( $page_id, $lang );
+
+				if ( ! is_numeric( $translated_id ) || (int) $translated_id <= 0 || in_array( (int) $translated_id, $ids, true ) ) {
+					continue;
+				}
+
+				$translated_id = (int) $translated_id;
+				$status        = get_post_status( $translated_id );
+
+				if ( 'page' === get_post_type( $translated_id ) && ! in_array( $status, array( false, 'trash', 'auto-draft' ), true ) && self::is_enabled( $translated_id ) ) {
+					$ids[] = $translated_id;
+				}
+			}
+		}
+
+		$ids = array_values( array_unique( $ids ) );
+		sort( $ids );
+
+		return $ids;
+	}
+
+	/**
 	 * Whether the theme header/footer should wrap the landing page.
 	 *
 	 * @param int $post_id Post ID.

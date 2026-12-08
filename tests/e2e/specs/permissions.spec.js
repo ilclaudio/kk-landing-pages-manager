@@ -31,10 +31,13 @@ test( 'an Editor manages landing pages but cannot reach the Domain Router', asyn
 		await expect( controls.html ).toBeEnabled();
 		await expect( controls.html ).toHaveValue( '<main><h1>KKLPM E2E editor landing</h1></main>' );
 
-		await page.goto( '/wp-admin/' );
-		await expect( page.locator( '#adminmenu' ).getByRole( 'link', { name: 'Landing Domain Router' } ) ).toHaveCount( 0 );
+		// The Landing Pages menu without the router entry.
+		await page.goto( '/wp-admin/edit.php?post_type=page&kklpm_landing_pages=1' );
+		const menu = page.locator( '#adminmenu' );
+		await expect( menu.getByRole( 'link', { name: 'All landing pages' } ) ).toBeVisible();
+		await expect( menu.getByRole( 'link', { name: 'Landing Domain Router' } ) ).toHaveCount( 0 );
 
-		const response = await page.goto( '/wp-admin/options-general.php?page=kklpm-domain-router' );
+		const response = await page.goto( '/wp-admin/admin.php?page=kklpm-domain-router' );
 		expect( response.status() ).toBe( 403 );
 		await expect( page.getByText( 'Sorry, you are not allowed to access this page.' ) ).toBeVisible();
 	} finally {

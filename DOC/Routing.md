@@ -78,7 +78,7 @@ The mapping screen flags unpublished targets and disabled landing mode without b
 
 ## Managing mappings
 
-Open **Settings → Landing Domain Router** to add or edit mappings.
+Open **Landing Pages → Landing Domain Router** to add or edit mappings.
 
 - **Edit mapping** opens the route settings, highlights its row and identifies the address being edited. **Cancel** returns to the creation form. **Edit page** opens the target Page when you have permission to edit it.
 - A rejected save keeps the entered values and edit mode, unless the mapping no longer exists. Invalid Value or Page fields are marked when the error concerns them.

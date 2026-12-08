@@ -522,7 +522,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/private', 'page_id' => $private, 'active' => 0 ) );
 
 		// Core filters list_pages on its privacy screen and needs a current screen, as in the real admin.
-		set_current_screen( 'settings_page_' . KKLPM_Domain_Router_Admin_Page::PAGE_SLUG );
+		set_current_screen( 'landing-pages_page_' . KKLPM_Domain_Router_Admin_Page::PAGE_SLUG );
 
 		// Add mode: statuses in the select, warning present but hidden and not referenced.
 		ob_start();

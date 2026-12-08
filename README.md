@@ -16,7 +16,7 @@ Typical uses: campaigns, product launches, events and small microsites. The plug
 1. Upload the plugin ZIP through **Plugins → Add New → Upload Plugin**, then activate it.
 2. Create a Page named “Promo demo”, open **Landing Page** and check **Enable Landing Page**.
 3. Enter `<h1>My first landing page</h1>` in HTML, leave both rendering options unchecked and publish. Raw HTML/CSS/JS editing requires `unfiltered_html`, normally available to Administrators and Editors on single-site WordPress.
-4. Under **Settings → Landing Domain Router**, add an active `subpath` mapping with value `/promo` and select that Page. Choose a path not already used by native content.
+4. Under **Landing Pages → Landing Domain Router**, add an active `subpath` mapping with value `/promo` and select that Page. Choose a path not already used by native content.
 5. Use **Copy link** in the mapping list, then open the copied address in a private browser window. Expect the heading, the mapped address retained in the browser and no theme header/footer. Follow the slash convention shown by Copy link.
 
 No extra DNS record is needed for this subpath example. For a subdomain or external domain, configure DNS, the web server and HTTPS first; use a hostname without a scheme, port or path. Keep the primary WordPress addresses unchanged.
@@ -33,8 +33,8 @@ Save the page to keep changes to the code or display options. The browser asks f
 
 | | |
 | --- | --- |
-| ![Landing Page box in the Page editor](assets/screenshots/screenshot-1.png) | ![Add Mapping form in Settings → Landing Domain Router](assets/screenshots/screenshot-2.png) |
-| Landing Page box in the Page editor: enable the landing page, choose the display options and add custom HTML, CSS and JavaScript. | **Settings → Landing Domain Router**: add a subpath, subdomain or external domain mapping and optionally mark it as canonical. |
+| ![Landing Page box in the Page editor](assets/screenshots/screenshot-1.png) | ![Add Mapping form in Landing Pages → Landing Domain Router](assets/screenshots/screenshot-2.png) |
+| Landing Page box in the Page editor: enable the landing page, choose the display options and add custom HTML, CSS and JavaScript. | **Landing Pages → Landing Domain Router**: add a subpath, subdomain or external domain mapping and optionally mark it as canonical. |
 | ![Mapping list](assets/screenshots/screenshot-3.png) | ![Isolated landing page](assets/screenshots/screenshot-4.png) |
 | Mapping list with type, address, target page, canonical flag, status and quick actions such as **Copy link**. | An isolated landing page rendered without the theme layout. |
 
@@ -50,7 +50,9 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 ## Starter templates
 
-**Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
+The **Landing Pages** menu groups **All landing pages**, **New landing page** and, for administrators, **Landing Domain Router**. Landing pages stay WordPress Pages: **All landing pages** opens the **Landing pages** view of the Pages list, and every landing page shows "— Landing page" next to its title. Translations that inherit Enable Landing Page from their source page are included.
+
+**Landing Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
 
 In the Landing Page box, select a template under **Start from a template**, then press **Insert template**. The plugin includes seven:
 

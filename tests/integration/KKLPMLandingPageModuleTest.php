@@ -864,35 +864,27 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the "New landing page" entry under Pages and on the Plugins screen needs both the landing capability
-	 * and the right to create pages.
+	 * Ensures the "New landing page" link on the Plugins screen needs both the landing capability and the right to
+	 * create pages. The menu entry is covered by KKLPMLandingPagesAdminTest.
 	 *
 	 * @return void
 	 */
-	public function test_new_landing_page_menu_and_plugin_link_need_landing_capability() {
-		global $submenu;
-
+	public function test_new_landing_plugin_link_needs_landing_capability() {
 		$this->create_page_for_administrator();
 		set_current_screen( 'dashboard' );
-		$slug = 'post-new.php?post_type=page&' . KKLPM_Landing_Page_Module::NEW_LANDING_ARG . '=1';
 
-		$this->module->register_new_landing_menu();
-		$this->assertContains( $slug, wp_list_pluck( $submenu['edit.php?post_type=page'] ?? array(), 2 ) );
 		$this->assertStringContainsString( 'New landing page', implode( ' ', ( new KKLPM_Plugin() )->add_plugin_action_links( array() ) ) );
 
-		$submenu['edit.php?post_type=page'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test reset of the admin menu.
 		$remove_landing = static function ( $caps, $cap ) {
 			return 'kklpm_manage_landing_pages' === $cap ? array( 'do_not_allow' ) : $caps;
 		};
 		add_filter( 'map_meta_cap', $remove_landing, 10, 2 );
 		try {
-			$this->module->register_new_landing_menu();
 			$links = ( new KKLPM_Plugin() )->add_plugin_action_links( array() );
 		} finally {
 			remove_filter( 'map_meta_cap', $remove_landing, 10 );
 			set_current_screen( 'front' );
 		}
-		$this->assertNotContains( $slug, wp_list_pluck( $submenu['edit.php?post_type=page'], 2 ) );
 		$this->assertStringNotContainsString( 'New landing page', implode( ' ', $links ) );
 	}
 

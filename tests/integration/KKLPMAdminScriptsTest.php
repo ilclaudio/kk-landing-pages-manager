@@ -204,13 +204,14 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 	public function test_router_script_is_enqueued_only_on_its_page_and_markup_has_no_inline_script() {
 		$page = new KKLPM_Domain_Router_Admin_Page();
 		set_current_screen( 'dashboard' );
+		( new KKLPM_Landing_Pages_Admin() )->register_menu();
 		$page->register_menu();
 
 		$page->enqueue_page_script( 'index.php' );
 		$this->assertFalse( wp_script_is( 'kklpm-domain-router-admin', 'enqueued' ) );
 		$this->assertFalse( wp_style_is( 'kklpm-domain-router-admin', 'enqueued' ) );
 
-		$page->enqueue_page_script( get_plugin_page_hookname( KKLPM_Domain_Router_Admin_Page::PAGE_SLUG, 'options-general.php' ) );
+		$page->enqueue_page_script( get_plugin_page_hookname( KKLPM_Domain_Router_Admin_Page::PAGE_SLUG, KKLPM_Landing_Pages_Admin::MENU_SLUG ) );
 		$this->assertTrue( wp_script_is( 'kklpm-domain-router-admin', 'enqueued' ) );
 		$this->assertTrue( wp_style_is( 'kklpm-domain-router-admin', 'enqueued' ) );
 

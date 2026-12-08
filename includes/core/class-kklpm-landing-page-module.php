@@ -45,7 +45,6 @@ class KKLPM_Landing_Page_Module {
 		add_action( 'save_post_page', array( $this, 'save_meta_box' ), 10, 2 );
 		add_filter( 'template_include', array( $this, 'filter_template_include' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_meta_box_script' ) );
-		add_action( 'admin_menu', array( $this, 'register_new_landing_menu' ) );
 	}
 
 	/**
@@ -64,28 +63,6 @@ class KKLPM_Landing_Page_Module {
 	 */
 	public static function can_create_landing() {
 		return current_user_can( 'edit_pages' ) && current_user_can( 'kklpm_manage_landing_pages' );
-	}
-
-	/**
-	 * Adds "New landing page" under Pages, after "Add New Page".
-	 *
-	 * The entry links to post-new.php with the argument that enables Landing Page; WordPress shows a menu slug
-	 * that names an admin file as a plain link, without a page callback.
-	 *
-	 * @return void
-	 */
-	public function register_new_landing_menu() {
-		if ( ! self::can_create_landing() ) {
-			return;
-		}
-
-		add_submenu_page(
-			'edit.php?post_type=page',
-			__( 'New landing page', 'kk-landing-pages-manager' ),
-			__( 'New landing page', 'kk-landing-pages-manager' ),
-			'edit_pages',
-			'post-new.php?post_type=page&' . self::NEW_LANDING_ARG . '=1'
-		);
 	}
 
 	/**

@@ -15,7 +15,7 @@ const AxeBuilder = require( '@axe-core/playwright' ).default;
 const { createPage, createMapping, cleanupFixtures } = require( '../support/wp' );
 const { ANONYMOUS, openLandingBox, landingControls, codeEditorOf } = require( '../support/editor' );
 
-const SCREEN = '/wp-admin/options-general.php?page=kklpm-domain-router';
+const SCREEN = '/wp-admin/admin.php?page=kklpm-domain-router';
 const WCAG = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
 
 /**

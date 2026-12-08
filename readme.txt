@@ -20,7 +20,8 @@ Typical uses: campaigns, product launches, events and small microsites.
 
 = Features =
 
-* Turn any Page into a landing page from the Page editor, or start one from Pages > New landing page.
+* Turn any Page into a landing page from the Page editor, or start one from Landing Pages > New landing page.
+* Find your landing pages in Landing Pages > All landing pages: a view of the Pages list, with "Landing page" next to each title.
 * Start from a template: Simple call to action, Launch with sign-up, Plugin showcase, Consultant – request a quote, Workshop with registration (with a countdown), Mobile link card or Thank you – next steps, ready to edit.
 * Write the page in HTML, CSS and JavaScript fields, with the WordPress code editor: syntax highlighting, line numbers, search and error hints for JavaScript.
 * Show it on its own, without the theme, or inside the theme's header and footer.
@@ -50,7 +51,7 @@ The plugin does not contact external services and does not collect data.
 
 1. Install and activate the plugin.
 2. Edit a Page, open the Landing Page box, check Enable Landing Page, add a title and enter your HTML (for example `<h1>Hello</h1>`) or insert a starter template, then publish.
-3. Optional: in Settings > Landing Domain Router, add a mapping, for example the subpath `/promo` pointing to that Page. Use Copy link to open it.
+3. Optional: in Landing Pages > Landing Domain Router, add a mapping, for example the subpath `/promo` pointing to that Page. Use Copy link to open it.
 
 A subpath needs no server changes. For a subdomain or an external domain, see the FAQ.
 
@@ -107,7 +108,7 @@ No. Landing page content and mappings are kept. Only the plugin's permissions ar
 == Screenshots ==
 
 1. The Landing Page box in the Page editor: enable the landing page, choose the display options and add custom HTML, CSS and JavaScript.
-2. Settings > Landing Domain Router: add a subpath, subdomain or external domain mapping and optionally mark it as canonical.
+2. Landing Pages > Landing Domain Router: add a subpath, subdomain or external domain mapping and optionally mark it as canonical.
 3. The mapping list with type, address, target page, canonical flag, status and quick actions such as Copy link.
 4. An isolated landing page rendered without the theme layout.
 

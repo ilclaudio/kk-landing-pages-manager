@@ -8,7 +8,7 @@
 const { test, expect } = require( '@playwright/test' );
 const { createPage, createMapping } = require( '../support/wp' );
 
-const SCREEN = '/wp-admin/options-general.php?page=kklpm-domain-router';
+const SCREEN = '/wp-admin/admin.php?page=kklpm-domain-router';
 
 test( 'conflicting mappings retain the form and allow an inactive replacement', async ( { page } ) => {
 	// Two fixture pages and a complete edit/create/toggle flow need more than the default minute on Windows.
