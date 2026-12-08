@@ -60,6 +60,26 @@ class KKLPM_Landing_Templates_Test extends TestCase {
 	}
 
 	/**
+	 * Shown on its own (body > .lp), a template has no browser margin around it; templates with a full background
+	 * fill the window. Inside the theme header and footer .lp is not a child of body, and neither rule applies.
+	 *
+	 * @return void
+	 */
+	public function test_bundled_templates_fill_the_page_only_when_shown_on_their_own() {
+		$full_background = array( 'mobile-link-card', 'simple-cta', 'thank-you-next-steps' );
+
+		foreach ( KKLPM_Landing_Templates::find_folders( array( KKLPM_Landing_Templates::get_bundled_root() ) ) as $slug => $folder ) {
+			$css = KKLPM_Landing_Templates::read_folder( $folder )['css'];
+
+			$this->assertMatchesRegularExpression( '/body:has\(> \.lp\)\s*\{\s*margin:\s*0;\s*\}/', $css, $slug );
+			$fills = 1 === preg_match( '/body:has\(> \.lp\) > \.lp\s*\{[^}]*min-height:\s*100vh;/', $css );
+			$this->assertSame( in_array( $slug, $full_background, true ), $fills, 'Full height of ' . $slug );
+			// Never on .lp itself: inside the theme the page would grow past its footer.
+			$this->assertDoesNotMatchRegularExpression( '/(^|\})\s*\.lp\s*\{[^}]*min-height/', $css, $slug );
+		}
+	}
+
+	/**
 	 * Bundled templates are examples: no form that looks like it sends something, and every placeholder link (#)
 	 * comes with a comment, on the line before, that says what to put there.
 	 *

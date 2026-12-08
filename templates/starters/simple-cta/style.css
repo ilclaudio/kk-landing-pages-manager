@@ -1,10 +1,12 @@
-/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. */
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. The body:has(> .lp) rules
+ * apply only when the landing is shown on its own, without the theme. */
 .lp {
 	--lp-text: #1e1e1e;
-	--lp-background: #ffffff;
+	--lp-muted: #50575e;
+	--lp-background: #eef2fb;
 	--lp-accent: #2f5bd3;
 	--lp-accent-text: #ffffff;
-	--lp-width: 60rem;
+	--lp-width: 40rem;
 
 	color: var(--lp-text);
 	background: var(--lp-background);
@@ -18,16 +20,43 @@
 	box-sizing: border-box;
 }
 
+/* On its own: no browser margin around the page. */
+body:has(> .lp) {
+	margin: 0;
+}
+
+/* On its own: the band fills the window and the content sits in the middle. */
+body:has(> .lp) > .lp {
+	display: flex;
+	align-items: center;
+	min-height: 100vh;
+}
+
+.lp-main {
+	width: 100%;
+}
+
 .lp-section {
 	max-width: var(--lp-width);
 	margin: 0 auto;
-	padding: 4rem 1.5rem;
+	padding: 5rem 1.5rem;
+	text-align: center;
 }
 
 .lp h1 {
 	margin: 0 0 1rem;
 	font-size: clamp(2rem, 5vw, 3rem);
 	line-height: 1.2;
+}
+
+.lp-section p {
+	margin: 0 0 2rem;
+	color: var(--lp-muted);
+	font-size: 1.125rem;
+}
+
+.lp-section p:last-child {
+	margin-bottom: 0;
 }
 
 .lp-button {

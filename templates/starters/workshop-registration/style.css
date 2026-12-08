@@ -1,4 +1,5 @@
-/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. */
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. The body:has(> .lp) rules
+ * apply only when the landing is shown on its own, without the theme. */
 .lp {
 	--lp-text: #1e1e1e;
 	--lp-muted: #50575e;
@@ -20,6 +21,11 @@
 .lp *::before,
 .lp *::after {
 	box-sizing: border-box;
+}
+
+/* On its own: no browser margin around the page. */
+body:has(> .lp) {
+	margin: 0;
 }
 
 .lp [hidden] {

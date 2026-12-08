@@ -1,4 +1,5 @@
-/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. */
+/* Every rule is scoped to .lp, so the theme header and footer keep their own styles. The body:has(> .lp) rules
+ * apply only when the landing is shown on its own, without the theme. */
 .lp {
 	--lp-text: #1e1e1e;
 	--lp-muted: #50575e;
@@ -20,6 +21,11 @@
 .lp *::before,
 .lp *::after {
 	box-sizing: border-box;
+}
+
+/* On its own: no browser margin around the page. */
+body:has(> .lp) {
+	margin: 0;
 }
 
 .lp h1,
@@ -110,9 +116,66 @@
 	padding: 5rem 0 4rem;
 }
 
+.lp-hero__inner {
+	display: grid;
+	gap: 3rem;
+	align-items: center;
+}
+
+@media (min-width: 56rem) {
+	.lp-hero__inner {
+		grid-template-columns: 3fr 2fr;
+	}
+}
+
 .lp-hero h1 {
 	max-width: 22ch;
 	font-size: clamp(2.25rem, 5vw, 3.25rem);
+}
+
+.lp .lp-hero__card {
+	border: 1px solid #dcdcde;
+	border-top: 4px solid var(--lp-accent);
+	background: var(--lp-surface);
+}
+
+.lp-hero__card h2 {
+	margin: 0 0 0.5rem;
+	font-size: 1.25rem;
+}
+
+.lp .lp-hero__card > p {
+	margin: 0 0 1rem;
+	color: var(--lp-muted);
+}
+
+.lp-hours {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.25rem 1rem;
+	margin: 0 0 1rem;
+	font-size: 0.9375rem;
+}
+
+.lp-hours dt {
+	font-weight: 600;
+}
+
+.lp-hours dd {
+	margin: 0;
+	color: var(--lp-muted);
+}
+
+.lp-hero__contacts {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+}
+
+.lp-hero__contacts a {
+	color: var(--lp-accent-dark);
+	font-weight: 600;
 }
 
 .lp-eyebrow {
