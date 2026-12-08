@@ -37,6 +37,7 @@ phpunit-integration.xml
 
 # Code quality and release tooling
 bin
+utils
 build
 phpcs.xml.dist
 phpstan.neon.dist

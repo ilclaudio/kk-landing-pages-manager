@@ -135,6 +135,7 @@ Translations come from WordPress.org language packs (text domain `kk-landing-pag
 | [Multilingual behavior](DOC/Multilingual.md) | Adapter support, translations and language selection |
 | [Apache on Linux](DOC/System%20Configuration%20With%20Apache%20On%20Linux.md) | Server, DNS and public HTTPS configuration |
 | [Local on Windows](DOC/System%20Configuration%20On%20Local.md) | Local HTTP setup and routing checks |
+| [Local router utility](utils/README.md) | Check and reload Local's nginx after saving HTTP aliases |
 | [XAMPP on Windows](DOC/System%20Configuration%20With%20Xampp.md) | Apache virtual hosts and local HTTP checks |
 
 ## Development
@@ -169,6 +170,16 @@ Each Docker suite has its own wp-env environment. The test commands create it on
 | E2E | `.wp-env.e2etest.json` | http://localhost:8892 | `npm run env:e2e:start` / `env:e2e:stop` / `env:e2e:destroy` |
 
 On Windows, run them from PowerShell or Git Bash, not from WSL on a Windows drive.
+
+### Reload the Local router on Windows
+
+After saving HTTP aliases, run from this directory in PowerShell **as administrator**, using the account that runs Local:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\utils\reload-local-router.ps1
+```
+
+The utility finds the running router's nginx executable and checks the configuration before requesting a reload. Add `-CheckOnly` to validate without reloading, or `-WhatIf` to inspect without invoking nginx. It does not edit aliases, `hosts` or certificates. Local may remove manual aliases when it regenerates its configuration; reloading alone does not restore them. See the [utility instructions](utils/README.md) and [Local guide](DOC/System%20Configuration%20On%20Local.md). The `utils/` directory is excluded from the release ZIP.
 
 ### Release ZIP
 

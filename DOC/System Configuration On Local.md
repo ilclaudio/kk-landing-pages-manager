@@ -31,7 +31,7 @@ Keep Local's existing primary-site entries. With an administrator editor, add th
 127.0.0.1 promo.lpmanager.test
 127.0.0.1 www.lpmanager.net
 127.0.0.1 www.astronomy.net
-127.0.0.1 www.landingpagemanager.net
+127.0.0.1 www.landingpagesmanager.net
 ```
 
 Use literal dots, without backslashes. These entries override the public sites on this PC while present. IPv4 is enough for these examples; add `::1` only if the corresponding listener is available.
@@ -53,7 +53,7 @@ If that file/layout is absent, stop and inspect your Local version; do not inven
 ```nginx
 server_name lpmanager.local *.lpmanager.local
     promo.lpmanager.test www.lpmanager.net
-    www.astronomy.net www.landingpagemanager.net;
+    www.astronomy.net www.landingpagesmanager.net;
 ```
 
 `promo.lpmanager.local` is covered by the existing wildcard. Keep `proxy_pass` and the assigned internal port unchanged. The stock `location-block.conf` forwards `Host $http_host`; retain that behavior because the plugin reads the original host. Do not add these names to the SSL block without matching certificates.
@@ -72,7 +72,37 @@ Read the test output and resolve any conflicting-name warnings before reloading.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\utils\reload-local-router.ps1
 ```
 
+#### Manual alternative (without the utility)
+
+With the site running, paste this standalone block into PowerShell **as administrator**, under the same Windows account that runs Local. It works from any directory and finds nginx from the router PID, so no executable version needs to be entered:
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $routerRoot = Join-Path $env:APPDATA 'Local\run\router\nginx'
+    $routerProcessId = [int]([IO.File]::ReadAllText("$routerRoot\logs\nginx.pid").Trim())
+    if ($routerProcessId -le 0) { throw 'Invalid router PID. Check that Local is running.' }
+    $routerProcess = Get-Process -Id $routerProcessId -ErrorAction Stop
+    if ($routerProcess.ProcessName -ne 'nginx' -or -not $routerProcess.Path) {
+        throw 'Cannot find the Local router executable. Check Local and your permissions.'
+    }
+    $nginxExe = $routerProcess.Path
+    $routerPrefix = $routerRoot.Replace('\', '/') + '/'
+    $routerConfig = $routerPrefix + 'conf/nginx.conf'
+
+    & $nginxExe -p $routerPrefix -c $routerConfig -t
+    if ($LASTEXITCODE -ne 0) { throw 'Configuration check failed. Reload cancelled.' }
+    & $nginxExe -p $routerPrefix -c $routerConfig -s reload
+    if ($LASTEXITCODE -ne 0) { throw 'Router reload failed.' }
+    Write-Host 'Reload requested. Test your aliases with http://.'
+}
+```
+
+Resolve any conflicting-name warnings before reloading. To check only, run the block without its final `-s reload` command, following error check and success message. Like the utility, this block does not edit aliases, `hosts` or certificates.
+
 Do not start a second nginx process. Restarting the site instead of reloading the router may erase the aliases.
+
+The utility reloads the shared Local router, not just this site. It does not add missing aliases or change `hosts`. Check that the alias is actually saved on the HTTP `server_name` directive before reloading. `-CheckOnly` validates syntax, not the domain mapping; `-WhatIf` only inspects the router. A nonzero exit code indicates failure. On an access error, use an administrator PowerShell window under the same Windows account; do not switch to a different account whose Local configuration may differ.
 
 Optional HTTPS is outside this HTTP test procedure: it requires a trusted local certificate covering every alias and corresponding SSL router configuration. Local's primary-site certificate does not automatically cover unrelated domains. For the documented public HTTPS setup, see [Apache on Linux — DNS and HTTPS](System%20Configuration%20With%20Apache%20On%20Linux.md#dns-and-https).
 
@@ -81,7 +111,7 @@ Optional HTTPS is outside this HTTP test procedure: it requires a trusted local 
 1. Keep WordPress **Address** and **Site Address** on the primary URL, `http://lpmanager.local`, for this root-installed setup. Do not change them to each alias. Save **Settings → Permalinks** after changing the primary URL or rewrite configuration.
 2. Create a disposable published Page, enable **Landing Page**, and set its HTML to `<p>Domain Router test</p>`.
 3. In **Landing Pages → Landing Domain Router**, create the three mappings from section 2. Select that Page and enable **Active**. Choose an unused subpath; existing native content has priority.
-4. Optionally add separate `external` mappings for `www.astronomy.net` and `www.landingpagemanager.net`, using the full hostname only. They must already reach this same WordPress installation.
+4. Optionally add separate `external` mappings for `www.astronomy.net` and `www.landingpagesmanager.net`, using the full hostname only. They must already reach this same WordPress installation.
 
 ## 5. Verify the three URL types
 
@@ -103,6 +133,7 @@ The historical `promo.lpmanager.test` alias can also be mapped to the test Page:
 | Symptom | Check |
 | --- | --- |
 | Local “Site Not Found” | Extra hostname missing from the active HTTP route, aliases regenerated, or wrong router mode. |
+| Reload succeeds but the alias still returns “Site Not Found” | Reopen the file on disk: the alias may not have been saved or Local may have regenerated it. Save the alias again, check and reload without restarting the site. |
 | Site unavailable | Primary site stopped, another server owns port 80, or router reload failed. |
 | Redirect to the primary domain | Mapping inactive/wrong target, a redirect plugin, or a proxy that replaced the Host header. |
 | Browser forces HTTPS / certificate warning | HSTS or HTTPS-first behavior; use a `.test` alias for HTTP or configure valid local TLS. Hosts entries do not fix certificates. |
@@ -110,7 +141,7 @@ The historical `promo.lpmanager.test` alias can also be mapped to the test Page:
 
 Restore the saved route, then repeat validation/reload; remove only the hosts entries you added. Keep other sites and Local-managed hosts entries intact. Check `%APPDATA%\Local\run\router\nginx\logs\error.log` for router errors.
 
-Validation scope: router paths, Host forwarding and process arguments were inspected on the current Windows setup; the alias directive passed nginx's configuration test in an isolated HTTP fixture. Editing/reloading the live router and browser tests of these aliases have not been performed as part of this documentation change.
+Validation on 2026-12-08: after the operator saved the HTTP aliases, the live router passed `nginx -t` and was reloaded with `nginx -s reload` (exit 0). HTTP requests to `www.astronomy.net`, `www.landingpagesmanager.net` and `lpmanager.local` returned 200 without redirects. The new utility was separately checked with Windows PowerShell using `-CheckOnly` and `-WhatIf`; a missing-router check returned exit 1. Its reload branch uses the same nginx arguments but was not executed as part of the utility checks. These are local HTTP checks, not browser, public DNS or TLS validation.
 
 ## 7. References
 
