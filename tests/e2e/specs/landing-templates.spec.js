@@ -5,7 +5,8 @@
  * KKLPMLandingTemplatesTest.php): the picker printed only for users with unfiltered_html, the template code passed
  * to the script, the filter, the link in the Pages menu and on the Plugins screen, Landing Page enabled on new
  * pages only, the texts of the template hint. Added here: the choice of a template and its insertion in the code
- * editors with its confirmation, the template hint of the block editor notice while the fields are empty, and the
+ * editors with its confirmation, the hints of the notice (template while the fields are empty, title while Save
+ * draft is disabled), no button in the notice on a page without blocks, and the
  * "Choose a pattern" dialog of WordPress, which the meta box script closes on every page opened with Landing Page
  * enabled, new or existing.
  *
@@ -14,7 +15,7 @@
 
 const { test, expect } = require( '@playwright/test' );
 const { createPage, createUser, cleanupFixtures } = require( '../support/wp' );
-const { openLandingBox, expandLandingBox, landingControls, codeEditorOf, signIn } = require( '../support/editor' );
+const { openLandingBox, expandLandingBox, landingControls, codeEditorOf, signIn, setMetaBoxPane, editorCanvas } = require( '../support/editor' );
 
 const HTML = '<main><h1>KKLPM E2E own content</h1></main>';
 const CONFIRM = 'Replace the current HTML, CSS and JavaScript with this template?';
@@ -127,8 +128,13 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 		const box = await expandLandingBox( page );
 		const controls = landingControls( box );
 		const notice = box.locator( '#kklpm-landing-content-notice' );
+		const titleHint = notice.getByText( 'Add a page title to save this page.' );
+		const saveDraft = page.getByRole( 'region', { name: 'Editor top bar' } ).getByRole( 'button', { name: 'Save draft' } );
 		await expect( controls.enabled ).toBeChecked();
 		await expect( codeEditorOf( controls.html ) ).toBeVisible();
+		// The editor of WordPress needs a title (or blocks) to save: the hint explains the disabled button.
+		await expect( titleHint ).toBeVisible();
+		await expect( saveDraft ).toBeDisabled();
 		// Mounted by WordPress, closed at once by the meta box script.
 		await waitForPatternDialog();
 		await expect( patternDialog ).toHaveCount( 0 );
@@ -140,6 +146,14 @@ test( 'the New landing page link opens a landing page without the pattern dialog
 		await expect( controls.html ).toHaveValue( /Your headline/ );
 		expect( answers ).toEqual( [] );
 		await expect( notice.getByText( TEMPLATE_HINT ) ).toBeHidden();
+
+		// The code of the box does not count for the editor: the title does, and the title hint goes away.
+		await expect( saveDraft ).toBeDisabled();
+		await setMetaBoxPane( page, false );
+		await ( await editorCanvas( page ) ).getByRole( 'textbox', { name: 'Add title' } ).fill( 'KKLPM E2E new landing' );
+		await expect( saveDraft ).toBeEnabled();
+		await setMetaBoxPane( page, true );
+		await expect( titleHint ).toBeHidden();
 
 		// The dialog was closed, not turned off: a normal new page still offers the patterns. Leaving with the
 		// template not saved asks first.
@@ -161,9 +175,15 @@ test( 'an existing landing page without blocks opens without the pattern dialog'
 
 	try {
 		await page.goto( '/wp-admin/post.php?post=' + landing.id + '&action=edit' );
-		await expect( landingControls( await expandLandingBox( page ) ).enabled ).toBeChecked();
+		const box = await expandLandingBox( page );
+		await expect( landingControls( box ).enabled ).toBeChecked();
 		await waitForPatternDialog();
 		await expect( patternDialog ).toHaveCount( 0 );
+
+		// Without blocks the notice has no button: it would show nothing.
+		const notice = box.locator( '#kklpm-landing-content-notice' );
+		await expect( notice ).toBeVisible();
+		await expect( notice.getByRole( 'button' ) ).toHaveCount( 0 );
 	} finally {
 		await context.close();
 	}

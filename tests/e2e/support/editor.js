@@ -121,4 +121,33 @@ async function signIn( browser, baseURL, user ) {
 	return context;
 }
 
-module.exports = { ANONYMOUS, openLandingBox, expandLandingBox, landingControls, codeEditorOf, fillCode, savePage, signIn };
+/**
+ * Expands or collapses the meta box pane of the block editor. Expanded, it can take the whole height of the
+ * editor: collapse it to look at the canvas, expand it to use the box. It is pressed from the keyboard, as in
+ * openLandingBox().
+ *
+ * @param {import('@playwright/test').Page} page     Page.
+ * @param {boolean}                         expanded Wanted state.
+ */
+async function setMetaBoxPane( page, expanded ) {
+	const pane = page.getByRole( 'button', { name: 'Meta Boxes' } );
+	if ( String( expanded ) !== ( await pane.getAttribute( 'aria-expanded' ) ) ) {
+		await pane.focus();
+		await page.keyboard.press( 'Enter' );
+	}
+	await expect( pane ).toHaveAttribute( 'aria-expanded', String( expanded ) );
+}
+
+/**
+ * Scope of the editor canvas: its iframe when WordPress uses one, otherwise the page.
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ * @return {Promise<import('@playwright/test').FrameLocator|import('@playwright/test').Page>} The canvas.
+ */
+async function editorCanvas( page ) {
+	const frame = page.locator( 'iframe[name="editor-canvas"]' );
+	await expect( frame.or( page.locator( '.editor-post-title' ) ).first() ).toBeVisible();
+	return ( await frame.count() ) ? page.frameLocator( 'iframe[name="editor-canvas"]' ) : page;
+}
+
+module.exports = { ANONYMOUS, openLandingBox, expandLandingBox, landingControls, codeEditorOf, fillCode, savePage, signIn, setMetaBoxPane, editorCanvas };

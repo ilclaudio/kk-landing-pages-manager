@@ -21,6 +21,14 @@ Typical uses: campaigns, product launches, events and small microsites. The plug
 
 No extra DNS record is needed for this subpath example. For a subdomain or external domain, configure DNS, the web server and HTTPS first; use a hostname without a scheme, port or path. Keep the primary WordPress addresses unchanged.
 
+## Editing a landing page
+
+While **Enable Landing Page** is checked, the editor hides the page's blocks and shows an informational notice. **Show block content** lets you inspect existing blocks; they stay saved but are not rendered by the landing template. Add a title to save a new page without blocks.
+
+The HTML, CSS and JavaScript fields use the WordPress code editor, with syntax highlighting, search and resizable panels. Error hints are enabled only for JavaScript. Press **Esc**, then **Tab** to move out of an editor. If syntax highlighting is disabled in your WordPress profile, plain text fields are used instead.
+
+Save the page to keep changes to the code or display options. The browser asks for confirmation if you leave with unsaved changes, including an inserted template. Returning the fields to their saved values clears that warning.
+
 ## Screenshots
 
 | | |
@@ -42,7 +50,9 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 ## Starter templates
 
-**Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. Pages opened with Landing Page enabled skip the WordPress pattern dialog; your preference for it is kept for other pages. In the Landing Page box, choose a template in **Start from a template**, **Blank** or **Product launch**, and press **Insert template** to fill HTML, CSS and JavaScript, after a confirmation if the fields already have code. Templates are self-contained (no external resources) and scoped under a `.lp` wrapper.
+**Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
+
+In the Landing Page box, select **Blank** or **Product launch** under **Start from a template**, then press **Insert template**. No template is selected initially. Inserting one fills HTML, CSS and JavaScript and asks for confirmation before replacing existing code. Save the page to keep it. The bundled templates use no external resources and keep their styles inside a `.lp` wrapper; replace example text and placeholder links before publishing.
 
 Themes and plugins can change the list with the `kklpm_landing_templates` filter. Slugs use lowercase letters, digits, hyphens and underscores; entries without a label are ignored.
 
@@ -63,6 +73,8 @@ add_filter( 'kklpm_landing_templates', function ( $templates ) {
 ## Routing and canonical URLs
 
 Only one mapping per normalized address can be active; inactive alternatives are allowed. Conflicts are rejected with a link to the existing mapping. Older duplicates are reported for manual correction.
+
+The mapping screen highlights the route being edited and keeps your entries after a rejected save. Inactive mappings are dimmed and labelled; unpublished target pages and disabled landing mode are flagged. **Disable** asks for confirmation; **Delete** opens a separate confirmation screen and keeps the Page and its content.
 
 Matching is exact. A native page or post takes precedence over a conflicting subpath. Missing, trashed or non-Page targets return a 404 page. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Disabling the mapping restores normal WordPress handling.
 

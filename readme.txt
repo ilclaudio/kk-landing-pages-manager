@@ -49,7 +49,7 @@ The plugin does not contact external services and does not collect data.
 == Installation ==
 
 1. Install and activate the plugin.
-2. Edit a Page, open the Landing Page box, check Enable Landing Page, enter your HTML (for example `<h1>Hello</h1>`) and publish.
+2. Edit a Page, open the Landing Page box, check Enable Landing Page, add a title and enter your HTML (for example `<h1>Hello</h1>`) or insert a starter template, then publish.
 3. Optional: in Settings > Landing Domain Router, add a mapping, for example the subpath `/promo` pointing to that Page. Use Copy link to open it.
 
 A subpath needs no server changes. For a subdomain or an external domain, see the FAQ.
@@ -70,6 +70,16 @@ Administrators and Editors can enable and configure landing pages. Only Administ
 
 They are kept but not shown on the site. While Landing Page is enabled, the editor hides them behind a notice, with a button to show them again; the title stays visible. Disable Landing Page to show them on the site again.
 
+= How do I edit and save the code? =
+
+The code editors support syntax highlighting, search and resizing; error hints are available for JavaScript. Press Esc, then Tab to leave an editor. Plain text fields are used if syntax highlighting is disabled in your WordPress profile.
+
+Save the page after changing the code or display options, or inserting a template. The browser asks for confirmation before you leave with unsaved changes. A new page without blocks needs a title before it can be saved.
+
+= How do I use a starter template? =
+
+Choose Blank or Product launch in the Landing Page box and press Insert template. Replacing existing code requires confirmation. Edit the example text and placeholder links, then save. New and existing landing pages skip the WordPress pattern dialog without changing your preference for other pages.
+
 = Can I add my own starter templates? =
 
 Yes, with the `kklpm_landing_templates` filter: add an entry with a slug, `label`, `description`, `html` (content of the body), `css` and `js`. Unset an entry to remove a bundled template. Templates are offered only to users who can write HTML, CSS and JavaScript.
@@ -81,6 +91,8 @@ The existing page or post wins. Choose a path that is not already in use.
 = What happens if I disable a mapping or delete its page? =
 
 Disabling or deleting a mapping gives the address back to WordPress. If the target page no longer exists or is not published, visitors get a 404 page; the mapping list flags unpublished targets.
+
+Inactive mappings are dimmed and labelled. Disable asks for confirmation; Delete opens a confirmation screen and keeps the Page and its content. A rejected save keeps the form entries so you can correct them.
 
 = Which URL is canonical? =
 

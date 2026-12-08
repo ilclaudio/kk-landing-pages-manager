@@ -76,6 +76,16 @@ WordPress still controls visibility: anonymous visitors get a 404 for drafts/pri
 
 The mapping screen flags unpublished targets and disabled landing mode without blocking saves for those conditions. Invalid targets are rejected.
 
+## Managing mappings
+
+Open **Settings → Landing Domain Router** to add or edit mappings.
+
+- **Edit mapping** opens the route settings, highlights its row and identifies the address being edited. **Cancel** returns to the creation form. **Edit page** opens the target Page when you have permission to edit it.
+- A rejected save keeps the entered values and edit mode, unless the mapping no longer exists. Invalid Value or Page fields are marked when the error concerns them.
+- **Active / Inactive** badges identify the mapping state; inactive rows are dimmed. Page status and **Landing disabled** indicators describe the target separately and do not prevent saving.
+- **Disable** asks for browser confirmation; enabling a mapping does not. Disabling restores normal WordPress handling at that address.
+- **Delete** opens a separate confirmation screen with the address and target Page. Confirm to remove only the mapping, or choose **Cancel**. The Page and its HTML/CSS/JavaScript are kept.
+
 ## Rendering
 
 A singular Page with landing mode enabled uses `templates/landing-page.php`, including visits to its native permalink. Other requests keep the theme template.

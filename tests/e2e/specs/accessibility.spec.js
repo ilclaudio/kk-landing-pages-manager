@@ -1,7 +1,8 @@
 /**
  * Accessibility of what the plugin adds: axe (WCAG 2.x A and AA rules) on the Landing Page meta box, on the
  * Landing Domain Router screen and on a demo landing served by the isolated template; keyboard use of the
- * essential actions.
+ * essential actions. The Landing Page box also checks that the WordPress CSS/JS option is disabled while the theme
+ * header/footer is shown, which needs the meta box script.
  *
  * axe checks only the markup of the plugin (`.inside` of the meta box, the form and table of the router screen),
  * so issues of WordPress core around it do not hide or replace the result. Not covered by integration tests.
@@ -55,7 +56,14 @@ test( 'the Landing Page meta box has no axe violations and works from the keyboa
 	await page.keyboard.press( 'Tab' );
 	await expect( controls.themeHeaderFooter ).toBeFocused();
 
-	// With every field shown the box is checked again.
+	// The meta box script disables "Load WordPress CSS/JS" while the theme header/footer is shown (the output of
+	// each option is covered by integration tests).
+	await expect( controls.wpAssets ).toBeEnabled();
+	await page.keyboard.press( 'Space' );
+	await expect( controls.themeHeaderFooter ).toBeChecked();
+	await expect( controls.wpAssets ).toBeDisabled();
+
+	// With every field shown, the WordPress CSS/JS option disabled included, the box is checked again.
 	expect( await violations( page, [ '#kklpm-landing-page-settings .inside' ] ) ).toEqual( [] );
 } );
 
