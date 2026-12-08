@@ -1,70 +1,113 @@
 # How routing works
 
-The Domain Router selects the page; the Landing Page Module selects the template. DNS, virtual hosts and HTTPS certificates are configured separately.
+The Domain Router selects **which Page to load**; the Landing Page Module decides **how to display it**. Routing currently supports WordPress Pages (`page`).
+
+Example: `/promo/` displays Page 42 without changing the browser address. DNS, web-server aliases and HTTPS certificates are configured separately.
 
 ## Request flow
 
-1. On `parse_request`, the router skips admin, AJAX and requests already identified as REST.
-2. It reads `HTTP_HOST` and `$wp->request`, normalizing the host and path.
-3. It queries active candidates in `{prefix}kklpm_landing_domain_map` and selects the first match in ID order.
-4. It checks collisions and the source page, then resolves any translation.
-5. It sets the WordPress query to the resolved page, retaining both source and destination IDs.
-6. WordPress applies its visibility rules; on `template_include`, the plugin selects the rendering mode.
+```text
+Request: example.com/promo/
+              |
+              v
+     Find an active mapping
+              |
+       +------+------+
+     None          Found
+       |             |
+       v             v
+    Normal      Check target,
+   WordPress    conflicts and language
+                     |
+                     v
+              Set the Page query
+                     |
+                     v
+              WordPress applies
+              visibility rules
+                     |
+                     v
+              Landing enabled?
+                     |
+              +------+------+
+             Yes            No
+              |              |
+              v              v
+           Landing         Theme
+           template        template
+```
 
-The router rewrites the query internally without issuing an HTTP redirect. For a request it served, it also cancels a WordPress canonical redirect (`redirect_canonical`) that would leave the mapped address, so a mapping that targets the static front page keeps its address instead of moving to the home URL. Redirects that keep the same path on the same host (such as adding the final slash) or on the www/non-www variant of the home host still apply. Requests the router did not serve keep the native redirects; other components may still redirect requests.
+A conflicting subpath keeps native content; an invalid target produces a 404 query. See the outcomes below.
+
+`handle_parse_request()` skips admin, AJAX and requests already marked as REST. It selects the first matching active mapping in ID order.
+
+**`apply_page_request()` changes the query:** it sets `page_id`, `pagename` and `post_type = page` before the main query runs, retaining source and translated IDs. It does not issue an HTTP redirect.
 
 ## Matching rules
 
-| Type | Comparison |
-| --- | --- |
-| `subpath` | Normalized path equals the mapping value |
-| `subdomain` | Normalized host equals the mapping value |
-| `external` | Same exact host comparison |
+| Type | What must match | Example Value |
+| --- | --- | --- |
+| `subpath` | Exact normalized path; host is not checked | `/promo` |
+| `subdomain` | Exact normalized host; path is not checked | `promo.example.com` |
+| `external` | Same host comparison as Subdomain | `campaign.example.org` |
 
-Wildcards and prefix matching are not supported. Host mappings do not distinguish paths; subpath mappings compare paths without a host constraint. `X-Forwarded-Host` is not used.
+No wildcards or prefix matches. Host mappings can match multiple paths. The router reads `HTTP_HOST`, not `X-Forwarded-Host`.
 
-Subpath values are stored decoded (for example `/città`); the request path, which WordPress keeps percent-encoded, is decoded once before comparison. Canonical URLs and copied links encode each path segment again.
+Other native content wins over a conflicting subpath (`get_page_by_path()` / `url_to_postid()`). This does not protect every WordPress endpoint. Subpaths are stored decoded (`/città`); incoming paths are decoded once, copied/canonical URLs encoded again.
 
-Before saving, the mapping form rejects: a target that is not an existing page outside the trash; values longer than 255 characters; URL schemes; control characters; query strings and fragments in subpaths; the root subpath `/`, which would replace the front page on every host (use *Settings > Reading* instead); hostnames with invalid labels.
+The form rejects invalid targets, URL schemes, control characters, invalid hostnames and values longer than 255 normalized characters. Subpaths also reject query strings, fragments and `/`; use **Settings > Reading** for the main homepage.
 
-Only one mapping per normalized address can be active, including equivalent Subdomain/External hosts. Create, edit and enable actions reject conflicts; inactive alternatives are allowed. Existing duplicates are listed as warnings for manual correction, without changing routing or deleting data.
-
-For a subpath, native content other than the target page takes precedence: the check uses `get_page_by_path()` and `url_to_postid()`. This is not a general safeguard for all WordPress endpoints.
+Only one mapping per normalized address can be active, including equivalent Subdomain/External hosts. Inactive alternatives are allowed; older duplicates are flagged for manual correction, not deleted.
 
 ## Outcome and target page
 
 | Situation | Behavior |
 | --- | --- |
-| No mapping or collision with native content | Normal WordPress handling |
+| No match, including a disabled mapping | Normal WordPress handling |
+| Subpath collides with other native content | Native content wins |
 | Target missing, not a Page or trashed | 404 query |
-| Valid target | Query for the source page or a valid translation |
-| Source without landing mode | Routing retained, diagnostic warning, and normal template if the resolved page is not a landing page |
+| Valid translation with landing mode enabled | Serve the translation |
+| Translation missing, invalid or not a landing | Serve the source Page |
+| Served Page has landing mode disabled | Keep routing, use the normal theme template |
 
-Drafts, private pages and passwords remain subject to WordPress checks: visitors get a 404 until the page is published. The mapping screen flags these targets, in the page select and with a badge in the list, as well as targets with landing mode disabled; saving is never blocked. A missing, invalid or non-landing translation falls back to the source; see [Multilingual behavior](Multilingual.md).
+Language comes from `?kklpm_lang=xx` or the active adapter. See [Multilingual behavior](Multilingual.md) for translation selection and inherited landing settings.
 
-The runtime method is `resolve_target_page_context()`; `resolve_target_page_id()` is a wrapper returning only the final ID.
+WordPress still controls visibility: anonymous visitors get a 404 for drafts/private pages; authorized users can read private pages. Password-protected landings show the WordPress password form without sending saved HTML/CSS/JS until verification.
+
+The mapping screen flags unpublished targets and disabled landing mode without blocking saves for those conditions. Invalid targets are rejected.
 
 ## Rendering
 
-A singular Page with landing mode enabled uses `templates/landing-page.php`; other requests keep the theme template.
+A singular Page with landing mode enabled uses `templates/landing-page.php`, including visits to its native permalink. Other requests keep the theme template.
 
-- **Show theme header/footer**: inserts content into the theme structure, including block themes.
-- **Load WordPress CSS/JS**: enables `wp_head()` and `wp_footer()` in the isolated template; it has no effect when the theme structure is enabled. If the theme does not support `title-tag`, the template prints the title itself, since `wp_head()` does not.
-- Without these options, the plugin generates an isolated document with a title and the saved HTML/CSS/JS. It does not execute blocks or shortcodes in the HTML field.
-- Before password verification, it shows the WordPress password form without sending protected raw content.
+| Option | Result |
+| --- | --- |
+| Both off | Isolated document with title and saved HTML/CSS/JS |
+| Load WordPress CSS/JS | Isolated document with `wp_head()` / `wp_footer()` and enqueued assets |
+| Show theme header/footer | Theme structure, including block themes; the separate asset toggle has no effect |
+
+The HTML field does not execute blocks or shortcodes.
 
 ## Canonical
 
-The same policy applies in every rendering mode:
+The canonical is the preferred address for search engines, with the same policy in every rendering mode:
 
-1. A mapped request uses the **source page's** canonical, even when serving a translation.
-2. The active mapping marked Canonical takes precedence; otherwise, the source permalink is used. A subpath mapping that native content overrides (see Matching rules) is skipped, because that address serves the native content.
-3. Outside a mapped request, the visited page's own canonical mapping takes precedence if present; otherwise, the WordPress canonical is retained.
+1. A mapped request uses the **source Page's** active Canonical mapping, otherwise its native permalink, even when a translation is served.
+2. A subpath Canonical mapping overridden by other native content is skipped.
+3. A direct visit uses the visited Page's own Canonical mapping if present; otherwise, WordPress' canonical.
 
-With `wp_head()`, the plugin filters `get_canonical_url` and leaves output to WordPress. In the isolated template without `wp_head()`, it prints the canonical directly using the same policy, when available. It does not add a second tag alongside the core tag.
+With `wp_head()`, `get_canonical_url` supplies the value to WordPress. Otherwise, the template prints the tag when available, without duplicating core output.
+
+Separately, `redirect_canonical` prevents core redirects from leaving a served mapping. Same-path redirects on the same host, including slash normalization, remain allowed, as do moves to the home host's www/non-www variant. Unrouted requests keep native redirects; other plugins may still redirect.
 
 ## References
 
-Code: `includes/domain-router/`, `includes/core/class-kklpm-landing-page-module.php`, `class-kklpm-landing-page-meta.php` and `templates/landing-page.php`.
+| File | Main responsibilities |
+| --- | --- |
+| [Domain Router Module](../includes/domain-router/class-kklpm-domain-router-module.php) | `handle_parse_request()`, `resolve_target_page_context()`, **`apply_page_request()`**, 404, canonical and redirects |
+| [Matcher](../includes/domain-router/class-kklpm-domain-router-matcher.php) | Normalize and compare host/path |
+| [Repository](../includes/domain-router/class-kklpm-domain-map-repository.php) | Store mappings and retrieve active candidates |
+| [Landing Page Module](../includes/core/class-kklpm-landing-page-module.php) | `filter_template_include()` selects the template |
+| [Landing template](../templates/landing-page.php) | Render content and enforce password protection |
 
 See [Permissions](Permissions.md), [Multilingual behavior](Multilingual.md) and [Apache configuration on Linux](System%20Configuration%20With%20Apache%20On%20Linux.md).
