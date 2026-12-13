@@ -6,7 +6,7 @@
  */
 
 /**
- * Verifies the templates offered by WordPress: the folders scanned (child theme, parent theme, uploads, plugin)
+ * Verifies the templates offered by WordPress: the folders scanned (child theme, parent theme, plugin)
  * and their filter, the translated texts of the official templates, and the kklpm_landing_templates filter.
  */
 class KKLPMLandingTemplatesTest extends WP_UnitTestCase {
@@ -62,21 +62,20 @@ class KKLPMLandingTemplatesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Folders scanned, first wins: the child theme, the parent theme, uploads (which survive a theme switch), then
-	 * the plugin; each one under kklpm-templates/. A parent theme equal to the child theme is listed once.
+	 * Folders scanned, first wins: the child theme, the parent theme, then the plugin; each theme one under
+	 * kklpm-templates/. A parent theme equal to the child theme is listed once. No folder writable by the web
+	 * server is scanned by default.
 	 *
 	 * @return void
 	 */
-	public function test_template_paths_list_theme_uploads_and_plugin() {
-		$uploads = wp_upload_dir( null, false );
-		$paths   = KKLPM_Landing_Templates::get_template_paths();
+	public function test_template_paths_list_themes_and_plugin() {
+		$paths = KKLPM_Landing_Templates::get_template_paths();
 
 		$expected = array_values(
 			array_unique(
 				array(
 					get_stylesheet_directory() . '/kklpm-templates',
 					get_template_directory() . '/kklpm-templates',
-					$uploads['basedir'] . '/kklpm-templates',
 					KKLPM_Landing_Templates::get_bundled_root(),
 				)
 			)
@@ -86,21 +85,21 @@ class KKLPMLandingTemplatesTest extends WP_UnitTestCase {
 
 	/**
 	 * A folder of a site replaces an official template with the same slug and keeps its own texts; templates of
-	 * the site join the list; the filter of the paths can drop a folder, such as uploads, or add one.
+	 * the site join the list; the filter of the paths can drop a folder or add one.
 	 *
 	 * @return void
 	 */
 	public function test_site_folders_add_and_replace_templates_through_the_paths_filter() {
-		$theme   = $this->make_root();
-		$uploads = $this->make_root();
+		$theme  = $this->make_root();
+		$second = $this->make_root();
 
 		$this->make_template( $theme, 'launch-signup', array( 'template.json' => '{"label":"Our launch","order":1}' ) );
 		$this->make_template( $theme, 'test-thanks' );
-		$this->make_template( $uploads, 'test-thanks', array( 'template.json' => '{"label":"Uploads thanks"}' ) );
-		$this->make_template( $uploads, 'test-workshop' );
+		$this->make_template( $second, 'test-thanks', array( 'template.json' => '{"label":"Second thanks"}' ) );
+		$this->make_template( $second, 'test-workshop' );
 
-		$paths = static function ( $paths ) use ( $theme, $uploads ) {
-			return array( $theme, $uploads, end( $paths ) );
+		$paths = static function ( $paths ) use ( $theme, $second ) {
+			return array( $theme, $second, end( $paths ) );
 		};
 		add_filter( KKLPM_Landing_Templates::PATHS_FILTER, $paths );
 
@@ -119,18 +118,18 @@ class KKLPMLandingTemplatesTest extends WP_UnitTestCase {
 		$this->assertSame( 'Test thanks', $templates['test-thanks']['label'] );
 		$this->assertSame( '<p>test-thanks</p>', $templates['test-thanks']['html'] );
 
-		// Without uploads: only the theme and the plugin.
-		$no_uploads = static function () use ( $theme ) {
+		// Without the second folder: only the theme and the plugin.
+		$theme_only = static function () use ( $theme ) {
 			return array( $theme, 'not a path', array( 'x' ), KKLPM_Landing_Templates::get_bundled_root() );
 		};
-		add_filter( KKLPM_Landing_Templates::PATHS_FILTER, $no_uploads );
+		add_filter( KKLPM_Landing_Templates::PATHS_FILTER, $theme_only );
 
 		try {
 			$slugs = array_keys( KKLPM_Landing_Templates::get_templates() );
 			$this->assertSame( 'test-thanks', end( $slugs ) );
 			$this->assertNotContains( 'test-workshop', $slugs );
 		} finally {
-			remove_filter( KKLPM_Landing_Templates::PATHS_FILTER, $no_uploads );
+			remove_filter( KKLPM_Landing_Templates::PATHS_FILTER, $theme_only );
 		}
 	}
 

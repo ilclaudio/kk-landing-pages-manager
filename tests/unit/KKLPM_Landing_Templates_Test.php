@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Covers the bundled starter folders, the discovery of template folders, their metadata, their order and the
- * cleanup of the filtered template list. Paths of the theme and of uploads, the filters and the translated texts
+ * cleanup of the filtered template list. Paths of the themes, the filters and the translated texts
  * need WordPress: see tests/integration/KKLPMLandingTemplatesTest.php.
  */
 class KKLPM_Landing_Templates_Test extends TestCase {

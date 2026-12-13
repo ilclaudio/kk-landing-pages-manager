@@ -12,15 +12,14 @@ defined( 'ABSPATH' ) || exit;
  *
  * A template is a folder named after its slug, with index.html (content of the body) and, optionally, style.css,
  * script.js and template.json (label, description, order). The folders are looked up under kklpm-templates/ of the
- * child theme, of the parent theme and of uploads, then in templates/starters/ of the plugin: for a slug, the first
- * folder found wins, so a site can replace an official template. The `kklpm_landing_template_paths` filter changes
- * the folders scanned; the list then passes through the `kklpm_landing_templates` filter as an array of
+ * child theme and of the parent theme, then in templates/starters/ of the plugin: for a slug, the first folder found
+ * wins, so a site can replace an official template. The `kklpm_landing_template_paths` filter changes the folders
+ * scanned; the list then passes through the `kklpm_landing_templates` filter as an array of
  * slug => {label, description, html, css, js}. These two filters are the API for developers; the helpers below are
  * internal.
  *
  * The code of the templates is raw HTML, CSS and JavaScript, offered only to users with unfiltered_html and inserted
- * only on their request. Uploads is writable by the web server: a site that does not want templates there can drop
- * that folder through the paths filter.
+ * only on their request. No folder writable by the web server is scanned by default.
  *
  * @phpstan-type KKLPMLandingTemplate array{label: string, description: string, html: string, css: string, js: string}
  * @phpstan-type KKLPMLandingTemplateMeta array{label?: string, description?: string, order?: int}
@@ -42,7 +41,7 @@ class KKLPM_Landing_Templates {
 	const PATHS_FILTER = 'kklpm_landing_template_paths';
 
 	/**
-	 * Folder of the templates of a site, inside a theme or uploads.
+	 * Folder of the templates of a site, inside a theme.
 	 *
 	 * @var string
 	 */
@@ -90,29 +89,23 @@ class KKLPM_Landing_Templates {
 	}
 
 	/**
-	 * Folders scanned for templates, first wins: the child theme, the parent theme, uploads, then the plugin.
+	 * Folders scanned for templates, first wins: the child theme, the parent theme, then the plugin.
 	 *
 	 * @return string[] Absolute folder paths.
 	 */
 	public static function get_template_paths() {
-		$uploads = wp_upload_dir( null, false );
-		$paths   = array(
+		$paths = array(
 			get_stylesheet_directory() . '/' . self::SITE_FOLDER,
 			get_template_directory() . '/' . self::SITE_FOLDER,
+			self::get_bundled_root(),
 		);
-
-		if ( empty( $uploads['error'] ) && ! empty( $uploads['basedir'] ) ) {
-			$paths[] = $uploads['basedir'] . '/' . self::SITE_FOLDER;
-		}
-
-		$paths[] = self::get_bundled_root();
 
 		/**
 		 * Filters the folders scanned for starter templates, in order of precedence: for a slug, the first folder
 		 * that has it wins. Each folder holds one subfolder per template.
 		 *
-		 * @param string[] $paths Absolute folder paths: child theme, parent theme and uploads (each with a
-		 *                        kklpm-templates subfolder), then templates/starters/ of the plugin.
+		 * @param string[] $paths Absolute folder paths: child theme and parent theme (each with a kklpm-templates
+		 *                        subfolder), then templates/starters/ of the plugin.
 		 */
 		$paths = apply_filters( 'kklpm_landing_template_paths', $paths );
 

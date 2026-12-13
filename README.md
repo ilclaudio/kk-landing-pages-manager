@@ -80,14 +80,15 @@ A template is a folder named after its slug (lowercase letters, digits, hyphens 
 { "label": "Event", "description": "Date, venue and a registration button.", "order": 30 }
 ```
 
-Put the folder in `kklpm-templates/` of your child theme, of your theme or of `wp-content/uploads/`. Do not add folders to the plugin itself: updates replace it. For a slug, the first folder found wins, in this order: child theme, parent theme, uploads, plugin. A folder with the slug of a bundled template replaces it.
+Put the folder in `kklpm-templates/` of your child theme or of your theme. Do not add folders to the plugin itself: updates replace it. For a slug, the first folder found wins, in this order: child theme, parent theme, plugin. A folder with the slug of a bundled template replaces it.
 
-Templates contain raw HTML, CSS and JavaScript. They are offered only to users with the `unfiltered_html` capability and are inserted only on their request. The uploads folder is writable by the web server: to ignore it, remove it with the `kklpm_landing_template_paths` filter, which receives the folders scanned in order of precedence.
+Templates contain raw HTML, CSS and JavaScript. They are offered only to users with the `unfiltered_html` capability and are inserted only on their request. The `kklpm_landing_template_paths` filter receives the folders scanned, in order of precedence, and can add or remove one.
 
 ```php
 add_filter( 'kklpm_landing_template_paths', function ( $paths ) {
-	$uploads = wp_upload_dir( null, false );
-	return array_values( array_diff( $paths, array( $uploads['basedir'] . '/kklpm-templates' ) ) );
+	// Before the plugin's own folder, which is always last.
+	array_splice( $paths, -1, 0, array( WP_CONTENT_DIR . '/my-landing-templates' ) );
+	return $paths;
 } );
 ```
 

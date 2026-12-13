@@ -87,9 +87,9 @@ Choose a template in the Landing Page box and press Insert template. When the fi
 
 = Can I add my own starter templates? =
 
-Yes. Create a folder named after the template (lowercase letters, digits, hyphens, underscores) in `kklpm-templates/` of your child theme, of your theme or of `wp-content/uploads/`, with `index.html` (content of the body) and, optionally, `style.css`, `script.js` and `template.json` (`label`, `description`, `order`). Do not add folders to the plugin: updates replace it. For the same name, the child theme wins over the theme, the theme over uploads, uploads over the plugin, so a folder can replace a bundled template.
+Yes. Create a folder named after the template (lowercase letters, digits, hyphens, underscores) in `kklpm-templates/` of your child theme or of your theme, with `index.html` (content of the body) and, optionally, `style.css`, `script.js` and `template.json` (`label`, `description`, `order`). Do not add folders to the plugin: updates replace it. For the same name, the child theme wins over the theme and the theme over the plugin, so a folder can replace a bundled template.
 
-Developers can change the folders scanned with the `kklpm_landing_template_paths` filter (for example to ignore uploads, which the web server can write to) and the list with the `kklpm_landing_templates` filter: add an entry with a slug, `label`, `description`, `html`, `css` and `js`, or unset one. Templates are offered only to users who can write HTML, CSS and JavaScript, and inserted only on their request.
+Developers can change the folders scanned with the `kklpm_landing_template_paths` filter and the list with the `kklpm_landing_templates` filter: add an entry with a slug, `label`, `description`, `html`, `css` and `js`, or unset one. Templates are offered only to users who can write HTML, CSS and JavaScript, and inserted only on their request.
 
 = What if a mapped path matches an existing page? =
 
