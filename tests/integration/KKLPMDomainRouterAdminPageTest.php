@@ -372,6 +372,56 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Provides rejected submissions with the type and value the kept form may hold.
+	 *
+	 * @return array<string, array{0: array<string, string>, 1: string, 2: string}>
+	 */
+	public function rejected_form_draft_provider() {
+		return array(
+			'control character'   => array( array( 'type' => 'subpath', 'value' => '/a%01b' ), 'subpath', '' ),
+			'too long'            => array( array( 'type' => 'subpath', 'value' => '/' . str_repeat( 'a', 300 ) ), 'subpath', '' ),
+			'long value with URL' => array( array( 'type' => 'external', 'value' => 'https://' . str_repeat( 'a', 300 ) . '.example.com' ), 'external', '' ),
+			'unknown type'        => array( array( 'type' => 'bogus', 'value' => '/bogus-promo' ), '', '/bogus-promo' ),
+			'URL prefix'          => array( array( 'type' => 'subdomain', 'value' => 'https://promo.example.com' ), 'subdomain', 'https://promo.example.com' ),
+		);
+	}
+
+	/**
+	 * The kept form holds only values within the contract of a mapping: no control characters, no value longer
+	 * than a mapping can be and no unknown type. Other rejected values stay, so the user can correct them.
+	 *
+	 * @dataProvider rejected_form_draft_provider
+	 *
+	 * @param array<string, string> $fields         Submitted type and value.
+	 * @param string                $expected_type  Type kept in the form.
+	 * @param string                $expected_value Value kept in the form.
+	 * @return void
+	 */
+	public function test_rejected_form_keeps_only_values_within_the_mapping_contract( $fields, $expected_type, $expected_value ) {
+		$page_id = $this->create_published_page( 'admin-form-draft' );
+		$admin   = $this->recording_admin_page();
+		$_POST   = array(
+			'mapping_id' => '0',
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'    => array_merge( $fields, array( 'page_id' => (string) $page_id, 'active' => '1', 'is_canonical' => '0' ) ),
+		);
+
+		$admin->handle_save_action();
+
+		$this->assertCount( 0, KKLPM_Domain_Map_Repository::get_all_mappings() );
+		$this->assertArrayHasKey( 'kklpm_form', $admin->args );
+
+		$key    = 'kklpm_form_' . get_current_user_id() . '_' . $admin->args['kklpm_form'];
+		$stored = get_transient( $key );
+		delete_transient( $key );
+
+		$this->assertIsArray( $stored );
+		$this->assertSame( $expected_type, $stored['mapping']['type'] );
+		$this->assertSame( $expected_value, $stored['mapping']['value'] );
+		$this->assertSame( $page_id, $stored['mapping']['page_id'] );
+	}
+
+	/**
 	 * A rejected page keeps the submitted form and marks the Landing Page field.
 	 *
 	 * @return void

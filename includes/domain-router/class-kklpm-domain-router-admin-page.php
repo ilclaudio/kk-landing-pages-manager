@@ -539,7 +539,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 * @param int    $mapping_id Mapping being edited, or zero for a new mapping.
 	 * @param array  $data       Sanitized form fields.
 	 * @param string $notice     Notice slug.
-	 * @phpstan-param array<string, mixed> $data
+	 * @phpstan-param array{type: string, value: string, page_id: int, active: int, is_canonical: int, lang: string} $data
 	 * @return void
 	 */
 	protected function reject_save( $mapping_id, array $data, $notice ) {
@@ -568,7 +568,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 *
 	 * @param int   $mapping_id Mapping being edited, or zero for a new mapping.
 	 * @param array $data       Sanitized form fields.
-	 * @phpstan-param array<string, mixed> $data
+	 * @phpstan-param array{type: string, value: string, page_id: int, active: int, is_canonical: int, lang: string} $data
 	 * @return void
 	 */
 	protected function remember_failed_form( $mapping_id, array $data ) {
@@ -577,7 +577,7 @@ class KKLPM_Domain_Router_Admin_Page {
 
 		$state = array(
 			'mapping_id' => $mapping_id,
-			'mapping'    => $data,
+			'mapping'    => self::limit_form_draft( $data ),
 		);
 
 		if ( set_transient( $key, $state, 10 * MINUTE_IN_SECONDS ) ) {
@@ -613,7 +613,30 @@ class KKLPM_Domain_Router_Admin_Page {
 			return null;
 		}
 
-		return $this->sanitize_mapping_input( $stored['mapping'] );
+		return self::limit_form_draft( $this->sanitize_mapping_input( $stored['mapping'] ) );
+	}
+
+	/**
+	 * Keeps in a rejected form only values within the contract of a mapping, so that no value refused for its
+	 * content is stored: a type outside the allowed list, or a value with control characters or longer than a
+	 * mapping can be, becomes empty. Other rejected values, such as a URL prefix or a malformed host, stay so the
+	 * user can correct them; the error notice tells why an emptied field was refused.
+	 *
+	 * @param array $data Sanitized form fields.
+	 * @phpstan-param array{type: string, value: string, page_id: int, active: int, is_canonical: int, lang: string} $data
+	 * @return array
+	 * @phpstan-return array{type: string, value: string, page_id: int, active: int, is_canonical: int, lang: string}
+	 */
+	protected static function limit_form_draft( array $data ) {
+		if ( ! in_array( $data['type'], KKLPM_Domain_Map_Repository::get_allowed_types(), true ) ) {
+			$data['type'] = '';
+		}
+
+		if ( preg_match( '/[\x00-\x1F\x7F]/', $data['value'] ) || mb_strlen( $data['value'] ) > KKLPM_Domain_Router_Matcher::MAX_VALUE_LENGTH ) {
+			$data['value'] = '';
+		}
+
+		return $data;
 	}
 
 	/**
