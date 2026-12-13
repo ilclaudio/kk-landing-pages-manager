@@ -29,6 +29,8 @@ The HTML, CSS and JavaScript fields use the WordPress code editor, with syntax h
 
 Save the page to keep changes to the code or display options. The browser asks for confirmation if you leave with unsaved changes, including an inserted template. Returning the fields to their saved values clears that warning.
 
+To see your changes, save the page and open it with **View Page**. There is no separate preview of unsaved code yet. On a published landing page, the WordPress **Preview** button shows the code last saved, and saved changes are public at once; to try changes first, work on a draft or on a copy of the page.
+
 ## Screenshots
 
 | | |

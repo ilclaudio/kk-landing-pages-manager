@@ -77,6 +77,10 @@ The code editors support syntax highlighting, search and resizing; error hints a
 
 Save the page after changing the code or display options, or inserting a template. The browser asks for confirmation before you leave with unsaved changes. A new page without blocks needs a title before it can be saved.
 
+= How do I see my changes before visitors do? =
+
+Save the page, then open it with View Page. There is no separate preview of unsaved code yet. On a published landing page, the WordPress Preview button shows the code last saved, and saved changes are public at once; to try changes first, work on a draft or on a copy of the page.
+
 = How do I use a starter template? =
 
 Choose a template in the Landing Page box and press Insert template. When the fields already contain code, open the list with Replace with a template…; replacing existing code requires confirmation. Edit the example text and the links marked with a Replace comment, then save. New and existing landing pages skip the WordPress pattern dialog without changing your preference for other pages.
