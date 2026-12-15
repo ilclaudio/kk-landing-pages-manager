@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.1] - Unreleased
+## [1.0.1] - 2026-12-15
 
 First public release. Earlier versions were internal builds.
 
