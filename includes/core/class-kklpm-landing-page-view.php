@@ -154,4 +154,36 @@ class KKLPM_Landing_Page_View {
 
 		get_footer();
 	}
+
+	/**
+	 * Prints CSS of the landing page in a style element, through the WordPress styles API.
+	 *
+	 * The handle has no file: it carries only the inline CSS and is printed here, also in the isolated document
+	 * where wp_head() does not run. The handle is registered again on each call, so a second rendering in the same
+	 * request prints its own CSS. Core escapes a closing style tag inside the CSS.
+	 *
+	 * @param string $css CSS code; raw CSS of the landing page is written only by users with unfiltered_html.
+	 * @return void
+	 */
+	public static function print_inline_style( $css ) {
+		$handle = 'kklpm-landing';
+
+		wp_deregister_style( $handle );
+		wp_register_style( $handle, false, array(), KKLPM_VERSION );
+		wp_add_inline_style( $handle, $css );
+		wp_styles()->print_inline_style( $handle );
+	}
+
+	/**
+	 * Prints JavaScript of the landing page in a script element, through the WordPress inline script API.
+	 *
+	 * Core escapes "<script" and "</script" inside the code, so they cannot end the element early, and applies the
+	 * wp_inline_script_attributes filter, for example for a Content Security Policy nonce.
+	 *
+	 * @param string $js JavaScript code; raw JavaScript of the landing page is written only by users with unfiltered_html.
+	 * @return void
+	 */
+	public static function print_inline_script( $js ) {
+		wp_print_inline_script_tag( $js );
+	}
 }

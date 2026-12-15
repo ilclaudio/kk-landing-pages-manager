@@ -245,6 +245,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 			'post instead of page' => array( array( 'page_id' => 'post' ), 'invalid_page' ),
 			'trashed page'        => array( array( 'page_id' => 'trash' ), 'invalid_page' ),
 			'array as page'       => array( array( 'page_id' => array( '1' ) ), 'invalid_page' ),
+			'negative page'       => array( array( 'page_id' => 'negative' ), 'invalid_page' ),
 			'array as value'      => array( array( 'value' => array( '/promo' ) ), 'invalid_empty' ),
 			'root subpath'        => array( array( 'value' => '/' ), 'invalid_root_path' ),
 			'too long'            => array( array( 'value' => '/' . str_repeat( 'a', 255 ) ), 'invalid_too_long' ),
@@ -270,6 +271,9 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 			$overrides['page_id'] = (string) self::factory()->post->create( array( 'post_type' => 'post' ) );
 		} elseif ( isset( $overrides['page_id'] ) && 'trash' === $overrides['page_id'] ) {
 			$overrides['page_id'] = (string) self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'trash' ) );
+		} elseif ( isset( $overrides['page_id'] ) && 'negative' === $overrides['page_id'] ) {
+			// The negative of an existing page must stay invalid, not become that page (absint() would).
+			$overrides['page_id'] = '-' . $page_id;
 		}
 
 		$admin = new class() extends KKLPM_Domain_Router_Admin_Page {

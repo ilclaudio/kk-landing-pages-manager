@@ -409,9 +409,8 @@ class KKLPM_Domain_Router_Admin_Page {
 		$this->assert_manage_capability();
 		$this->verify_save_nonce();
 
-		$mapping_id = isset( $_POST['mapping_id'] ) ? absint( wp_unslash( $_POST['mapping_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$raw_input  = isset( $_POST['mapping'] ) && is_array( $_POST['mapping'] ) ? (array) wp_unslash( $_POST['mapping'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above; field sanitization happens immediately in sanitize_mapping_input().
-		$data       = $this->sanitize_mapping_input( $raw_input );
+		$mapping_id = isset( $_POST['mapping_id'] ) && is_scalar( $_POST['mapping_id'] ) ? absint( wp_unslash( $_POST['mapping_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
+		$data       = $this->sanitize_mapping_input( self::read_posted_mapping() );
 		$existing   = $mapping_id > 0 ? KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) : null;
 
 		if ( $mapping_id > 0 && ! is_array( $existing ) ) {
@@ -455,8 +454,9 @@ class KKLPM_Domain_Router_Admin_Page {
 	 */
 	public function handle_delete_action() {
 		$this->assert_manage_capability();
-		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-		if ( 'POST' !== $method || ! isset( $_POST['kklpm_confirm_delete'] ) || '1' !== $_POST['kklpm_confirm_delete'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified below before deletion.
+		$method  = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+		$confirm = isset( $_POST['kklpm_confirm_delete'] ) ? sanitize_text_field( wp_unslash( $_POST['kklpm_confirm_delete'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified below before deletion.
+		if ( 'POST' !== $method || '1' !== $confirm ) {
 			wp_die( esc_html__( 'Invalid delete request.', 'kk-landing-pages-manager' ) );
 		}
 		$mapping_id = $this->verify_row_action_request( 'kklpm_domain_router_delete_mapping', true );
@@ -786,6 +786,43 @@ class KKLPM_Domain_Router_Admin_Page {
 		}
 
 		return $badges;
+	}
+
+	/**
+	 * Reads the mapping fields of the save form one by one, each sanitized where it is read; other keys are ignored.
+	 * A field that is not scalar is left out, so sanitize_mapping_input() turns it into an empty value.
+	 *
+	 * Call only after verify_save_nonce().
+	 *
+	 * @return array<string, int|string>
+	 */
+	protected static function read_posted_mapping() {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- The caller verifies the save nonce first.
+		if ( ! isset( $_POST['mapping'] ) || ! is_array( $_POST['mapping'] ) ) {
+			return array();
+		}
+
+		$input = array(
+			'active'       => empty( $_POST['mapping']['active'] ) ? 0 : 1,
+			'is_canonical' => empty( $_POST['mapping']['is_canonical'] ) ? 0 : 1,
+		);
+
+		if ( isset( $_POST['mapping']['type'] ) && is_scalar( $_POST['mapping']['type'] ) ) {
+			$input['type'] = sanitize_key( (string) wp_unslash( $_POST['mapping']['type'] ) );
+		}
+
+		if ( isset( $_POST['mapping']['value'] ) && is_scalar( $_POST['mapping']['value'] ) ) {
+			// Decode first: sanitize_text_field() strips percent-encoded octets, which would turn /citt%C3%A0 into /citt.
+			$input['value'] = sanitize_text_field( rawurldecode( (string) wp_unslash( $_POST['mapping']['value'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by sanitize_text_field() on this line, after the decoding it must follow.
+		}
+
+		if ( isset( $_POST['mapping']['page_id'] ) && is_scalar( $_POST['mapping']['page_id'] ) ) {
+			// Not absint(): a negative ID must stay invalid instead of turning into another page.
+			$input['page_id'] = (int) sanitize_text_field( (string) wp_unslash( $_POST['mapping']['page_id'] ) );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+		return $input;
 	}
 
 	/**
@@ -1142,9 +1179,15 @@ class KKLPM_Domain_Router_Admin_Page {
 	 * @return int
 	 */
 	protected function verify_row_action_request( $action, $post_only = false ) {
-		$request    = $post_only ? $_POST : $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification -- Verification performed below.
-		$mapping_id = isset( $request['mapping_id'] ) && is_scalar( $request['mapping_id'] ) ? absint( wp_unslash( $request['mapping_id'] ) ) : 0;
-		$nonce      = isset( $request[ self::ACTION_NONCE_NAME ] ) && is_string( $request[ self::ACTION_NONCE_NAME ] ) ? sanitize_text_field( wp_unslash( $request[ self::ACTION_NONCE_NAME ] ) ) : '';
+		// phpcs:disable WordPress.Security.NonceVerification -- The nonce read here is verified below.
+		if ( $post_only ) {
+			$mapping_id = isset( $_POST['mapping_id'] ) && is_scalar( $_POST['mapping_id'] ) ? absint( wp_unslash( $_POST['mapping_id'] ) ) : 0;
+			$nonce      = isset( $_POST[ self::ACTION_NONCE_NAME ] ) && is_string( $_POST[ self::ACTION_NONCE_NAME ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::ACTION_NONCE_NAME ] ) ) : '';
+		} else {
+			$mapping_id = isset( $_REQUEST['mapping_id'] ) && is_scalar( $_REQUEST['mapping_id'] ) ? absint( wp_unslash( $_REQUEST['mapping_id'] ) ) : 0;
+			$nonce      = isset( $_REQUEST[ self::ACTION_NONCE_NAME ] ) && is_string( $_REQUEST[ self::ACTION_NONCE_NAME ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ self::ACTION_NONCE_NAME ] ) ) : '';
+		}
+		// phpcs:enable WordPress.Security.NonceVerification
 
 		if ( ! wp_verify_nonce( $nonce, $action . ':' . $mapping_id ) ) {
 			wp_die( esc_html__( 'Invalid action request.', 'kk-landing-pages-manager' ) );

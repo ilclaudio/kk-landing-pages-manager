@@ -1104,6 +1104,34 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * CSS and JavaScript are printed through the core APIs (WordPress.org review: no hand-written style or script
+	 * elements); core keeps "</script>" in the code from ending the element, and a second rendering in the same
+	 * request prints its own CSS.
+	 *
+	 * @return void
+	 */
+	public function test_landing_page_template_prints_css_and_js_through_core_apis() {
+		$post = $this->create_page_for_administrator();
+
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::HTML, '<p>Hello</p>' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, '.first { color: green; }' );
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::JS, 'const tag = "</script>";' );
+
+		$markup = $this->render_landing_template( $post );
+
+		$this->assertMatchesRegularExpression( '~<style id=["\']kklpm-landing-inline-css["\']>\s*\.first \{ color: green; \}~', $markup );
+		$this->assertStringContainsString( 'const tag = "</\\u0073cript>";', $markup );
+		$this->assertSame( 1, substr_count( $markup, '</script>' ), 'Only the closing tag of the element itself.' );
+
+		update_post_meta( $post->ID, KKLPM_Landing_Page_Meta::CSS, '.second { color: red; }' );
+
+		$second = $this->render_landing_template( $post );
+
+		$this->assertStringContainsString( '.second { color: red; }', $second );
+		$this->assertStringNotContainsString( '.first', $second );
+	}
+
+	/**
 	 * Provides the rendering modes of the landing template.
 	 *
 	 * @return array<string, array{0: string, 1: string}>
