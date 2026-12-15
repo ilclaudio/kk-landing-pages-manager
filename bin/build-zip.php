@@ -102,7 +102,10 @@ $kklpm_forbidden = kklpm_release_forbidden_files( $kklpm_files );
 if ( array() !== $kklpm_forbidden ) {
 	kklpm_build_fail( "development files would be shipped (add them to .distignore):\n  " . implode( "\n  ", $kklpm_forbidden ) );
 }
-$kklpm_missing = kklpm_release_missing_files( $kklpm_files );
+$kklpm_missing = kklpm_release_missing_files(
+	$kklpm_files,
+	kklpm_release_required_includes( (string) file_get_contents( $kklpm_root . '/' . KKLPM_RELEASE_SLUG . '.php' ) )
+);
 if ( array() !== $kklpm_missing ) {
 	kklpm_build_fail( "required files are missing:\n  " . implode( "\n  ", $kklpm_missing ) );
 }

@@ -79,22 +79,41 @@ function kklpm_release_forbidden_files( array $files ): array {
 }
 
 /**
+ * Files that the main plugin file loads with `require_once KKLPM_PLUGIN_DIR . '<path>';`.
+ *
+ * A package without one of them fails with a fatal error on activation, so the build requires them all.
+ * Commented-out lines and paths not based on KKLPM_PLUGIN_DIR are ignored.
+ *
+ * @param string $main_content Content of the main plugin file.
+ * @return list<string> Paths relative to the plugin root, in file order.
+ */
+function kklpm_release_required_includes( string $main_content ): array {
+	preg_match_all( '/^\s*require_once\s+KKLPM_PLUGIN_DIR\s*\.\s*([\'"])([^\'"]+)\1\s*;/m', $main_content, $matches );
+
+	return array_values( $matches[2] );
+}
+
+/**
  * Files that every package must contain.
  *
- * @param list<string> $files Paths relative to the package root.
+ * @param list<string> $files          Paths relative to the package root.
+ * @param list<string> $extra_required Further required paths, such as the files loaded by the main plugin file.
  * @return list<string> The missing paths.
  */
-function kklpm_release_missing_files( array $files ): array {
-	$required = array(
-		KKLPM_RELEASE_SLUG . '.php',
-		'uninstall.php',
-		'readme.txt',
-		'LICENSE',
-		'includes/core/class-kklpm-plugin.php',
-		'templates/landing-page.php',
+function kklpm_release_missing_files( array $files, array $extra_required = array() ): array {
+	$required = array_merge(
+		array(
+			KKLPM_RELEASE_SLUG . '.php',
+			'uninstall.php',
+			'readme.txt',
+			'LICENSE',
+			'includes/core/class-kklpm-plugin.php',
+			'templates/landing-page.php',
+		),
+		$extra_required
 	);
 
-	return array_values( array_diff( $required, $files ) );
+	return array_values( array_unique( array_diff( $required, $files ) ) );
 }
 
 /**

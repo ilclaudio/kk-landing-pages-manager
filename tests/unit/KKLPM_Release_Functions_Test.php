@@ -26,7 +26,14 @@ class KKLPM_Release_Functions_Test extends TestCase {
 			$this->assertFalse( kklpm_release_is_excluded( $kept, $patterns ), $kept );
 		}
 
-		foreach ( array( 'tests/unit/KKLPMPathUtilsTest.php', 'bin/build-zip.php', 'vendor/autoload.php', 'composer.json', 'composer.lock', 'package.json', 'phpstan.neon.dist', '.githooks/pre-commit', '.github/workflows/ci.yml', '.wp-env.inttest.json', 'README.md', 'DOC/Routing.md', 'languages/.gitkeep', 'languages/kk-landing-pages-manager-it_IT.po', 'languages/kk-landing-pages-manager-it_IT.mo', 'languages/kk-landing-pages-manager-it_IT.l10n.php' ) as $dropped ) {
+		// Every file the main plugin file loads must ship: an unanchored "utils" once dropped includes/utils/.
+		$required = kklpm_release_required_includes( (string) file_get_contents( dirname( __DIR__, 2 ) . '/kk-landing-pages-manager.php' ) );
+		$this->assertContains( 'includes/utils/class-kklpm-path-utils.php', $required );
+		foreach ( $required as $kept ) {
+			$this->assertFalse( kklpm_release_is_excluded( $kept, $patterns ), $kept );
+		}
+
+		foreach ( array( 'utils/reload-local-router.ps1', 'utils/README.md', 'tests/unit/KKLPMPathUtilsTest.php', 'bin/build-zip.php','vendor/autoload.php', 'composer.json', 'composer.lock', 'package.json', 'phpstan.neon.dist', '.githooks/pre-commit', '.github/workflows/ci.yml', '.wp-env.inttest.json', 'README.md', 'DOC/Routing.md', 'languages/.gitkeep', 'languages/kk-landing-pages-manager-it_IT.po', 'languages/kk-landing-pages-manager-it_IT.mo', 'languages/kk-landing-pages-manager-it_IT.l10n.php' ) as $dropped ) {
 			$this->assertTrue( kklpm_release_is_excluded( $dropped, $patterns ), $dropped );
 		}
 	}
@@ -69,6 +76,27 @@ class KKLPM_Release_Functions_Test extends TestCase {
 		$this->assertSame(
 			array( 'LICENSE', 'templates/landing-page.php' ),
 			kklpm_release_missing_files( array( 'kk-landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'includes/core/class-kklpm-plugin.php' ) )
+		);
+	}
+
+	/**
+	 * Ensure the files loaded by the main plugin file are read from its require_once lines and become required.
+	 *
+	 * @return void
+	 */
+	public function test_required_includes_become_required_files() {
+		$main = "<?php\nrequire_once KKLPM_PLUGIN_DIR . 'includes/utils/a.php';\n"
+			. "require_once KKLPM_PLUGIN_DIR . \"includes/core/b.php\";\n"
+			. "// require_once KKLPM_PLUGIN_DIR . 'includes/commented.php';\n"
+			. "require_once ABSPATH . 'wp-admin/includes/plugin.php';\n";
+
+		$this->assertSame( array( 'includes/utils/a.php', 'includes/core/b.php' ), kklpm_release_required_includes( $main ) );
+
+		$base = array( 'kk-landing-pages-manager.php', 'uninstall.php', 'readme.txt', 'LICENSE', 'includes/core/class-kklpm-plugin.php', 'templates/landing-page.php' );
+
+		$this->assertSame(
+			array( 'includes/utils/a.php' ),
+			kklpm_release_missing_files( array_merge( $base, array( 'includes/core/b.php' ) ), array( 'includes/utils/a.php', 'includes/core/b.php' ) )
 		);
 	}
 
