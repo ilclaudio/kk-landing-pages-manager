@@ -86,20 +86,22 @@ class KKLPM_Landing_Page_Meta {
 	 * Pages with the flag saved as enabled, plus their translations that inherit it (never saved explicitly). Trashed
 	 * pages and auto-drafts are left out, as in the "All" view of the Pages list.
 	 *
+	 * get_posts() already suppresses the query filters by default, so translation plugins that filter queries by
+	 * the current language do not narrow the list; Polylang works through pre_get_posts and needs 'lang' => ''.
+	 *
 	 * @return int[] Page IDs, ascending.
 	 */
 	public static function get_enabled_page_ids() {
 		$explicit = get_posts(
 			array(
-				'post_type'        => 'page',
-				'post_status'      => 'any',
-				'fields'           => 'ids',
-				'nopaging'         => true,
-				'no_found_rows'    => true,
-				'suppress_filters' => true,
-				'lang'             => '', // Polylang: every language.
-				'meta_key'         => self::ENABLED, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Admin list only.
-				'meta_value'       => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Admin list only.
+				'post_type'     => 'page',
+				'post_status'   => 'any',
+				'fields'        => 'ids',
+				'nopaging'      => true,
+				'no_found_rows' => true,
+				'lang'          => '', // Polylang: every language.
+				'meta_key'      => self::ENABLED, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Admin list only.
+				'meta_value'    => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Admin list only.
 			)
 		);
 		$ids      = array_map( 'intval', $explicit );

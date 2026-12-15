@@ -2,7 +2,7 @@
 Contributors: ioclaudio
 Tags: landing page, custom html, domain mapping, subdomain, custom domain
 Requires at least: 7.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
 Stable tag: 1.0.1
 License: GPL-2.0-or-later
