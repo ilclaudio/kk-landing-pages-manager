@@ -53,7 +53,7 @@ A conflicting subpath keeps native content; an invalid target produces a 404 que
 
 No wildcards or prefix matches. Host mappings can match multiple paths. The router reads `HTTP_HOST`, not `X-Forwarded-Host`.
 
-Other native content wins over a conflicting subpath (`get_page_by_path()` / `url_to_postid()`). This does not protect every WordPress endpoint. Subpaths are stored decoded (`/città`); incoming paths are decoded once, copied/canonical URLs encoded again.
+Other publicly viewable native content wins over a conflicting subpath (`get_page_by_path()` / `url_to_postid()`, then `is_post_publicly_viewable()`); drafts and private content do not. This does not protect every WordPress endpoint. Subpaths are stored decoded (`/città`); incoming paths are decoded once, copied/canonical URLs encoded again.
 
 The form rejects invalid targets, URL schemes, control characters, invalid hostnames and values longer than 255 normalized characters. Subpaths also reject query strings, fragments and `/`; use **Settings > Reading** for the main homepage.
 
@@ -64,7 +64,7 @@ Only one mapping per normalized address can be active, including equivalent Subd
 | Situation | Behavior |
 | --- | --- |
 | No match, including a disabled mapping | Normal WordPress handling |
-| Subpath collides with other native content | Native content wins |
+| Subpath collides with other published native content | Native content wins |
 | Target missing, not a Page or trashed | 404 query |
 | Valid translation with landing mode enabled | Serve the translation |
 | Translation missing, invalid or not a landing | Serve the source Page |

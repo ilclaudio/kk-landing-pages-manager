@@ -4,5 +4,8 @@
 	"phpVersion": "8.3",
 	"testsEnvironment": false,
 	"plugins": [ "." ],
-	"port": 8893
+	"port": 8893,
+	"config": {
+		"WP_AUTO_UPDATE_CORE": false
+	}
 }

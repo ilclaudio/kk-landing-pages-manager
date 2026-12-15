@@ -320,6 +320,64 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ensures content that visitors cannot see does not take a subpath away from its mapping: a draft or
+	 * private page with the same slug answers 404 to visitors, so the router keeps serving the landing there
+	 * and the mapping stays the landing's canonical URL.
+	 *
+	 * @dataProvider hidden_status_provider
+	 *
+	 * @param string $status Status of the native page that shares the slug.
+	 * @return void
+	 */
+	public function test_subpath_mapping_ignores_native_page_visitors_cannot_see( $status ) {
+		$this->set_permalink_structure( '/%postname%/' );
+		self::factory()->post->create(
+			array(
+				'post_title'  => 'Promo',
+				'post_name'   => 'promo',
+				'post_type'   => 'page',
+				'post_status' => $status,
+			)
+		);
+		$landing_id = $this->create_published_page( 'landing-b' );
+
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'         => 'subpath',
+				'value'        => '/promo',
+				'page_id'      => $landing_id,
+				'active'       => 1,
+				'is_canonical' => 1,
+			)
+		);
+		$mapping = KKLPM_Domain_Map_Repository::get_canonical_mapping_for_page( $landing_id );
+		$this->assertIsArray( $mapping );
+
+		$wp             = new WP();
+		$wp->request    = 'promo';
+		$wp->query_vars = array(
+			'pagename' => 'promo',
+		);
+
+		$this->module->handle_parse_request( $wp );
+
+		$this->assertSame( $landing_id, (int) $wp->query_vars['page_id'] );
+		$this->assertSame( KKLPM_Domain_Router_Module::build_mapping_url( $mapping ), KKLPM_Domain_Router_Module::get_canonical_url_for_page( $landing_id ) );
+	}
+
+	/**
+	 * Statuses that hide a page from visitors.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function hidden_status_provider() {
+		return array(
+			'draft'   => array( 'draft' ),
+			'private' => array( 'private' ),
+		);
+	}
+
+	/**
 	 * Ensures a subpath mapping does not hijack a non-page post at the same path.
 	 *
 	 * @return void

@@ -80,7 +80,7 @@ E2E suite runs only with `composer test:e2e`.
 | Setting | Value |
 |---|---|
 | Configuration | `.wp-env.inttest.json` |
-| WordPress | 7.1.5 |
+| WordPress | 7.1.5 (the minimum supported version), automatic core updates off |
 | PHP | 8.3 |
 | Site | http://localhost:8893 |
 | Test database | `kklpm_wordpress_test` (MySQL server of the environment) |

@@ -57,7 +57,7 @@ composer test:e2e -- -g "landing page"
 | Setting | Value |
 |---|---|
 | Configuration | `.wp-env.e2etest.json` |
-| WordPress | 7.1.5, `WP_DEBUG` on, log in `wp-content/debug.log` |
+| WordPress | 7.2 (the version in "Tested up to"), automatic core updates off, `WP_DEBUG` on, log in `wp-content/debug.log` |
 | PHP | 8.3 |
 | Site | http://localhost:8892 |
 | Administrator | `admin` / `password` (public wp-env defaults, disposable) |

@@ -712,6 +712,8 @@ class KKLPM_Domain_Router_Module {
 	 * Checks both a direct page-path lookup (works regardless of permalink
 	 * structure) and `url_to_postid()` (also covers other public post types and
 	 * archives, but only resolves when the site uses pretty permalinks).
+	 * Both lookups also return drafts and private posts, which visitors cannot
+	 * see there, so only publicly viewable content takes the path.
 	 *
 	 * @param array  $matched_mapping Matched mapping row.
 	 * @param string $normalized_path Normalized request path.
@@ -731,10 +733,11 @@ class KKLPM_Domain_Router_Module {
 		}
 
 		$existing_page    = get_page_by_path( $requested_path );
-		$existing_post_id = $existing_page instanceof WP_Post ? (int) $existing_page->ID : 0;
+		$existing_post_id = $existing_page instanceof WP_Post && is_post_publicly_viewable( $existing_page ) ? (int) $existing_page->ID : 0;
 
 		if ( ! $existing_post_id ) {
-			$existing_post_id = url_to_postid( home_url( $normalized_path ) );
+			$url_post_id      = url_to_postid( home_url( $normalized_path ) );
+			$existing_post_id = $url_post_id && is_post_publicly_viewable( $url_post_id ) ? $url_post_id : 0;
 		}
 
 		return 0 !== $existing_post_id && $existing_post_id !== $target_page_id;

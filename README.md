@@ -114,7 +114,7 @@ Only one mapping per normalized address can be active; inactive alternatives are
 
 The mapping screen highlights the route being edited and keeps your entries after a rejected save. Inactive mappings are dimmed and labelled; unpublished target pages and disabled landing mode are flagged. **Disable** asks for confirmation; **Delete** opens a separate confirmation screen and keeps the Page and its content.
 
-Matching is exact. A native page or post takes precedence over a conflicting subpath. Missing, trashed or non-Page targets return a 404 page. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Disabling the mapping restores normal WordPress handling.
+Matching is exact. A published native page or post takes precedence over a conflicting subpath; drafts and private content do not. Missing, trashed or non-Page targets return a 404 page. Disabling landing mode on the source keeps the mapping active; the resolved page uses normal theme rendering if it is not a landing page. Disabling the mapping restores normal WordPress handling.
 
 An active mapping marked **Canonical** takes precedence over the page's native permalink. For mapped translations, canonical selection belongs to the source page. See [Routing](DOC/Routing.md) for the full policy.
 
