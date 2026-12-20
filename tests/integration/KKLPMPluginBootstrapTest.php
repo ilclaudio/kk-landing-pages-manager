@@ -34,6 +34,22 @@ class KKLPMPluginBootstrapTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The plugin header declares the GitHub repository as Update URI: WordPress then never offers an update from a
+	 * WordPress.org plugin with the same slug, and the updater answers on the update_plugins_github.com filter.
+	 *
+	 * @return void
+	 */
+	public function test_plugin_header_declares_the_github_update_uri() {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+		$data = get_plugin_data( KKLPM_PLUGIN_FILE, false, false );
+
+		$this->assertSame( 'https://github.com/ilclaudio/kk-landing-pages-manager', $data['UpdateURI'] );
+		$this->assertSame( 'github.com', wp_parse_url( $data['UpdateURI'], PHP_URL_HOST ) );
+		$this->assertSame( KKLPM_VERSION, $data['Version'] );
+	}
+
+	/**
 	 * Ensures single-site activation is unaffected by the network flag.
 	 *
 	 * @return void

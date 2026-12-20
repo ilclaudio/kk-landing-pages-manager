@@ -11,6 +11,7 @@
  * Text Domain: kk-landing-pages-manager
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Update URI:  https://github.com/ilclaudio/kk-landing-pages-manager
  *
  * @package KKLPM
  */
