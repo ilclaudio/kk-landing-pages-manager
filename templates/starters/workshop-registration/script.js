@@ -33,12 +33,14 @@ document.querySelectorAll( '.lp [data-lp-countdown]' ).forEach( function ( count
 		return parts.join( ', ' );
 	}
 
+	// Updates the text and returns whether it can still change: false once the event has ended, or has
+	// started when there is no end date.
 	function update() {
 		const now = Date.now();
 
 		if ( now < start ) {
 			countdown.textContent = 'Starts in ' + timeLeft( start - now ) + '.';
-			return;
+			return true;
 		}
 
 		document.querySelectorAll( '.lp [data-lp-registration]' ).forEach( function ( element ) {
@@ -47,13 +49,20 @@ document.querySelectorAll( '.lp [data-lp-countdown]' ).forEach( function ( count
 
 		if ( hasEnd && now >= end ) {
 			countdown.textContent = 'The event has ended. Thank you to everyone who took part.';
-			window.clearInterval( timer );
-		} else {
-			countdown.textContent = 'The event has started.';
+			return false;
 		}
+
+		countdown.textContent = 'The event has started.';
+		return hasEnd;
 	}
 
 	countdown.hidden = false;
-	update();
-	timer = window.setInterval( update, 30000 );
+
+	if ( update() ) {
+		timer = window.setInterval( function () {
+			if ( ! update() ) {
+				window.clearInterval( timer );
+			}
+		}, 30000 );
+	}
 } );

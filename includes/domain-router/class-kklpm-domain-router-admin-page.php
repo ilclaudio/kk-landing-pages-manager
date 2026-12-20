@@ -263,7 +263,7 @@ class KKLPM_Domain_Router_Admin_Page {
 								$selected_page_id = $form_mapping ? (int) $form_mapping['page_id'] : 0;
 								$warn_not_public  = self::is_valid_target_page( $selected_page_id ) && ! self::is_public_page( $selected_page_id );
 
-								echo $this->get_page_select( $selected_page_id, 'page' === $error_field, $warn_not_public ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup escaped by wp_dropdown_pages(); attributes set by WP_HTML_Tag_Processor.
+								echo $this->get_page_select( $selected_page_id, 'page' === $error_field, $warn_not_public, $edit_mapping ? (int) $edit_mapping['page_id'] : 0 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup escaped by wp_dropdown_pages(); attributes set by WP_HTML_Tag_Processor.
 								?>
 								<p id="kklpm-page-status-warning" class="description kklpm-page-status-warning"<?php echo $warn_not_public ? '' : ' hidden'; ?>>
 									<?php esc_html_e( 'This page is not published: visitors get a "page not found" error until it is published.', 'kk-landing-pages-manager' ); ?>
@@ -387,7 +387,7 @@ class KKLPM_Domain_Router_Admin_Page {
 										<?php esc_html_e( 'Delete', 'kk-landing-pages-manager' ); ?>
 									</a>
 									|
-									<a href="#" class="kklpm-copy-link" data-link="<?php echo esc_url( KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) ); ?>" data-copied-label="<?php esc_attr_e( 'Copied!', 'kk-landing-pages-manager' ); ?>">
+									<a href="#" class="kklpm-copy-link" data-link="<?php echo esc_url( KKLPM_Domain_Router_Module::build_mapping_url( $mapping ) ); ?>" data-copied-label="<?php esc_attr_e( 'Copied!', 'kk-landing-pages-manager' ); ?>" data-copy-failed-label="<?php esc_attr_e( 'Copy failed', 'kk-landing-pages-manager' ); ?>">
 										<?php esc_html_e( 'Copy link', 'kk-landing-pages-manager' ); ?>
 									</a>
 								</td>
@@ -431,6 +431,14 @@ class KKLPM_Domain_Router_Admin_Page {
 
 		if ( ! self::is_valid_target_page( $data['page_id'] ) ) {
 			$this->reject_save( $mapping_id, $data, 'invalid_page' );
+			return;
+		}
+
+		// A new mapping, or a new destination, must be a landing page; an existing destination is kept as it is.
+		$keeps_destination = is_array( $existing ) && (int) $existing['page_id'] === $data['page_id'];
+
+		if ( ! $keeps_destination && ! KKLPM_Landing_Page_Meta::is_enabled( $data['page_id'] ) ) {
+			$this->reject_save( $mapping_id, $data, 'not_landing' );
 			return;
 		}
 
@@ -554,7 +562,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 * @return string 'value', 'page' or an empty string.
 	 */
 	protected static function get_error_field( $notice ) {
-		if ( 'invalid_page' === $notice ) {
+		if ( 'invalid_page' === $notice || 'not_landing' === $notice ) {
 			return 'page';
 		}
 
@@ -693,40 +701,74 @@ class KKLPM_Domain_Router_Admin_Page {
 	}
 
 	/**
-	 * Builds the Landing Page select: status of unpublished pages in the label, data-public on each option,
-	 * error and warning references on the select.
+	 * Builds the Landing Page select: only landing pages, plus the current destination of the mapping being edited
+	 * even when it is no longer a landing page; status of unpublished pages and disabled landings in the label,
+	 * data-public on each option, error and warning references on the select.
+	 *
+	 * Without any page to offer, a message with the "New landing page" link takes the place of the select: an empty
+	 * include list would make wp_dropdown_pages() list every page.
 	 *
 	 * @param int  $selected_page_id Selected page ID, or zero.
 	 * @param bool $has_error        Whether the page field caused the current error.
 	 * @param bool $warn_not_public  Whether the not-public warning is visible.
+	 * @param int  $current_page_id  Saved destination of the mapping being edited, or zero.
 	 * @return string
 	 */
-	protected function get_page_select( $selected_page_id, $has_error, $warn_not_public ) {
-		$add_status = static function ( $title, $page ) {
-			if ( ! $page instanceof WP_Post || 'publish' === $page->post_status ) {
+	protected function get_page_select( $selected_page_id, $has_error, $warn_not_public, $current_page_id = 0 ) {
+		$landing_ids = KKLPM_Landing_Page_Meta::get_enabled_page_ids();
+		$page_ids    = $landing_ids;
+
+		if ( $current_page_id > 0 && self::is_valid_target_page( $current_page_id ) && ! in_array( $current_page_id, $page_ids, true ) ) {
+			$page_ids[] = $current_page_id;
+		}
+
+		$add_status = static function ( $title, $page ) use ( $landing_ids ) {
+			if ( ! $page instanceof WP_Post ) {
 				return $title;
 			}
 
-			$status = get_post_status_object( $page->post_status );
+			$labels = array();
 
-			/* translators: 1: page title, 2: post status label such as Draft or Private. */
-			return sprintf( __( '%1$s (%2$s)', 'kk-landing-pages-manager' ), $title, $status ? $status->label : $page->post_status );
+			if ( 'publish' !== $page->post_status ) {
+				$status   = get_post_status_object( $page->post_status );
+				$labels[] = $status ? $status->label : $page->post_status;
+			}
+
+			if ( ! in_array( (int) $page->ID, $landing_ids, true ) ) {
+				$labels[] = __( 'Landing disabled', 'kk-landing-pages-manager' );
+			}
+
+			if ( ! $labels ) {
+				return $title;
+			}
+
+			/* translators: 1: page title, 2: comma-separated notes such as Draft, Private or Landing disabled. */
+			return sprintf( __( '%1$s (%2$s)', 'kk-landing-pages-manager' ), $title, implode( ', ', $labels ) );
 		};
 
-		// The walker escapes the filtered title.
-		add_filter( 'list_pages', $add_status, 10, 2 );
-		$page_select = wp_dropdown_pages(
-			array(
-				'name'              => 'mapping[page_id]',
-				'id'                => 'kklpm-domain-page',
-				'show_option_none'  => esc_html__( 'Select a page', 'kk-landing-pages-manager' ),
-				'option_none_value' => '0',
-				'selected'          => absint( $selected_page_id ),
-				'post_status'       => array( 'publish', 'draft', 'private' ),
-				'echo'              => 0,
-			)
-		);
-		remove_filter( 'list_pages', $add_status, 10 );
+		$page_select = '';
+
+		if ( $page_ids ) {
+			// The walker escapes the filtered title.
+			add_filter( 'list_pages', $add_status, 10, 2 );
+			$page_select = wp_dropdown_pages(
+				array(
+					'name'              => 'mapping[page_id]',
+					'id'                => 'kklpm-domain-page',
+					'show_option_none'  => esc_html__( 'Select a page', 'kk-landing-pages-manager' ),
+					'option_none_value' => '0',
+					'selected'          => absint( $selected_page_id ),
+					'include'           => array_map( 'absint', $page_ids ),
+					'post_status'       => array( 'publish', 'draft', 'private' ),
+					'echo'              => 0,
+				)
+			);
+			remove_filter( 'list_pages', $add_status, 10 );
+		}
+
+		if ( '' === $page_select ) {
+			return self::get_no_landing_pages_message();
+		}
 
 		$tags = new WP_HTML_Tag_Processor( $page_select );
 
@@ -759,6 +801,25 @@ class KKLPM_Domain_Router_Admin_Page {
 		}
 
 		return $tags->get_updated_html();
+	}
+
+	/**
+	 * Message shown instead of the Landing Page select when there is no landing page to offer.
+	 *
+	 * @return string
+	 */
+	protected static function get_no_landing_pages_message() {
+		$message = esc_html__( 'There are no landing pages yet. Create a page with Landing Page enabled, then come back to map it.', 'kk-landing-pages-manager' );
+
+		if ( KKLPM_Landing_Page_Module::can_create_landing() ) {
+			$message .= sprintf(
+				' <a href="%1$s">%2$s</a>',
+				esc_url( KKLPM_Landing_Page_Module::get_new_landing_url() ),
+				esc_html__( 'New landing page', 'kk-landing-pages-manager' )
+			);
+		}
+
+		return '<input type="hidden" name="mapping[page_id]" value="0" /><p class="description" id="kklpm-domain-page">' . $message . '</p>';
 	}
 
 	/**
@@ -917,6 +978,7 @@ class KKLPM_Domain_Router_Admin_Page {
 			'invalid_control_chars' => __( 'Value contains control characters, which are not allowed in a host or path.', 'kk-landing-pages-manager' ),
 			'invalid_too_long'      => __( 'Value is too long. Enter at most 255 characters.', 'kk-landing-pages-manager' ),
 			'invalid_page'          => __( 'Select an existing page that is not in the trash.', 'kk-landing-pages-manager' ),
+			'not_landing'           => __( 'Select a landing page. To use another page, enable Landing Page in its editor first.', 'kk-landing-pages-manager' ),
 			'conflict'              => __( 'This address is already handled by another active mapping. Reload the list and check the existing mappings.', 'kk-landing-pages-manager' ),
 			'busy'                  => __( 'Another mapping change is in progress or the write lock is unavailable. Please try again.', 'kk-landing-pages-manager' ),
 		);

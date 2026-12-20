@@ -65,12 +65,11 @@
 		}
 	} );
 
-	function copyText( text ) {
-		if ( navigator.clipboard && navigator.clipboard.writeText ) {
-			return navigator.clipboard.writeText( text );
-		}
-
+	// Fallback for browsers or non-HTTPS admin pages without the asynchronous Clipboard API.
+	function copyWithTextarea( text ) {
 		const textarea = document.createElement( 'textarea' );
+		let copied = false;
+
 		textarea.value = text;
 		textarea.style.position = 'fixed';
 		textarea.style.opacity = '0';
@@ -79,29 +78,53 @@
 		textarea.select();
 
 		try {
-			document.execCommand( 'copy' );
+			copied = document.execCommand( 'copy' );
 		} catch ( error ) {
-			// Nothing more we can do here; the user can still select the link manually.
+			copied = false;
 		}
 
 		document.body.removeChild( textarea );
 
-		return Promise.resolve();
+		return copied ? Promise.resolve() : Promise.reject( new Error( 'Copy failed' ) );
+	}
+
+	// Resolves only when the text actually reached the clipboard.
+	function copyText( text ) {
+		if ( navigator.clipboard && navigator.clipboard.writeText ) {
+			return navigator.clipboard.writeText( text ).catch( function () {
+				return copyWithTextarea( text );
+			} );
+		}
+
+		return copyWithTextarea( text );
 	}
 
 	document.querySelectorAll( '.kklpm-copy-link' ).forEach( function ( link ) {
+		// Read the label once: a click during the feedback must not take "Copied!" as the label to restore.
+		const originalText = link.textContent.trim();
+		let restoreTimer = null;
+
+		const showFeedback = function ( label ) {
+			link.textContent = label || originalText;
+			link.focus();
+
+			clearTimeout( restoreTimer );
+			restoreTimer = setTimeout( function () {
+				link.textContent = originalText;
+			}, 1500 );
+		};
+
 		link.addEventListener( 'click', function ( event ) {
 			event.preventDefault();
 
-			const originalText = link.textContent;
-
-			copyText( link.getAttribute( 'data-link' ) ).then( function () {
-				link.textContent = link.dataset.copiedLabel || originalText;
-
-				setTimeout( function () {
-					link.textContent = originalText;
-				}, 1500 );
-			} );
+			copyText( link.getAttribute( 'data-link' ) ).then(
+				function () {
+					showFeedback( link.dataset.copiedLabel );
+				},
+				function () {
+					showFeedback( link.dataset.copyFailedLabel );
+				}
+			);
 		} );
 	} );
 }() );

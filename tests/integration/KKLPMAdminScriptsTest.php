@@ -232,5 +232,6 @@ class KKLPMAdminScriptsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-placeholder="/promo"', $markup );
 		$this->assertStringContainsString( 'data-hint="', $markup );
 		$this->assertStringContainsString( 'data-copied-label="Copied!"', $markup );
+		$this->assertStringContainsString( 'data-copy-failed-label="Copy failed"', $markup );
 	}
 }

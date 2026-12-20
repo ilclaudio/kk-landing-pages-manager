@@ -58,6 +58,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 		unset( $GLOBALS['kklpm_test_pll_current_language'] );
 		unset( $GLOBALS['kklpm_test_pll_languages_list'] );
 		unset( $GLOBALS['kklpm_test_pll_translations'] );
+		unset( $GLOBALS['kklpm_test_pll_default_language'] );
 		KKLPM_Language_Adapter_Resolver::reset();
 		$_GET  = array();
 		$_POST = array();
@@ -76,7 +77,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_handle_save_action_creates_mapping() {
-		$page_id = $this->create_published_page( 'admin-created' );
+		$page_id = $this->create_landing_page( 'admin-created' );
 
 		$_POST = array(
 			'action'                                      => 'kklpm_domain_router_save_mapping',
@@ -219,7 +220,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_handle_save_action_decodes_percent_encoded_subpath() {
-		$page_id = $this->create_published_page( 'admin-encoded-subpath' );
+		$page_id = $this->create_landing_page( 'admin-encoded-subpath' );
 
 		$_POST = array(
 			'mapping_id' => '0',
@@ -324,7 +325,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_rejected_value_keeps_submitted_form_and_marks_value_field() {
-		$page_id    = $this->create_published_page( 'admin-kept-form' );
+		$page_id    = $this->create_landing_page( 'admin-kept-form' );
 		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
 			array( 'type' => 'subpath', 'value' => '/original', 'page_id' => $page_id, 'active' => 1, 'is_canonical' => 1 )
 		);
@@ -432,7 +433,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	 */
 	public function test_rejected_page_keeps_submitted_form_and_marks_page_field() {
 		// wp_dropdown_pages() prints no select at all when the site has no pages.
-		$this->create_published_page( 'admin-existing-page' );
+		$this->create_landing_page( 'admin-existing-page' );
 		$admin = $this->recording_admin_page();
 		$_POST = array(
 			'mapping_id' => '0',
@@ -659,7 +660,7 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_success_notices_name_the_route() {
-		$page_id = $this->create_published_page( 'notice-route' );
+		$page_id = $this->create_landing_page( 'notice-route' );
 		$admin   = $this->recording_admin_page();
 		$_POST   = array(
 			'mapping_id' => '0',
@@ -1205,6 +1206,101 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The Landing Page select lists landing pages only, translations that inherit the flag included, and flags the
+	 * saved destination of the mapping being edited when it is no longer a landing page.
+	 *
+	 * @return void
+	 */
+	public function test_page_select_lists_only_landing_pages_and_keeps_the_saved_destination() {
+		$landing     = $this->create_landing_page( 'spring-landing' );
+		$plain       = $this->create_published_page( 'plain-page' );
+		$former      = $this->create_published_page( 'former-landing' );
+		$mapping_id  = KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/former', 'page_id' => $former, 'active' => 1 ) );
+		$translation = $this->create_published_page( 'spring-landing-it' );
+
+		$GLOBALS['kklpm_test_pll_default_language'] = 'en';
+		$GLOBALS['kklpm_test_pll_languages_list']   = array( 'en', 'it' );
+		$GLOBALS['kklpm_test_pll_translations']     = array(
+			$landing     => array(
+				'en' => $landing,
+				'it' => $translation,
+			),
+			$translation => array(
+				'en' => $landing,
+				'it' => $translation,
+			),
+		);
+		KKLPM_Language_Adapter_Resolver::reset();
+		set_current_screen( 'landing-pages_page_' . KKLPM_Domain_Router_Admin_Page::PAGE_SLUG );
+
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertSame( array( '1', 'Spring Landing' ), $this->get_page_option( $html, $landing ) );
+		$this->assertSame( array( '1', 'Spring Landing It' ), $this->get_page_option( $html, $translation ) );
+		$this->assertStringNotContainsString( 'value="' . $plain . '"', $html );
+		$this->assertStringNotContainsString( 'value="' . $former . '"', $html );
+
+		$_GET = array( 'edit' => (string) $mapping_id );
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertSame( array( '1', 'Former Landing (Landing disabled)' ), $this->get_page_option( $html, $former ) );
+		$this->assertMatchesRegularExpression( '#<option[^>]*value="' . $former . '"[^>]*selected#', $html );
+		$this->assertStringNotContainsString( 'value="' . $plain . '"', $html );
+	}
+
+	/**
+	 * Without landing pages the select gives way to a message with the "New landing page" link, instead of
+	 * listing every page.
+	 *
+	 * @return void
+	 */
+	public function test_page_select_without_landing_pages_links_to_a_new_landing_page() {
+		$plain = $this->create_published_page( 'plain-page' );
+
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( '<select name="mapping[page_id]"', $html );
+		$this->assertStringNotContainsString( 'value="' . $plain . '"', $html );
+		$this->assertStringContainsString( 'There are no landing pages yet.', $html );
+		$this->assertStringContainsString( 'href="' . esc_url( KKLPM_Landing_Page_Module::get_new_landing_url() ) . '"', $html );
+		$this->assertStringContainsString( '<input type="hidden" name="mapping[page_id]" value="0" />', $html );
+	}
+
+	/**
+	 * A new mapping or a new destination must be a landing page, checked on the server; a saved destination that
+	 * is no longer a landing page is kept while other fields change.
+	 *
+	 * @return void
+	 */
+	public function test_save_accepts_only_landing_pages_as_new_destinations() {
+		$landing    = $this->create_landing_page( 'spring-landing' );
+		$plain      = $this->create_published_page( 'plain-page' );
+		$former     = $this->create_published_page( 'former-landing' );
+		$mapping_id = (int) KKLPM_Domain_Map_Repository::insert_mapping( array( 'type' => 'subpath', 'value' => '/former', 'page_id' => $former, 'active' => 1 ) );
+
+		$this->assertSame( 'not_landing', $this->submit_mapping_form( 0, array( 'value' => '/plain', 'page_id' => (string) $plain ) ) );
+		$this->assertCount( 1, KKLPM_Domain_Map_Repository::get_all_mappings() );
+
+		$this->assertSame( 'not_landing', $this->submit_mapping_form( $mapping_id, array( 'value' => '/former', 'page_id' => (string) $plain ) ) );
+		$this->assertSame( $former, (int) KKLPM_Domain_Map_Repository::get_mapping( $mapping_id )['page_id'] );
+
+		$this->assertSame( 'updated', $this->submit_mapping_form( $mapping_id, array( 'value' => '/former-renamed', 'page_id' => (string) $former ) ) );
+		$this->assertSame( '/former-renamed', KKLPM_Domain_Map_Repository::get_mapping( $mapping_id )['value'] );
+
+		$this->assertSame( 'updated', $this->submit_mapping_form( $mapping_id, array( 'value' => '/former-renamed', 'page_id' => (string) $landing ) ) );
+		$this->assertSame( $landing, (int) KKLPM_Domain_Map_Repository::get_mapping( $mapping_id )['page_id'] );
+
+		$this->assertSame( 'created', $this->submit_mapping_form( 0, array( 'value' => '/spring', 'page_id' => (string) $landing ) ) );
+		$this->assertCount( 2, KKLPM_Domain_Map_Repository::get_all_mappings() );
+	}
+
+	/**
 	 * Creates an admin page whose redirects record the notice instead of sending headers.
 	 *
 	 * @return KKLPM_Domain_Router_Admin_Page
@@ -1300,6 +1396,42 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 				'post_status' => 'publish',
 			)
 		);
+	}
+
+	/**
+	 * Creates a published page with a fixed slug and Landing Page enabled.
+	 *
+	 * @param string $slug Page slug.
+	 * @return int
+	 */
+	protected function create_landing_page( $slug ) {
+		$page_id = $this->create_published_page( $slug );
+		update_post_meta( $page_id, KKLPM_Landing_Page_Meta::ENABLED, '1' );
+
+		return $page_id;
+	}
+
+	/**
+	 * Saves the mapping form through the admin page and returns the notice of the redirect.
+	 *
+	 * @param int                  $mapping_id Mapping being edited, or zero.
+	 * @param array<string, mixed> $mapping    Submitted mapping fields.
+	 * @return string
+	 */
+	protected function submit_mapping_form( $mapping_id, array $mapping ) {
+		$admin = $this->recording_admin_page();
+		$_POST = array(
+			'mapping_id' => (string) $mapping_id,
+			KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+			'mapping'    => array_merge( array( 'type' => 'subpath', 'active' => '1', 'is_canonical' => '0' ), $mapping ),
+		);
+		$admin->handle_save_action();
+
+		if ( isset( $admin->args['kklpm_form'] ) ) {
+			delete_transient( 'kklpm_form_' . get_current_user_id() . '_' . $admin->args['kklpm_form'] );
+		}
+
+		return $admin->notice;
 	}
 
 	/**
