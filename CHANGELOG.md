@@ -5,7 +5,7 @@
 First public release, distributed on GitHub.
 
 ### Added
-- Landing Pages Overview with a numbered getting-started guide and shortcuts to the list, page creation and Domain Router, according to user permissions.
+- Landing Pages Overview with the plugin logo, a numbered getting-started guide, shortcuts to the list, page creation and Domain Router according to user permissions, and links to the setup guides (Local, XAMPP, Apache) and documentation on GitHub.
 
 ### Changed
 - The Landing Page list of the Domain Router offers landing pages only, and new mappings or a new target page must be landing pages. The current page of an existing mapping stays selectable, marked "Landing disabled", and saved mappings keep working as before.

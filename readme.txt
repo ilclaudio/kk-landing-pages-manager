@@ -20,7 +20,7 @@ Typical uses: campaigns, product launches, events and small microsites.
 
 = Features =
 
-* Get started from Landing Pages > Overview, with a numbered guide and shortcuts to your landing pages and domain mappings.
+* Get started from Landing Pages > Overview, with a numbered guide, shortcuts to your landing pages and domain mappings, and links to the setup guides.
 * Turn any Page into a landing page from the Page editor, or start one from Landing Pages > New landing page.
 * Find your landing pages in Landing Pages > All landing pages: a view of the Pages list, with "Landing page" next to each title.
 * Start from a template: Simple call to action, Launch with sign-up, Plugin showcase, Consultant – request a quote, Workshop with registration (with a countdown), Mobile link card or Thank you – next steps, ready to edit.

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-20T21:54:13+00:00\n"
+"POT-Creation-Date: 2026-12-20T22:05:49+00:00\n"
 "Project-Id-Version: KK Landing Pages Manager 1.0.2\n"
 "Report-Msgid-Bugs-To: https://github.com/ilclaudio/kk-landing-pages-manager/issues\n"
 "X-Domain: kk-landing-pages-manager\n"
@@ -16,7 +16,6 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: kk-landing-pages-manager.php:3
-#: includes/core/class-kklpm-landing-pages-admin.php:122
 msgid "KK Landing Pages Manager"
 msgstr ""
 
@@ -185,82 +184,168 @@ msgstr ""
 msgid "Untitled page"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:73
-#: includes/core/class-kklpm-landing-pages-admin.php:74
+#: includes/core/class-kklpm-landing-pages-admin.php:95
+#: includes/core/class-kklpm-landing-pages-admin.php:96
 msgid "Landing Pages"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:85
-#: includes/core/class-kklpm-landing-pages-admin.php:86
+#: includes/core/class-kklpm-landing-pages-admin.php:107
+#: includes/core/class-kklpm-landing-pages-admin.php:108
 msgid "Overview"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:94
-#: includes/core/class-kklpm-landing-pages-admin.php:95
-#: includes/core/class-kklpm-landing-pages-admin.php:135
+#: includes/core/class-kklpm-landing-pages-admin.php:116
+#: includes/core/class-kklpm-landing-pages-admin.php:117
+#: includes/core/class-kklpm-landing-pages-admin.php:233
 msgid "All landing pages"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:103
-#: includes/core/class-kklpm-landing-pages-admin.php:104
-#: includes/core/class-kklpm-landing-pages-admin.php:137
+#: includes/core/class-kklpm-landing-pages-admin.php:125
+#: includes/core/class-kklpm-landing-pages-admin.php:126
+#: includes/core/class-kklpm-landing-pages-admin.php:200
 #: includes/core/class-kklpm-plugin.php:139
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:818
 msgid "New landing page"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:118
+#: includes/core/class-kklpm-landing-pages-admin.php:154
+msgid "Setup with Local on Windows"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:155
+msgid "Setup with XAMPP on Windows"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:156
+msgid "Setup with Apache on Linux"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:157
+msgid "How routing works"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:158
+msgid "Permissions"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:159
+msgid "Multilingual sites"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:160
+msgid "Changelog"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:161
+msgid "Report an issue"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:172
+msgid "Create a page"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:172
+msgid "Click \"New landing page\" and enter a title."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:173
+msgid "Enable landing mode"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:173
+msgid "Make sure \"Enable Landing Page\" is selected in the Landing Page box."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:174
+msgid "Add your content"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:174
+msgid "Choose a starter template or enter your HTML, CSS and JavaScript. Landing mode displays this content instead of the page's block content."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:175
+msgid "Choose display options"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:175
+msgid "Optionally include your theme's header and footer or load WordPress styles and scripts."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:176
+msgid "Publish and check"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:176
+msgid "Publish the page, then use \"View Page\" to check the result."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:177
+msgid "Optionally configure an address"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:177
+msgid "Open \"Landing Domain Router\", create a mapping to the page and activate it."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:189
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:123
+#: includes/core/class-kklpm-landing-pages-admin.php:192
+msgid "(opens in a new tab)"
+msgstr ""
+
+#. translators: %s: plugin version number.
+#: includes/core/class-kklpm-landing-pages-admin.php:205
+#, php-format
+msgid "Version %s"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:208
 msgid "Create landing pages with their own HTML, CSS and JavaScript, independently of your active theme. Publish them at their WordPress address or map custom paths, subdomains and domains to them."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:124
+#: includes/core/class-kklpm-landing-pages-admin.php:213
 msgid "How to create a landing page"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:126
-msgid "Create a page. Click \"New landing page\" and enter a title."
+#. translators: 1: short name of a step, such as "Create a page", 2: what to do in that step.
+#. translators: 1: mapped page label, 2: translation gap summary.
+#: includes/core/class-kklpm-landing-pages-admin.php:221
+#: includes/domain-router/class-kklpm-domain-router-admin-page.php:1062
+#, php-format
+msgid "%1$s: %2$s"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:127
-msgid "Enable landing mode. Make sure \"Enable Landing Page\" is selected in the Landing Page box."
+#: includes/core/class-kklpm-landing-pages-admin.php:230
+msgid "Manage"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:128
-msgid "Add your content. Choose a starter template or enter your HTML, CSS and JavaScript. Landing mode displays this content instead of the page's block content."
+#: includes/core/class-kklpm-landing-pages-admin.php:231
+msgid "Landing pages stay WordPress Pages: find them in their own view of the Pages list, and give them custom addresses with the Domain Router."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:129
-msgid "Choose display options. Optionally include your theme's header and footer or load WordPress styles and scripts."
-msgstr ""
-
-#: includes/core/class-kklpm-landing-pages-admin.php:130
-msgid "Publish and check. Publish the page, then use \"View Page\" to check the result."
-msgstr ""
-
-#: includes/core/class-kklpm-landing-pages-admin.php:131
-msgid "Optionally configure an address. Open \"Landing Domain Router\", create a mapping to the page and activate it."
-msgstr ""
-
-#: includes/core/class-kklpm-landing-pages-admin.php:133
-msgid "Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services."
-msgstr ""
-
-#: includes/core/class-kklpm-landing-pages-admin.php:140
+#: includes/core/class-kklpm-landing-pages-admin.php:235
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:88
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:89
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:171
 msgid "Landing Domain Router"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:169
+#: includes/core/class-kklpm-landing-pages-admin.php:238
+msgid "Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:241
+msgid "Resources"
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:275
 msgid "Landing pages"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:201
+#: includes/core/class-kklpm-landing-pages-admin.php:307
 msgid "Landing page"
 msgstr ""
 
@@ -651,12 +736,6 @@ msgstr ""
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:1026
 #, php-format
 msgid "%1$s (#%2$d)"
-msgstr ""
-
-#. translators: 1: mapped page label, 2: translation gap summary.
-#: includes/domain-router/class-kklpm-domain-router-admin-page.php:1062
-#, php-format
-msgid "%1$s: %2$s"
 msgstr ""
 
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:1203

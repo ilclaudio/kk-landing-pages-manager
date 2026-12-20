@@ -1,0 +1,135 @@
+/**
+ * Landing Pages Overview: header with logo, the numbered guide as cards and the Manage and Resources boxes.
+ * Colors follow the admin color scheme through --wp-admin-theme-color, with the default blue as fallback.
+ *
+ * @package KKLPM
+ */
+
+.kklpm-overview {
+	--kklpm-accent: var(--wp-admin-theme-color, #2271b1);
+	max-width: 1200px;
+}
+
+/* Header: logo next to title, version and introduction. */
+.kklpm-overview__header {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	margin: 12px 0 8px;
+}
+
+.kklpm-overview__logo {
+	flex: 0 0 auto;
+	width: 96px;
+	height: auto;
+}
+
+.kklpm-overview__title h1 {
+	padding-top: 0;
+}
+
+.kklpm-overview__version {
+	margin: 4px 0 0;
+	color: #646970;
+}
+
+.kklpm-overview__intro {
+	max-width: 720px;
+	margin: 8px 0 0;
+	font-size: 14px;
+}
+
+/* Guide: one card per step, numbered by the list. */
+.kklpm-overview__steps {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 16px;
+	margin: 0 0 24px;
+	padding: 0;
+	list-style: none;
+	counter-reset: kklpm-step;
+}
+
+.kklpm-overview__step {
+	position: relative;
+	margin: 0;
+	padding: 16px 16px 16px 60px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+	counter-increment: kklpm-step;
+}
+
+.kklpm-overview__step::before {
+	content: counter(kklpm-step);
+	position: absolute;
+	top: 16px;
+	left: 16px;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: var(--kklpm-accent);
+	color: #fff;
+	font-weight: 600;
+	line-height: 28px;
+	text-align: center;
+}
+
+.kklpm-overview__step .dashicons {
+	position: absolute;
+	top: 16px;
+	right: 16px;
+	color: var(--kklpm-accent);
+}
+
+.kklpm-overview__step p {
+	margin: 4px 28px 0 0;
+}
+
+/* Manage, then Resources below it, both full width. */
+.kklpm-overview__boxes {
+	display: grid;
+	gap: 16px;
+}
+
+.kklpm-overview__box {
+	padding: 4px 20px 16px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.kklpm-overview__actions .button {
+	margin: 0 8px 8px 0;
+}
+
+.kklpm-overview__resources {
+	margin: 0;
+	columns: 4 200px;
+	column-gap: 24px;
+}
+
+.kklpm-overview__resources li {
+	break-inside: avoid;
+}
+
+.kklpm-overview__resources .dashicons {
+	width: 16px;
+	height: 16px;
+	margin-left: 4px;
+	font-size: 16px;
+	text-decoration: none;
+	vertical-align: text-bottom;
+}
+
+@media screen and (max-width: 600px) {
+	.kklpm-overview__header {
+		align-items: flex-start;
+	}
+
+	.kklpm-overview__logo {
+		width: 64px;
+	}
+}

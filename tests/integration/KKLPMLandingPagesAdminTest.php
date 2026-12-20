@@ -117,13 +117,20 @@ class KKLPMLandingPagesAdminTest extends WP_UnitTestCase {
 		$this->admin->render_overview();
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( '<h1>KK Landing Pages Manager</h1>', $html );
-		$this->assertStringContainsString( '<ol>', $html );
-		$this->assertSame( 6, substr_count( $html, '<li>' ) );
-		$this->assertMatchesRegularExpression( '#<li>\s*<strong>Create a page</strong>: Click &quot;New landing page&quot; and enter a title\.\s*</li>#', $html );
+		$this->assertStringContainsString( 'src="' . esc_url( KKLPM_PLUGIN_URL . 'assets/images/logo.svg' ) . '"', $html );
+		$this->assertStringContainsString( 'Version ' . KKLPM_VERSION, $html );
+		$this->assertSame( 6, substr_count( $html, '<li class="kklpm-overview__step">' ) );
+		$this->assertMatchesRegularExpression( '#<li class="kklpm-overview__step">\s*<span class="dashicons dashicons-admin-page" aria-hidden="true"></span>\s*<p>\s*<strong>Create a page</strong>: Click &quot;New landing page&quot; and enter a title\.\s*</p>#', $html );
 		$this->assertStringContainsString( 'DNS, hosting and HTTPS', $html );
-		$this->assertStringContainsString( $list_link, $html );
-		$this->assertStringContainsString( $new_link, $html );
-		$this->assertStringContainsString( $router_link, $html );
+		foreach ( array( 'System%20Configuration%20On%20Local.md', 'System%20Configuration%20With%20Xampp.md', 'System%20Configuration%20With%20Apache%20On%20Linux.md', 'Routing.md' ) as $guide ) {
+			$this->assertStringContainsString( 'href="' . KKLPM_Landing_Pages_Admin::DOCS_URL . $guide . '" target="_blank" rel="noopener noreferrer"', $html );
+		}
+		$this->assertStringContainsString( 'href="' . KKLPM_Landing_Pages_Admin::REPO_URL . '/issues" target="_blank"', $html );
+		// One link per destination: the E2E navigation clicks "All landing pages" by its name.
+		$this->assertSame( 1, substr_count( $html, $list_link ) );
+		$this->assertSame( 1, substr_count( $html, $new_link ) );
+		$this->assertStringContainsString( 'class="button button-primary" ' . $new_link, $html );
+		$this->assertSame( 1, substr_count( $html, $router_link ) );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		ob_start();
@@ -140,6 +147,23 @@ class KKLPMLandingPagesAdminTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( $list_link, $html );
 		$this->assertStringNotContainsString( $new_link, $html );
 		$this->assertStringNotContainsString( $router_link, $html );
+	}
+
+	/**
+	 * The Overview style loads on its screen only.
+	 *
+	 * @return void
+	 */
+	public function test_overview_style_loads_only_on_its_screen() {
+		$this->admin->register();
+		$this->assertNotFalse( has_action( 'admin_enqueue_scripts', array( $this->admin, 'enqueue_overview_style' ) ) );
+		$this->admin->register_menu();
+
+		$this->admin->enqueue_overview_style( 'index.php' );
+		$this->assertFalse( wp_style_is( 'kklpm-overview', 'enqueued' ) );
+
+		$this->admin->enqueue_overview_style( 'toplevel_page_' . KKLPM_Landing_Pages_Admin::MENU_SLUG );
+		$this->assertTrue( wp_style_is( 'kklpm-overview', 'enqueued' ) );
 	}
 
 	/**

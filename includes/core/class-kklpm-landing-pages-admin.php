@@ -36,6 +36,27 @@ class KKLPM_Landing_Pages_Admin {
 	const VIEW_KEY = 'kklpm_landing';
 
 	/**
+	 * Address of the plugin repository on GitHub.
+	 *
+	 * @var string
+	 */
+	const REPO_URL = 'https://github.com/ilclaudio/kk-landing-pages-manager';
+
+	/**
+	 * Base address of the guides on GitHub: the DOC folder is not part of the plugin ZIP.
+	 *
+	 * @var string
+	 */
+	const DOCS_URL = self::REPO_URL . '/blob/main/DOC/';
+
+	/**
+	 * Hook suffix of the Overview screen, set when the menu is registered.
+	 *
+	 * @var string
+	 */
+	protected $overview_hook = '';
+
+	/**
 	 * Registers the hooks.
 	 *
 	 * @return void
@@ -49,6 +70,7 @@ class KKLPM_Landing_Pages_Admin {
 		add_action( 'restrict_manage_posts', array( $this, 'keep_list_arg' ), 10, 2 );
 		add_filter( 'parent_file', array( $this, 'highlight_parent_file' ) );
 		add_filter( 'submenu_file', array( $this, 'highlight_submenu_file' ), 10, 2 );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_overview_style' ) );
 	}
 
 	/**
@@ -69,7 +91,7 @@ class KKLPM_Landing_Pages_Admin {
 	 * @return void
 	 */
 	public function register_menu() {
-		add_menu_page(
+		$this->overview_hook = (string) add_menu_page(
 			__( 'Landing Pages', 'kk-landing-pages-manager' ),
 			__( 'Landing Pages', 'kk-landing-pages-manager' ),
 			'edit_pages',
@@ -109,23 +131,56 @@ class KKLPM_Landing_Pages_Admin {
 	}
 
 	/**
-	 * Steps of the Overview guide: short name and what to do.
+	 * Loads the Overview style on its screen only.
+	 *
+	 * @param string $hook_suffix Current admin page hook suffix.
+	 * @return void
+	 */
+	public function enqueue_overview_style( $hook_suffix ) {
+		if ( '' === $this->overview_hook || $hook_suffix !== $this->overview_hook ) {
+			return;
+		}
+
+		wp_enqueue_style( 'kklpm-overview', KKLPM_PLUGIN_URL . 'assets/css/overview.css', array(), KKLPM_VERSION );
+	}
+
+	/**
+	 * Links of the Resources box on Overview: label and address on GitHub.
 	 *
 	 * @return array<int, array{0: string, 1: string}>
 	 */
-	protected static function get_guide_steps() {
+	protected static function get_resources() {
 		return array(
-			array( __( 'Create a page', 'kk-landing-pages-manager' ), __( 'Click "New landing page" and enter a title.', 'kk-landing-pages-manager' ) ),
-			array( __( 'Enable landing mode', 'kk-landing-pages-manager' ), __( 'Make sure "Enable Landing Page" is selected in the Landing Page box.', 'kk-landing-pages-manager' ) ),
-			array( __( 'Add your content', 'kk-landing-pages-manager' ), __( 'Choose a starter template or enter your HTML, CSS and JavaScript. Landing mode displays this content instead of the page\'s block content.', 'kk-landing-pages-manager' ) ),
-			array( __( 'Choose display options', 'kk-landing-pages-manager' ), __( 'Optionally include your theme\'s header and footer or load WordPress styles and scripts.', 'kk-landing-pages-manager' ) ),
-			array( __( 'Publish and check', 'kk-landing-pages-manager' ), __( 'Publish the page, then use "View Page" to check the result.', 'kk-landing-pages-manager' ) ),
-			array( __( 'Optionally configure an address', 'kk-landing-pages-manager' ), __( 'Open "Landing Domain Router", create a mapping to the page and activate it.', 'kk-landing-pages-manager' ) ),
+			array( __( 'Setup with Local on Windows', 'kk-landing-pages-manager' ), self::DOCS_URL . rawurlencode( 'System Configuration On Local.md' ) ),
+			array( __( 'Setup with XAMPP on Windows', 'kk-landing-pages-manager' ), self::DOCS_URL . rawurlencode( 'System Configuration With Xampp.md' ) ),
+			array( __( 'Setup with Apache on Linux', 'kk-landing-pages-manager' ), self::DOCS_URL . rawurlencode( 'System Configuration With Apache On Linux.md' ) ),
+			array( __( 'How routing works', 'kk-landing-pages-manager' ), self::DOCS_URL . 'Routing.md' ),
+			array( __( 'Permissions', 'kk-landing-pages-manager' ), self::DOCS_URL . 'Permissions.md' ),
+			array( __( 'Multilingual sites', 'kk-landing-pages-manager' ), self::DOCS_URL . 'Multilingual.md' ),
+			array( __( 'Changelog', 'kk-landing-pages-manager' ), self::REPO_URL . '/blob/main/CHANGELOG.md' ),
+			array( __( 'Report an issue', 'kk-landing-pages-manager' ), self::REPO_URL . '/issues' ),
 		);
 	}
 
 	/**
-	 * Renders the introduction, numbered guide and permitted navigation links.
+	 * Steps of the Overview guide: Dashicons class, short name and what to do.
+	 *
+	 * @return array<int, array{0: string, 1: string, 2: string}>
+	 */
+	protected static function get_guide_steps() {
+		return array(
+			array( 'dashicons-admin-page', __( 'Create a page', 'kk-landing-pages-manager' ), __( 'Click "New landing page" and enter a title.', 'kk-landing-pages-manager' ) ),
+			array( 'dashicons-yes-alt', __( 'Enable landing mode', 'kk-landing-pages-manager' ), __( 'Make sure "Enable Landing Page" is selected in the Landing Page box.', 'kk-landing-pages-manager' ) ),
+			array( 'dashicons-editor-code', __( 'Add your content', 'kk-landing-pages-manager' ), __( 'Choose a starter template or enter your HTML, CSS and JavaScript. Landing mode displays this content instead of the page\'s block content.', 'kk-landing-pages-manager' ) ),
+			array( 'dashicons-admin-appearance', __( 'Choose display options', 'kk-landing-pages-manager' ), __( 'Optionally include your theme\'s header and footer or load WordPress styles and scripts.', 'kk-landing-pages-manager' ) ),
+			array( 'dashicons-visibility', __( 'Publish and check', 'kk-landing-pages-manager' ), __( 'Publish the page, then use "View Page" to check the result.', 'kk-landing-pages-manager' ) ),
+			array( 'dashicons-admin-site-alt3', __( 'Optionally configure an address', 'kk-landing-pages-manager' ), __( 'Open "Landing Domain Router", create a mapping to the page and activate it.', 'kk-landing-pages-manager' ) ),
+		);
+	}
+
+	/**
+	 * Renders Overview: header with logo and version, the numbered guide as cards, then the Manage box with the
+	 * action buttons and the Resources box. Every action link follows the permissions of its destination.
 	 *
 	 * @return void
 	 */
@@ -133,31 +188,64 @@ class KKLPM_Landing_Pages_Admin {
 		if ( ! current_user_can( 'edit_pages' ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'kk-landing-pages-manager' ) );
 		}
+
+		$new_tab = '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'kk-landing-pages-manager' ) . '</span>';
 		?>
-		<div class="wrap">
-			<h1><?php esc_html_e( 'KK Landing Pages Manager', 'kk-landing-pages-manager' ); ?></h1>
-			<p><?php esc_html_e( 'Create landing pages with their own HTML, CSS and JavaScript, independently of your active theme. Publish them at their WordPress address or map custom paths, subdomains and domains to them.', 'kk-landing-pages-manager' ); ?></p>
-			<h2><?php esc_html_e( 'How to create a landing page', 'kk-landing-pages-manager' ); ?></h2>
-			<ol>
-				<?php foreach ( self::get_guide_steps() as $step ) : ?>
-					<li>
+		<div class="wrap kklpm-overview">
+			<div class="kklpm-overview__header">
+				<img class="kklpm-overview__logo" src="<?php echo esc_url( KKLPM_PLUGIN_URL . 'assets/images/logo.svg' ); ?>" width="96" height="67" alt="" />
+				<div class="kklpm-overview__title">
+					<h1>KK Landing Pages Manager</h1>
+					<p class="kklpm-overview__version">
 						<?php
-						/* translators: 1: short name of a step, such as "Create a page", 2: what to do in that step. */
-						printf( esc_html__( '%1$s: %2$s', 'kk-landing-pages-manager' ), '<strong>' . esc_html( $step[0] ) . '</strong>', esc_html( $step[1] ) );
+						/* translators: %s: plugin version number. */
+						printf( esc_html__( 'Version %s', 'kk-landing-pages-manager' ), esc_html( KKLPM_VERSION ) );
 						?>
+					</p>
+					<p class="kklpm-overview__intro"><?php esc_html_e( 'Create landing pages with their own HTML, CSS and JavaScript, independently of your active theme. Publish them at their WordPress address or map custom paths, subdomains and domains to them.', 'kk-landing-pages-manager' ); ?></p>
+				</div>
+			</div>
+			<hr class="wp-header-end" />
+
+			<h2><?php esc_html_e( 'How to create a landing page', 'kk-landing-pages-manager' ); ?></h2>
+			<ol class="kklpm-overview__steps">
+				<?php foreach ( self::get_guide_steps() as $step ) : ?>
+					<li class="kklpm-overview__step">
+						<span class="dashicons <?php echo esc_attr( $step[0] ); ?>" aria-hidden="true"></span>
+						<p>
+							<?php
+							/* translators: 1: short name of a step, such as "Create a page", 2: what to do in that step. */
+							printf( esc_html__( '%1$s: %2$s', 'kk-landing-pages-manager' ), '<strong>' . esc_html( $step[1] ) . '</strong>', esc_html( $step[2] ) );
+							?>
+						</p>
 					</li>
 				<?php endforeach; ?>
 			</ol>
-			<p><?php esc_html_e( 'Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services.', 'kk-landing-pages-manager' ); ?></p>
-			<p>
-				<a class="button" href="<?php echo esc_url( self::get_list_url() ); ?>"><?php esc_html_e( 'All landing pages', 'kk-landing-pages-manager' ); ?></a>
-				<?php if ( KKLPM_Landing_Page_Module::can_create_landing() ) : ?>
-					<a class="button button-primary" href="<?php echo esc_url( KKLPM_Landing_Page_Module::get_new_landing_url() ); ?>"><?php esc_html_e( 'New landing page', 'kk-landing-pages-manager' ); ?></a>
-				<?php endif; ?>
-				<?php if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) : ?>
-					<a class="button" href="<?php echo esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ); ?>"><?php esc_html_e( 'Landing Domain Router', 'kk-landing-pages-manager' ); ?></a>
-				<?php endif; ?>
-			</p>
+
+			<div class="kklpm-overview__boxes">
+				<div class="kklpm-overview__box">
+					<h2><?php esc_html_e( 'Manage', 'kk-landing-pages-manager' ); ?></h2>
+					<p><?php esc_html_e( 'Landing pages stay WordPress Pages: find them in their own view of the Pages list, and give them custom addresses with the Domain Router.', 'kk-landing-pages-manager' ); ?></p>
+					<p class="kklpm-overview__actions">
+						<?php if ( KKLPM_Landing_Page_Module::can_create_landing() ) : ?>
+							<a class="button button-primary" href="<?php echo esc_url( KKLPM_Landing_Page_Module::get_new_landing_url() ); ?>"><?php esc_html_e( 'New landing page', 'kk-landing-pages-manager' ); ?></a>
+						<?php endif; ?>
+						<a class="button" href="<?php echo esc_url( self::get_list_url() ); ?>"><?php esc_html_e( 'All landing pages', 'kk-landing-pages-manager' ); ?></a>
+						<?php if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) : ?>
+							<a class="button" href="<?php echo esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ); ?>"><?php esc_html_e( 'Landing Domain Router', 'kk-landing-pages-manager' ); ?></a>
+						<?php endif; ?>
+					</p>
+					<p class="description"><?php esc_html_e( 'Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services.', 'kk-landing-pages-manager' ); ?></p>
+				</div>
+				<div class="kklpm-overview__box">
+					<h2><?php esc_html_e( 'Resources', 'kk-landing-pages-manager' ); ?></h2>
+					<ul class="kklpm-overview__resources">
+						<?php foreach ( self::get_resources() as $resource ) : ?>
+							<li><a href="<?php echo esc_url( $resource[1] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $resource[0] ); ?><?php echo $new_tab; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?><span class="dashicons dashicons-external" aria-hidden="true"></span></a></li>
+						<?php endforeach; ?>
+					</ul>
+				</div>
+			</div>
 		</div>
 		<?php
 	}
