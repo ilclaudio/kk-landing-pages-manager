@@ -129,6 +129,26 @@ An active mapping marked **Canonical** takes precedence over the page's native p
 - Network activation is refused; activate separately on each multisite site. Automated integration and browser tests cover single-site installations.
 - Uninstall retains page metadata and mappings; capability cleanup covers roles on the current site only.
 
+## Updates and privacy
+
+New versions are published as [GitHub releases](https://github.com/ilclaudio/kk-landing-pages-manager/releases). WordPress shows them on **Dashboard → Updates** and on the Plugins screen, and installs them with **Update now** or, if you enable it, as an auto-update. The release ZIP keeps the plugin folder name, settings and content.
+
+The plugin contacts GitHub only during the WordPress update check (about twice a day, and when you click **Check again** on **Dashboard → Updates**), never while serving a page to visitors:
+
+| Request | Host | When |
+| --- | --- | --- |
+| Latest published release | `api.github.com` | Each update check; a valid answer is cached for 12 hours |
+| Plugin header at the release tag, for the WordPress and PHP requirements | `raw.githubusercontent.com` | Only when the release is newer than the installed version |
+| Release ZIP | `github.com` and GitHub's download servers | Only when you, or an auto-update, install the new version |
+
+These requests send a generic User-Agent, `KK-Landing-Pages-Manager/<version>`, without the address of the site, and no cookies or personal data. GitHub still receives the IP address of the server and the plugin version, under the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Errors and rate limits show no update; WordPress tries again at the next check.
+
+To turn the check off, clear **Check for updates on GitHub** in **Landing Pages → Settings** (requires `update_plugins`; on multisite the setting applies to the whole network), then install new versions manually from the releases page. Code can also set it with the `kklpm_github_updates_enabled` filter, which then disables the checkbox.
+
+A plugin folder that contains `.git` (a Git working copy) is never offered updates, so an update cannot overwrite a development checkout. The `kklpm_is_vcs_checkout` filter can change this.
+
+The plugin stores no data about visitors and sets no cookies. Uninstalling it removes the update setting and the cached release.
+
 ## Translations
 
 Translations come from WordPress.org language packs (text domain `kk-landing-pages-manager`). The plugin ships only the POT source; without a language pack the interface is in English.

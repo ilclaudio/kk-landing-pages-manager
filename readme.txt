@@ -44,9 +44,21 @@ Polylang is supported with native permalinks and subpath mappings. WPML, Transla
 
 A mapped address shows the translation in the current language, or the original page if there is none. Add ?kklpm_lang=xx to request a specific language. Mapped addresses do not output hreflang tags.
 
-= Privacy =
+= Updates and privacy =
 
-The plugin does not contact external services and does not collect data.
+New versions are published as GitHub releases and show up on Dashboard > Updates, with Update now and optional auto-updates.
+
+The plugin contacts GitHub only during the WordPress update check (about twice a day, and when you click Check again on Dashboard > Updates), never while serving a page to visitors:
+
+* api.github.com: the latest published release, at each check. A valid answer is cached for 12 hours.
+* raw.githubusercontent.com: the plugin header at the release tag, for the WordPress and PHP requirements, only when the release is newer than the installed version.
+* github.com and GitHub's download servers: the release ZIP, only when the new version is installed.
+
+These requests send a generic User-Agent (KK-Landing-Pages-Manager/ and the plugin version), without the address of the site, and no cookies or personal data. GitHub still receives the IP address of the server and the plugin version: see the GitHub Privacy Statement, https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+
+To turn the check off, clear Check for updates on GitHub in Landing Pages > Settings, then install new versions manually from https://github.com/ilclaudio/kk-landing-pages-manager/releases. The kklpm_github_updates_enabled filter can also set it. A plugin folder that contains .git (a Git working copy) is never offered updates.
+
+The plugin stores no data about visitors and sets no cookies.
 
 == Installation ==
 
