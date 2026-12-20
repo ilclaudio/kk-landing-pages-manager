@@ -10,6 +10,7 @@ KKLPM adds capabilities to existing WordPress roles; it does not create custom r
 | Enable landing mode and change rendering options | `kklpm_manage_landing_pages` and `edit_post` on the page | Administrator, Editor |
 | Edit raw HTML, CSS and JavaScript | The above, plus `unfiltered_html` | Administrator, Editor on single-site WordPress |
 | Manage domain mappings and canonical selection | `kklpm_manage_domain_router` | Administrator |
+| Open Landing Pages > Settings and turn the GitHub update check on or off | `update_plugins` | Administrator; super admin on multisite |
 
 WordPress normally grants `unfiltered_html` to Administrators and Editors on single-site installations. On multisite, only Super Admins can use it; site configuration can restrict it further.
 

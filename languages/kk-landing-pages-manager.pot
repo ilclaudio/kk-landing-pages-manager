@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-20T22:05:49+00:00\n"
+"POT-Creation-Date: 2026-12-20T22:49:24+00:00\n"
 "Project-Id-Version: KK Landing Pages Manager 1.0.2\n"
 "Report-Msgid-Bugs-To: https://github.com/ilclaudio/kk-landing-pages-manager/issues\n"
 "X-Domain: kk-landing-pages-manager\n"
@@ -37,6 +37,14 @@ msgstr ""
 #. Author URI of the plugin
 #: kk-landing-pages-manager.php:10
 msgid "https://www.claudiobattaglino.it"
+msgstr ""
+
+#: includes/core/class-kklpm-github-updater.php:282
+msgid "View the release on GitHub"
+msgstr ""
+
+#: includes/core/class-kklpm-github-updater.php:346
+msgid "The update could not keep the folder name of the installed plugin."
 msgstr ""
 
 #: includes/core/class-kklpm-landing-page-module.php:241
@@ -141,7 +149,6 @@ msgid "JavaScript only, without a script tag."
 msgstr ""
 
 #: includes/core/class-kklpm-landing-page-module.php:413
-#: includes/core/class-kklpm-plugin.php:147
 msgid "Manage routes"
 msgstr ""
 
@@ -191,6 +198,7 @@ msgstr ""
 
 #: includes/core/class-kklpm-landing-pages-admin.php:107
 #: includes/core/class-kklpm-landing-pages-admin.php:108
+#: includes/core/class-kklpm-plugin.php:141
 msgid "Overview"
 msgstr ""
 
@@ -202,8 +210,7 @@ msgstr ""
 
 #: includes/core/class-kklpm-landing-pages-admin.php:125
 #: includes/core/class-kklpm-landing-pages-admin.php:126
-#: includes/core/class-kklpm-landing-pages-admin.php:200
-#: includes/core/class-kklpm-plugin.php:139
+#: includes/core/class-kklpm-landing-pages-admin.php:231
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:818
 msgid "New landing page"
 msgstr ""
@@ -289,40 +296,43 @@ msgid "Open \"Landing Domain Router\", create a mapping to the page and activate
 msgstr ""
 
 #: includes/core/class-kklpm-landing-pages-admin.php:189
+#: includes/core/class-kklpm-settings-page.php:122
+#: includes/core/class-kklpm-settings-page.php:176
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
 #: includes/core/class-kklpm-landing-pages-admin.php:192
+#: includes/core/class-kklpm-settings-page.php:151
 msgid "(opens in a new tab)"
 msgstr ""
 
 #. translators: %s: plugin version number.
-#: includes/core/class-kklpm-landing-pages-admin.php:205
+#: includes/core/class-kklpm-landing-pages-admin.php:202
 #, php-format
 msgid "Version %s"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:208
+#: includes/core/class-kklpm-landing-pages-admin.php:205
 msgid "Create landing pages with their own HTML, CSS and JavaScript, independently of your active theme. Publish them at their WordPress address or map custom paths, subdomains and domains to them."
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:213
+#: includes/core/class-kklpm-landing-pages-admin.php:210
 msgid "How to create a landing page"
 msgstr ""
 
 #. translators: 1: short name of a step, such as "Create a page", 2: what to do in that step.
 #. translators: 1: mapped page label, 2: translation gap summary.
-#: includes/core/class-kklpm-landing-pages-admin.php:221
+#: includes/core/class-kklpm-landing-pages-admin.php:218
 #: includes/domain-router/class-kklpm-domain-router-admin-page.php:1062
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:230
+#: includes/core/class-kklpm-landing-pages-admin.php:227
 msgid "Manage"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:231
+#: includes/core/class-kklpm-landing-pages-admin.php:228
 msgid "Landing pages stay WordPress Pages: find them in their own view of the Pages list, and give them custom addresses with the Domain Router."
 msgstr ""
 
@@ -334,18 +344,26 @@ msgid "Landing Domain Router"
 msgstr ""
 
 #: includes/core/class-kklpm-landing-pages-admin.php:238
-msgid "Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services."
+#: includes/core/class-kklpm-plugin.php:149
+#: includes/core/class-kklpm-settings-page.php:74
+#: includes/core/class-kklpm-settings-page.php:75
+#: includes/core/class-kklpm-settings-page.php:132
+msgid "Settings"
 msgstr ""
 
 #: includes/core/class-kklpm-landing-pages-admin.php:241
+msgid "Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services."
+msgstr ""
+
+#: includes/core/class-kklpm-landing-pages-admin.php:244
 msgid "Resources"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:275
+#: includes/core/class-kklpm-landing-pages-admin.php:278
 msgid "Landing pages"
 msgstr ""
 
-#: includes/core/class-kklpm-landing-pages-admin.php:307
+#: includes/core/class-kklpm-landing-pages-admin.php:310
 msgid "Landing page"
 msgstr ""
 
@@ -411,6 +429,42 @@ msgstr ""
 
 #: includes/core/class-kklpm-plugin.php:48
 msgid "Network activation not supported"
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:134
+msgid "Settings saved."
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:139
+msgid "Updates"
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:143
+msgid "GitHub updates"
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:147
+msgid "Check for updates on GitHub"
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:150
+msgid "During the WordPress update check, about twice a day, or when you click \"Check again\" in Dashboard > Updates, the plugin asks GitHub for new releases. GitHub receives the IP address of the server and the plugin version, not the address of the site. When this is off, install new versions manually from the releases page."
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:151
+msgid "Releases on GitHub"
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:154
+msgid "Code on this site sets this option with the kklpm_github_updates_enabled filter."
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:157
+msgid "The plugin folder is a Git working copy, so WordPress offers no updates for it, whatever this option says."
+msgstr ""
+
+#: includes/core/class-kklpm-settings-page.php:182
+msgid "The link you followed has expired. Please try again."
 msgstr ""
 
 #: includes/domain-router/class-kklpm-domain-map-repository.php:176

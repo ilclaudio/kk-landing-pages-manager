@@ -56,9 +56,9 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 ## Starter templates
 
-The **Landing Pages** menu opens **Overview**: the plugin logo and version, six illustrated steps to create and publish a landing page, links to **All landing pages**, **New landing page** and **Landing Domain Router** according to your permissions, and a Resources box with the setup guides for Local, XAMPP and Apache, the documentation on GitHub, the changelog and the issue tracker. The same destinations remain in the submenu. Landing pages stay WordPress Pages: **All landing pages** opens the **Landing pages** view of the Pages list, and every landing page shows "— Landing page" next to its title. Translations that inherit Enable Landing Page from their source page are included.
+The **Landing Pages** menu opens **Overview**: the plugin logo and version, six illustrated steps to create and publish a landing page, links to **New landing page**, **All landing pages**, **Landing Domain Router** and **Settings** according to your permissions, and a Resources box with the setup guides for Local, XAMPP and Apache, the documentation on GitHub, the changelog and the issue tracker. The same destinations remain in the submenu. Landing pages stay WordPress Pages: **All landing pages** opens the **Landing pages** view of the Pages list, and every landing page shows "— Landing page" next to its title. Translations that inherit Enable Landing Page from their source page are included. On the Plugins screen, the plugin row links to **Overview** and **Settings**.
 
-**Landing Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
+**Landing Pages → New landing page** opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
 
 In the Landing Page box, select a template under **Start from a template**, then press **Insert template**. The plugin includes seven:
 

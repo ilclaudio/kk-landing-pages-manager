@@ -864,31 +864,6 @@ class KKLPMLandingPageModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Ensures the "New landing page" link on the Plugins screen needs both the landing capability and the right to
-	 * create pages. The menu entry is covered by KKLPMLandingPagesAdminTest.
-	 *
-	 * @return void
-	 */
-	public function test_new_landing_plugin_link_needs_landing_capability() {
-		$this->create_page_for_administrator();
-		set_current_screen( 'dashboard' );
-
-		$this->assertStringContainsString( 'New landing page', implode( ' ', ( new KKLPM_Plugin() )->add_plugin_action_links( array() ) ) );
-
-		$remove_landing = static function ( $caps, $cap ) {
-			return 'kklpm_manage_landing_pages' === $cap ? array( 'do_not_allow' ) : $caps;
-		};
-		add_filter( 'map_meta_cap', $remove_landing, 10, 2 );
-		try {
-			$links = ( new KKLPM_Plugin() )->add_plugin_action_links( array() );
-		} finally {
-			remove_filter( 'map_meta_cap', $remove_landing, 10 );
-			set_current_screen( 'front' );
-		}
-		$this->assertStringNotContainsString( 'New landing page', implode( ' ', $links ) );
-	}
-
-	/**
 	 * Asserts which part of the template picker the markup shows first: the choice of a template (empty raw fields)
 	 * or the row with the button that offers to replace the code with a template.
 	 *

@@ -64,6 +64,8 @@ class KKLPM_Plugin {
 		$this->modules[] = new KKLPM_Landing_Pages_Admin();
 		$this->modules[] = new KKLPM_Domain_Router_Module();
 		$this->modules[] = new KKLPM_Domain_Router_Admin_Page();
+		$this->modules[] = new KKLPM_GitHub_Updater();
+		$this->modules[] = new KKLPM_Settings_Page();
 	}
 
 	/**
@@ -123,8 +125,8 @@ class KKLPM_Plugin {
 	}
 
 	/**
-	 * Adds "New landing page" and "Manage routes" links to the plugin row on the Plugins list page, each for users
-	 * who can use it.
+	 * Adds "Overview" and "Settings" before the core links (such as Deactivate) of the plugin row on the Plugins
+	 * screen, each for users who can open it. The other screens are reached from Overview and the Landing Pages menu.
 	 *
 	 * @param string[] $links Existing plugin action links.
 	 * @return string[]
@@ -132,19 +134,19 @@ class KKLPM_Plugin {
 	public function add_plugin_action_links( $links ) {
 		$own_links = array();
 
-		if ( KKLPM_Landing_Page_Module::can_create_landing() ) {
+		if ( current_user_can( 'edit_pages' ) ) {
 			$own_links[] = sprintf(
 				'<a href="%1$s">%2$s</a>',
-				esc_url( KKLPM_Landing_Page_Module::get_new_landing_url() ),
-				esc_html__( 'New landing page', 'kk-landing-pages-manager' )
+				esc_url( admin_url( 'admin.php?page=' . KKLPM_Landing_Pages_Admin::MENU_SLUG ) ),
+				esc_html__( 'Overview', 'kk-landing-pages-manager' )
 			);
 		}
 
-		if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) {
+		if ( current_user_can( KKLPM_Settings_Page::CAPABILITY ) ) {
 			$own_links[] = sprintf(
 				'<a href="%1$s">%2$s</a>',
-				esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ),
-				esc_html__( 'Manage routes', 'kk-landing-pages-manager' )
+				esc_url( KKLPM_Settings_Page::get_page_url() ),
+				esc_html__( 'Settings', 'kk-landing-pages-manager' )
 			);
 		}
 

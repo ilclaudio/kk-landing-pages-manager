@@ -1,0 +1,295 @@
+<?php
+/**
+ * Integration tests for Landing Pages > Settings.
+ *
+ * @package KKLPM
+ */
+
+/**
+ * Covers menu entry, permissions, saving, the effect on the updater, the filter and the links to the screen.
+ */
+class KKLPMSettingsPageTest extends WP_UnitTestCase {
+
+	/**
+	 * Prepares an administrator and a clean setting.
+	 *
+	 * @return void
+	 */
+	public function set_up() {
+		parent::set_up();
+		delete_site_option( KKLPM_Settings_Page::UPDATES_OPTION );
+		delete_site_transient( KKLPM_GitHub_Updater::CACHE_KEY );
+		// The repository mounted in the test container is a Git working copy: treat it as an installed copy.
+		add_filter( 'kklpm_is_vcs_checkout', '__return_false' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+		$_POST = array();
+		$_GET  = array();
+	}
+
+	/**
+	 * Restores the state.
+	 *
+	 * @return void
+	 */
+	public function tear_down() {
+		remove_filter( 'kklpm_is_vcs_checkout', '__return_false' );
+		delete_site_option( KKLPM_Settings_Page::UPDATES_OPTION );
+		delete_site_transient( KKLPM_GitHub_Updater::CACHE_KEY );
+		delete_site_transient( 'update_plugins' );
+		$_POST = array();
+		$_GET  = array();
+		wp_set_current_user( 0 );
+		parent::tear_down();
+	}
+
+	/**
+	 * A settings page whose redirect is recorded instead of sent.
+	 *
+	 * @return KKLPM_Settings_Page
+	 */
+	protected function recording_page() {
+		return new class() extends KKLPM_Settings_Page {
+			/**
+			 * Destination of the last redirect.
+			 *
+			 * @var string
+			 */
+			public $redirected_to = '';
+
+			/**
+			 * Records the destination.
+			 *
+			 * @param string $url Destination.
+			 * @return void
+			 */
+			protected function redirect( $url ) {
+				$this->redirected_to = $url;
+			}
+		};
+	}
+
+	/**
+	 * Submits the form with the given checkbox state.
+	 *
+	 * @param KKLPM_Settings_Page $page    Page.
+	 * @param bool                $checked Whether the checkbox is sent.
+	 * @return void
+	 */
+	protected function submit( $page, $checked ) {
+		$_POST = array( KKLPM_Settings_Page::NONCE_NAME => wp_create_nonce( KKLPM_Settings_Page::SAVE_ACTION ) );
+		if ( $checked ) {
+			$_POST['kklpm_github_updates'] = '1';
+		}
+		$page->handle_save();
+	}
+
+	/**
+	 * Renders the screen.
+	 *
+	 * @return string
+	 */
+	protected function render() {
+		ob_start();
+		( new KKLPM_Settings_Page() )->render_page();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The screen closes the Landing Pages menu and needs the capability to update plugins.
+	 *
+	 * @return void
+	 */
+	public function test_menu_entry_follows_the_landing_pages_menu() {
+		global $submenu;
+
+		$page = new KKLPM_Settings_Page();
+		$page->register();
+		$this->assertSame( 11, has_action( 'admin_menu', array( $page, 'register_menu' ) ) );
+		$this->assertSame( 10, has_action( 'admin_post_' . KKLPM_Settings_Page::SAVE_ACTION, array( $page, 'handle_save' ) ) );
+
+		( new KKLPM_Landing_Pages_Admin() )->register_menu();
+		( new KKLPM_Domain_Router_Admin_Page() )->register_menu();
+		$page->register_menu();
+
+		$entries = $submenu[ KKLPM_Landing_Pages_Admin::MENU_SLUG ];
+		$last    = end( $entries );
+		$this->assertSame( array( 'Settings', 'update_plugins', KKLPM_Settings_Page::PAGE_SLUG ), array_slice( $last, 0, 3 ) );
+	}
+
+	/**
+	 * The check is on by default; the screen explains what GitHub receives.
+	 *
+	 * @return void
+	 */
+	public function test_check_is_on_by_default_and_the_screen_explains_it() {
+		$this->assertTrue( KKLPM_Settings_Page::is_updates_enabled() );
+
+		$html = $this->render();
+
+		$this->assertMatchesRegularExpression( '#<input type="checkbox" name="kklpm_github_updates" id="kklpm-github-updates" value="1"[^>]*checked#', $html );
+		$this->assertStringContainsString( 'GitHub receives the IP address of the server and the plugin version, not the address of the site.', $html );
+		$this->assertStringContainsString( 'name="' . KKLPM_Settings_Page::NONCE_NAME . '"', $html );
+		$this->assertStringNotContainsString( 'Settings saved.', $html );
+		$this->assertStringNotContainsString( 'Git working copy', $html );
+	}
+
+	/**
+	 * On a Git working copy the screen says that WordPress offers no updates.
+	 *
+	 * @return void
+	 */
+	public function test_screen_notes_a_git_working_copy() {
+		remove_filter( 'kklpm_is_vcs_checkout', '__return_false' );
+		add_filter( 'kklpm_is_vcs_checkout', '__return_true' );
+
+		$this->assertStringContainsString( 'The plugin folder is a Git working copy, so WordPress offers no updates for it', $this->render() );
+
+		remove_filter( 'kklpm_is_vcs_checkout', '__return_true' );
+	}
+
+	/**
+	 * Turning the check off stops every request to GitHub and removes a pending update notice; turning it on again
+	 * lets the next check ask GitHub.
+	 *
+	 * @return void
+	 */
+	public function test_turning_the_check_off_stops_requests_and_clears_pending_notices() {
+		$plugin = plugin_basename( KKLPM_PLUGIN_FILE );
+		set_site_transient( KKLPM_GitHub_Updater::CACHE_KEY, array( 'version' => '9.0.0', 'package' => 'x' ), HOUR_IN_SECONDS );
+		set_site_transient(
+			'update_plugins',
+			(object) array(
+				'last_checked' => time(),
+				'response'     => array( $plugin => (object) array( 'new_version' => '9.0.0' ) ),
+				'no_update'    => array(),
+			)
+		);
+
+		$page = $this->recording_page();
+		$this->submit( $page, false );
+
+		$this->assertSame( '0', get_site_option( KKLPM_Settings_Page::UPDATES_OPTION ) );
+		$this->assertFalse( KKLPM_Settings_Page::is_updates_enabled() );
+		$this->assertFalse( get_site_transient( KKLPM_GitHub_Updater::CACHE_KEY ) );
+		$this->assertArrayNotHasKey( $plugin, get_site_transient( 'update_plugins' )->response );
+		$this->assertSame( KKLPM_Settings_Page::get_page_url( array( 'settings-updated' => '1' ) ), $page->redirected_to );
+
+		// No request at all while the check is off.
+		$requests = 0;
+		$count    = static function () use ( &$requests ) {
+			++$requests;
+			return new WP_Error( 'http_request_failed', 'Blocked.' );
+		};
+		add_filter( 'pre_http_request', $count );
+		$updater = new KKLPM_GitHub_Updater();
+		$this->assertFalse( $updater->filter_update( false, array(), $plugin ) );
+		$this->assertFalse( $updater->filter_plugins_api( false, 'plugin_information', (object) array( 'slug' => 'kk-landing-pages-manager' ) ) );
+		$this->assertSame( 0, $requests );
+
+		// On again: the next check asks GitHub.
+		$this->submit( $this->recording_page(), true );
+		$this->assertSame( '1', get_site_option( KKLPM_Settings_Page::UPDATES_OPTION ) );
+		( new KKLPM_GitHub_Updater() )->filter_update( false, array(), $plugin );
+		remove_filter( 'pre_http_request', $count );
+		$this->assertSame( 1, $requests );
+
+		$_GET = array( 'settings-updated' => '1' );
+		$this->assertStringContainsString( 'Settings saved.', $this->render() );
+	}
+
+	/**
+	 * Saving needs a valid nonce and the capability to update plugins.
+	 *
+	 * @return void
+	 */
+	public function test_saving_needs_a_valid_nonce_and_the_capability() {
+		$_POST = array( KKLPM_Settings_Page::NONCE_NAME => 'invalid' );
+		try {
+			$this->recording_page()->handle_save();
+			$this->fail( 'An invalid nonce was accepted.' );
+		} catch ( WPDieException $exception ) {
+			$this->assertFalse( get_site_option( KKLPM_Settings_Page::UPDATES_OPTION ) );
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->expectException( WPDieException::class );
+		$this->submit( $this->recording_page(), false );
+	}
+
+	/**
+	 * Editors cannot open the screen.
+	 *
+	 * @return void
+	 */
+	public function test_screen_refuses_users_who_cannot_update_plugins() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		// The refusal comes before any output: no buffer to open.
+		$this->expectException( WPDieException::class );
+		( new KKLPM_Settings_Page() )->render_page();
+	}
+
+	/**
+	 * A filter that forces the check disables the checkbox, says why, and saving keeps the stored value.
+	 *
+	 * @return void
+	 */
+	public function test_filter_overrides_the_setting_and_saving_keeps_the_stored_value() {
+		add_filter( 'kklpm_github_updates_enabled', '__return_false' );
+
+		try {
+			$this->assertFalse( KKLPM_Settings_Page::is_updates_enabled() );
+			$html = $this->render();
+			$this->assertMatchesRegularExpression( '#id="kklpm-github-updates"[^>]*disabled#', $html );
+			$this->assertStringContainsString( 'kklpm_github_updates_enabled filter', $html );
+
+			// The disabled checkbox is not sent: the stored "on" stays.
+			$this->submit( $this->recording_page(), false );
+			$this->assertSame( '1', get_site_option( KKLPM_Settings_Page::UPDATES_OPTION ) );
+		} finally {
+			remove_filter( 'kklpm_github_updates_enabled', '__return_false' );
+		}
+	}
+
+	/**
+	 * Overview links to the screen for users who can open it.
+	 *
+	 * @return void
+	 */
+	public function test_overview_links_to_the_screen() {
+		$link = 'href="' . esc_url( KKLPM_Settings_Page::get_page_url() ) . '"';
+
+		ob_start();
+		( new KKLPM_Landing_Pages_Admin() )->render_overview();
+		$this->assertStringContainsString( 'class="button" ' . $link . '>Settings</a>', (string) ob_get_clean() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		ob_start();
+		( new KKLPM_Landing_Pages_Admin() )->render_overview();
+		$this->assertStringNotContainsString( $link, (string) ob_get_clean() );
+	}
+
+	/**
+	 * The plugin row shows "Overview | Settings" before the core links, each for users who can open it.
+	 *
+	 * @return void
+	 */
+	public function test_plugin_row_shows_overview_and_settings_before_the_core_links() {
+		$overview = '<a href="' . esc_url( admin_url( 'admin.php?page=' . KKLPM_Landing_Pages_Admin::MENU_SLUG ) ) . '">Overview</a>';
+		$settings = '<a href="' . esc_url( KKLPM_Settings_Page::get_page_url() ) . '">Settings</a>';
+		$core     = array( 'deactivate' => '<a href="#">Deactivate</a>' );
+
+		$this->assertSame( array( $overview, $settings, 'deactivate' => '<a href="#">Deactivate</a>' ), ( new KKLPM_Plugin() )->add_plugin_action_links( $core ) );
+
+		// Editors open Overview but not Settings.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertSame( array( $overview, 'deactivate' => '<a href="#">Deactivate</a>' ), ( new KKLPM_Plugin() )->add_plugin_action_links( $core ) );
+
+		// Users who cannot edit pages get only the core links.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->assertSame( $core, ( new KKLPM_Plugin() )->add_plugin_action_links( $core ) );
+	}
+}

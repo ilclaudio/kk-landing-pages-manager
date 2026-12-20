@@ -234,6 +234,9 @@ class KKLPM_Landing_Pages_Admin {
 						<?php if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) : ?>
 							<a class="button" href="<?php echo esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ); ?>"><?php esc_html_e( 'Landing Domain Router', 'kk-landing-pages-manager' ); ?></a>
 						<?php endif; ?>
+						<?php if ( current_user_can( KKLPM_Settings_Page::CAPABILITY ) ) : ?>
+							<a class="button" href="<?php echo esc_url( KKLPM_Settings_Page::get_page_url() ); ?>"><?php esc_html_e( 'Settings', 'kk-landing-pages-manager' ); ?></a>
+						<?php endif; ?>
 					</p>
 					<p class="description"><?php esc_html_e( 'Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services.', 'kk-landing-pages-manager' ); ?></p>
 				</div>

@@ -122,9 +122,9 @@ No. Landing page content and mappings are kept. Only the plugin's permissions ar
 
 = 1.0.2 =
 * First public release, distributed on GitHub.
-* New: Landing Pages > Overview, with a getting-started guide and shortcuts.
-* Changed: the Domain Router page list offers landing pages only; existing mappings keep their page.
-* Fixed: Copy link feedback, the Workshop countdown timer, encoded spaces at the ends of a mapped path and array values in the router screen addresses.
+* New: Landing Pages > Overview, and updates from the GitHub releases that Landing Pages > Settings can turn off.
+* Changed: the Domain Router offers landing pages only as targets.
+* Fixed: Copy link feedback, Workshop countdown and two Domain Router edge cases.
 
 = 1.0.1 =
 * Candidate submitted to the WordPress.org Plugin Directory; not distributed publicly.

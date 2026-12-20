@@ -2,7 +2,8 @@
 /**
  * Uninstall routine.
  *
- * Removes capabilities granted by the plugin from all roles that hold them.
+ * Removes capabilities granted by the plugin from all roles that hold them, the cached GitHub release and the
+ * GitHub updates setting.
  *
  * @package KKLPM
  */
@@ -27,3 +28,6 @@ foreach ( array_keys( wp_roles()->role_names ) as $kklpm_uninstall_role_slug ) {
 		}
 	}
 }
+
+delete_site_transient( 'kklpm_github_release' );
+delete_site_option( 'kklpm_github_updates' );
