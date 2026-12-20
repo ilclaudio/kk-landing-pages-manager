@@ -52,7 +52,7 @@ Raw HTML does not execute blocks or shortcodes. WordPress visibility and passwor
 
 ## Starter templates
 
-The **Landing Pages** menu groups **All landing pages**, **New landing page** and, for administrators, **Landing Domain Router**. Landing pages stay WordPress Pages: **All landing pages** opens the **Landing pages** view of the Pages list, and every landing page shows "— Landing page" next to its title. Translations that inherit Enable Landing Page from their source page are included.
+The **Landing Pages** menu opens **Overview**, with a short introduction, six steps to create and publish a landing page, and links to **All landing pages**, **New landing page** and **Landing Domain Router**, according to your permissions. The same destinations remain in the submenu. Landing pages stay WordPress Pages: **All landing pages** opens the **Landing pages** view of the Pages list, and every landing page shows "— Landing page" next to its title. Translations that inherit Enable Landing Page from their source page are included.
 
 **Landing Pages → New landing page** (also on the Plugins screen) opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
 

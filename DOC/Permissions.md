@@ -6,6 +6,7 @@ KKLPM adds capabilities to existing WordPress roles; it does not create custom r
 
 | Operation | Required capabilities | Default roles |
 | --- | --- | --- |
+| View Overview and the landing page list | `edit_pages` | Administrator, Editor |
 | Enable landing mode and change rendering options | `kklpm_manage_landing_pages` and `edit_post` on the page | Administrator, Editor |
 | Edit raw HTML, CSS and JavaScript | The above, plus `unfiltered_html` | Administrator, Editor on single-site WordPress |
 | Manage domain mappings and canonical selection | `kklpm_manage_domain_router` | Administrator |

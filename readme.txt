@@ -4,7 +4,7 @@ Tags: landing page, custom html, domain mapping, subdomain, custom domain
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,7 @@ Typical uses: campaigns, product launches, events and small microsites.
 
 = Features =
 
+* Get started from Landing Pages > Overview, with a numbered guide and shortcuts to your landing pages and domain mappings.
 * Turn any Page into a landing page from the Page editor, or start one from Landing Pages > New landing page.
 * Find your landing pages in Landing Pages > All landing pages: a view of the Pages list, with "Landing page" next to each title.
 * Start from a template: Simple call to action, Launch with sign-up, Plugin showcase, Consultant – request a quote, Workshop with registration (with a countdown), Mobile link card or Thank you – next steps, ready to edit.
@@ -118,5 +119,11 @@ No. Landing page content and mappings are kept. Only the plugin's permissions ar
 
 == Changelog ==
 
+= 1.0.2 =
+* First public release, distributed on GitHub.
+* New: Landing Pages > Overview, with a getting-started guide and shortcuts.
+* Changed: the Domain Router page list offers landing pages only; existing mappings keep their page.
+* Fixed: Copy link feedback, the Workshop countdown timer, encoded spaces at the ends of a mapped path and array values in the router screen addresses.
+
 = 1.0.1 =
-* First public release.
+* Candidate submitted to the WordPress.org Plugin Directory; not distributed publicly.

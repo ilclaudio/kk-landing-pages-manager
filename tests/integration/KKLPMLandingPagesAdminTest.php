@@ -61,7 +61,7 @@ class KKLPMLandingPagesAdminTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * One menu groups the list, the "New landing page" link and the router; each entry keeps its capability.
+	 * One menu groups Overview, the list, the new landing link and the router with their capabilities.
 	 *
 	 * @return void
 	 */
@@ -80,11 +80,10 @@ class KKLPMLandingPagesAdminTest extends WP_UnitTestCase {
 
 		$entries = $submenu[ KKLPM_Landing_Pages_Admin::MENU_SLUG ];
 		// The first entry has the slug of the menu, so WordPress keeps it as parent and links the router via admin.php.
-		$this->assertSame( array( KKLPM_Landing_Pages_Admin::MENU_SLUG, self::NEW_SLUG, KKLPM_Domain_Router_Admin_Page::PAGE_SLUG ), wp_list_pluck( $entries, 2 ) );
-		$this->assertNotFalse( has_action( 'load-toplevel_page_' . KKLPM_Landing_Pages_Admin::MENU_SLUG, array( $this->admin, 'redirect_to_list' ) ) );
+		$this->assertSame( array( KKLPM_Landing_Pages_Admin::MENU_SLUG, self::LIST_SLUG, self::NEW_SLUG, KKLPM_Domain_Router_Admin_Page::PAGE_SLUG ), wp_list_pluck( $entries, 2 ) );
 		$this->assertSame( admin_url( self::LIST_SLUG ), KKLPM_Landing_Pages_Admin::get_list_url() );
-		$this->assertSame( array( 'All landing pages', 'New landing page', 'Landing Domain Router' ), wp_list_pluck( $entries, 0 ) );
-		$this->assertSame( array( 'edit_pages', 'edit_pages', KKLPM_Domain_Router_Admin_Page::CAPABILITY ), wp_list_pluck( $entries, 1 ) );
+		$this->assertSame( array( 'Overview', 'All landing pages', 'New landing page', 'Landing Domain Router' ), wp_list_pluck( $entries, 0 ) );
+		$this->assertSame( array( 'edit_pages', 'edit_pages', 'edit_pages', KKLPM_Domain_Router_Admin_Page::CAPABILITY ), wp_list_pluck( $entries, 1 ) );
 		// Moved: no longer under Pages and Settings.
 		$this->assertNotContains( self::NEW_SLUG, wp_list_pluck( $submenu['edit.php?post_type=page'] ?? array(), 2 ) );
 		$this->assertNotContains( KKLPM_Domain_Router_Admin_Page::PAGE_SLUG, wp_list_pluck( $submenu['options-general.php'] ?? array(), 2 ) );
@@ -101,7 +100,57 @@ class KKLPMLandingPagesAdminTest extends WP_UnitTestCase {
 		} finally {
 			remove_filter( 'map_meta_cap', $remove_landing, 10 );
 		}
-		$this->assertSame( array( KKLPM_Landing_Pages_Admin::MENU_SLUG ), wp_list_pluck( $submenu[ KKLPM_Landing_Pages_Admin::MENU_SLUG ], 2 ) );
+		$this->assertSame( array( KKLPM_Landing_Pages_Admin::MENU_SLUG, self::LIST_SLUG ), wp_list_pluck( $submenu[ KKLPM_Landing_Pages_Admin::MENU_SLUG ], 2 ) );
+	}
+
+	/**
+	 * Overview explains the workflow and shows navigation links only for actions the user can access.
+	 *
+	 * @return void
+	 */
+	public function test_overview_explains_the_workflow_and_respects_action_permissions() {
+		$list_link   = 'href="' . esc_url( admin_url( self::LIST_SLUG ) ) . '"';
+		$new_link    = 'href="' . esc_url( admin_url( self::NEW_SLUG ) ) . '"';
+		$router_link = 'href="' . esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ) . '"';
+
+		ob_start();
+		$this->admin->render_overview();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( '<h1>KK Landing Pages Manager</h1>', $html );
+		$this->assertStringContainsString( '<ol>', $html );
+		$this->assertSame( 6, substr_count( $html, '<li>' ) );
+		$this->assertMatchesRegularExpression( '#<li>\s*<strong>Create a page</strong>: Click &quot;New landing page&quot; and enter a title\.\s*</li>#', $html );
+		$this->assertStringContainsString( 'DNS, hosting and HTTPS', $html );
+		$this->assertStringContainsString( $list_link, $html );
+		$this->assertStringContainsString( $new_link, $html );
+		$this->assertStringContainsString( $router_link, $html );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		ob_start();
+		$this->admin->render_overview();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( $list_link, $html );
+		$this->assertStringContainsString( $new_link, $html );
+		$this->assertStringNotContainsString( $router_link, $html );
+
+		wp_get_current_user()->add_cap( 'kklpm_manage_landing_pages', false );
+		ob_start();
+		$this->admin->render_overview();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( $list_link, $html );
+		$this->assertStringNotContainsString( $new_link, $html );
+		$this->assertStringNotContainsString( $router_link, $html );
+	}
+
+	/**
+	 * The Overview callback refuses users without page editing access.
+	 *
+	 * @return void
+	 */
+	public function test_overview_refuses_users_without_page_editing_access() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->expectException( WPDieException::class );
+		$this->admin->render_overview();
 	}
 
 	/**
@@ -203,7 +252,7 @@ class KKLPMLandingPagesAdminTest extends WP_UnitTestCase {
 			$pagenow = 'edit.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulated admin screen.
 			$typenow = 'page'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulated admin screen.
 			$this->assertSame( KKLPM_Landing_Pages_Admin::MENU_SLUG, $this->admin->highlight_parent_file( 'edit.php?post_type=page' ) );
-			$this->assertSame( KKLPM_Landing_Pages_Admin::MENU_SLUG, $this->admin->highlight_submenu_file( 'edit.php?post_type=page' ) );
+			$this->assertSame( self::LIST_SLUG, $this->admin->highlight_submenu_file( 'edit.php?post_type=page' ) );
 			// WordPress 7.1 finds the parent again from the post type, after the filter: it must stay Landing Pages.
 			$submenu['edit.php?post_type=page'] = array( array( 'All Pages', 'edit_pages', 'edit.php?post_type=page' ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulated admin menu.
 			$parent_file                        = KKLPM_Landing_Pages_Admin::MENU_SLUG; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulated admin screen.

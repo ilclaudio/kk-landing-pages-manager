@@ -42,8 +42,10 @@ test( 'an administrator manages a subpath mapping and the site follows each chan
 	const row = ( value ) => page.getByRole( 'row' ).filter( { has: page.getByRole( 'cell', { name: value, exact: true } ) } );
 
 	try {
-		// Reached from the Landing Pages menu, where the new landing is listed with its state.
+		// Overview links to the list, where the new landing is listed with its state.
 		await page.goto( '/wp-admin/admin.php?page=kklpm-landing-pages' );
+		await expect( page.getByRole( 'heading', { name: 'KK Landing Pages Manager', exact: true } ) ).toBeVisible();
+		await page.locator( '#wpbody-content' ).getByRole( 'link', { name: 'All landing pages', exact: true } ).click();
 		await expect( page ).toHaveURL( /edit\.php\?post_type=page&kklpm_landing_pages=1/ );
 		await expect( page.getByRole( 'row' ).filter( { hasText: 'KKLPM E2E router landing' } ) ).toContainText( 'Landing page' );
 		await page.locator( '#adminmenu' ).getByRole( 'link', { name: 'Landing Domain Router' } ).click();

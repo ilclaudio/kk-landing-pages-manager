@@ -15,8 +15,7 @@ defined( 'ABSPATH' ) || exit;
 class KKLPM_Landing_Pages_Admin {
 
 	/**
-	 * Slug of the top-level menu and of its first entry, "All landing pages": a screen that sends to the view of
-	 * the Pages list. With its own screen WordPress keeps the slug as parent and links the router through admin.php.
+	 * Slug of the top-level menu and its Overview screen.
 	 *
 	 * @var string
 	 */
@@ -62,7 +61,7 @@ class KKLPM_Landing_Pages_Admin {
 	}
 
 	/**
-	 * Adds the Landing Pages menu: All landing pages and New landing page. The router adds its own entry.
+	 * Adds Overview, All landing pages and New landing page. The router adds its own entry.
 	 *
 	 * Every entry keeps its capability; WordPress hides the entries the user cannot open and moves the menu to the
 	 * first one left.
@@ -70,25 +69,32 @@ class KKLPM_Landing_Pages_Admin {
 	 * @return void
 	 */
 	public function register_menu() {
-		$hook = add_menu_page(
+		add_menu_page(
 			__( 'Landing Pages', 'kk-landing-pages-manager' ),
 			__( 'Landing Pages', 'kk-landing-pages-manager' ),
 			'edit_pages',
 			self::MENU_SLUG,
-			array( $this, 'render_list_link' ),
+			array( $this, 'render_overview' ),
 			self::get_menu_icon(),
 			21
 		);
-		add_action( 'load-' . $hook, array( $this, 'redirect_to_list' ) );
 
 		// Same slug as the menu: the first entry, and no copy of the menu added by WordPress.
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Overview', 'kk-landing-pages-manager' ),
+			__( 'Overview', 'kk-landing-pages-manager' ),
+			'edit_pages',
+			self::MENU_SLUG,
+			array( $this, 'render_overview' )
+		);
+
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'All landing pages', 'kk-landing-pages-manager' ),
 			__( 'All landing pages', 'kk-landing-pages-manager' ),
 			'edit_pages',
-			self::MENU_SLUG,
-			array( $this, 'render_list_link' )
+			self::get_list_slug()
 		);
 
 		if ( KKLPM_Landing_Page_Module::can_create_landing() ) {
@@ -103,26 +109,57 @@ class KKLPM_Landing_Pages_Admin {
 	}
 
 	/**
-	 * Sends the screen of the menu to the "Landing pages" view of the Pages list.
+	 * Steps of the Overview guide: short name and what to do.
 	 *
-	 * @return void
+	 * @return array<int, array{0: string, 1: string}>
 	 */
-	public function redirect_to_list() {
-		wp_safe_redirect( self::get_list_url() );
-		exit;
+	protected static function get_guide_steps() {
+		return array(
+			array( __( 'Create a page', 'kk-landing-pages-manager' ), __( 'Click "New landing page" and enter a title.', 'kk-landing-pages-manager' ) ),
+			array( __( 'Enable landing mode', 'kk-landing-pages-manager' ), __( 'Make sure "Enable Landing Page" is selected in the Landing Page box.', 'kk-landing-pages-manager' ) ),
+			array( __( 'Add your content', 'kk-landing-pages-manager' ), __( 'Choose a starter template or enter your HTML, CSS and JavaScript. Landing mode displays this content instead of the page\'s block content.', 'kk-landing-pages-manager' ) ),
+			array( __( 'Choose display options', 'kk-landing-pages-manager' ), __( 'Optionally include your theme\'s header and footer or load WordPress styles and scripts.', 'kk-landing-pages-manager' ) ),
+			array( __( 'Publish and check', 'kk-landing-pages-manager' ), __( 'Publish the page, then use "View Page" to check the result.', 'kk-landing-pages-manager' ) ),
+			array( __( 'Optionally configure an address', 'kk-landing-pages-manager' ), __( 'Open "Landing Domain Router", create a mapping to the page and activate it.', 'kk-landing-pages-manager' ) ),
+		);
 	}
 
 	/**
-	 * Fallback of the menu screen, shown only if the redirect did not happen.
+	 * Renders the introduction, numbered guide and permitted navigation links.
 	 *
 	 * @return void
 	 */
-	public function render_list_link() {
-		printf(
-			'<div class="wrap"><p><a href="%1$s">%2$s</a></p></div>',
-			esc_url( self::get_list_url() ),
-			esc_html__( 'All landing pages', 'kk-landing-pages-manager' )
-		);
+	public function render_overview() {
+		if ( ! current_user_can( 'edit_pages' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'kk-landing-pages-manager' ) );
+		}
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'KK Landing Pages Manager', 'kk-landing-pages-manager' ); ?></h1>
+			<p><?php esc_html_e( 'Create landing pages with their own HTML, CSS and JavaScript, independently of your active theme. Publish them at their WordPress address or map custom paths, subdomains and domains to them.', 'kk-landing-pages-manager' ); ?></p>
+			<h2><?php esc_html_e( 'How to create a landing page', 'kk-landing-pages-manager' ); ?></h2>
+			<ol>
+				<?php foreach ( self::get_guide_steps() as $step ) : ?>
+					<li>
+						<?php
+						/* translators: 1: short name of a step, such as "Create a page", 2: what to do in that step. */
+						printf( esc_html__( '%1$s: %2$s', 'kk-landing-pages-manager' ), '<strong>' . esc_html( $step[0] ) . '</strong>', esc_html( $step[1] ) );
+						?>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+			<p><?php esc_html_e( 'Custom domains and subdomains also require DNS, hosting and HTTPS configuration. The plugin does not configure these services.', 'kk-landing-pages-manager' ); ?></p>
+			<p>
+				<a class="button" href="<?php echo esc_url( self::get_list_url() ); ?>"><?php esc_html_e( 'All landing pages', 'kk-landing-pages-manager' ); ?></a>
+				<?php if ( KKLPM_Landing_Page_Module::can_create_landing() ) : ?>
+					<a class="button button-primary" href="<?php echo esc_url( KKLPM_Landing_Page_Module::get_new_landing_url() ); ?>"><?php esc_html_e( 'New landing page', 'kk-landing-pages-manager' ); ?></a>
+				<?php endif; ?>
+				<?php if ( current_user_can( KKLPM_Domain_Router_Admin_Page::CAPABILITY ) ) : ?>
+					<a class="button" href="<?php echo esc_url( KKLPM_Domain_Router_Admin_Page::get_page_url() ); ?>"><?php esc_html_e( 'Landing Domain Router', 'kk-landing-pages-manager' ); ?></a>
+				<?php endif; ?>
+			</p>
+		</div>
+		<?php
 	}
 
 	/**
@@ -246,7 +283,7 @@ class KKLPM_Landing_Pages_Admin {
 		global $pagenow;
 
 		if ( 'edit.php' === $pagenow && self::is_list_request() ) {
-			return self::MENU_SLUG;
+			return self::get_list_slug();
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only: chooses the open menu entry.
