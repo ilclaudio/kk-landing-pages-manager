@@ -44,6 +44,8 @@ Polylang is supported with native permalinks and subpath mappings. WPML, Transla
 
 A mapped address shows the translation in the current language, or the original page if there is none. Add ?kklpm_lang=xx to request a specific language. Mapped addresses do not output hreflang tags.
 
+The plugin interface is in English. WordPress loads a translation placed in wp-content/languages/plugins/ (text domain kk-landing-pages-manager); the POT source is in languages/.
+
 = Updates and privacy =
 
 New versions are published as GitHub releases and show up on Dashboard > Updates, with Update now and optional auto-updates.
@@ -56,13 +58,13 @@ The plugin contacts GitHub only during the WordPress update check (about twice a
 
 These requests send a generic User-Agent (KK-Landing-Pages-Manager/ and the plugin version), without the address of the site, and no cookies or personal data. GitHub still receives the IP address of the server and the plugin version: see the GitHub Privacy Statement, https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
 
-To turn the check off, clear Check for updates on GitHub in Landing Pages > Settings, then install new versions manually from https://github.com/ilclaudio/kk-landing-pages-manager/releases. The kklpm_github_updates_enabled filter can also set it. A plugin folder that contains .git (a Git working copy) is never offered updates.
+To turn the check off, clear Check for updates on GitHub in Landing Pages > Settings, then install new versions manually from https://github.com/ilclaudio/kk-landing-pages-manager/releases. The kklpm_github_updates_enabled filter can also set it. A plugin folder that contains .git (a Git working copy) is never offered updates. To update manually, upload the newer ZIP in Plugins > Add New > Upload Plugin and choose Replace current with uploaded.
 
 The plugin stores no data about visitors and sets no cookies.
 
 == Installation ==
 
-1. Install and activate the plugin.
+1. Download kk-landing-pages-manager-<version>.zip from the assets of the latest release, https://github.com/ilclaudio/kk-landing-pages-manager/releases/latest (not the Source code archives), upload it in Plugins > Add New > Upload Plugin and activate it.
 2. Edit a Page, open the Landing Page box, check Enable Landing Page, add a title and enter your HTML (for example `<h1>Hello</h1>`) or insert a starter template, then publish.
 3. Optional: in Landing Pages > Landing Domain Router, add a mapping, for example the subpath `/promo` pointing to that Page. Use Copy link to open it.
 

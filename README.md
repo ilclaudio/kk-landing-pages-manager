@@ -13,7 +13,7 @@ Typical uses: campaigns, product launches, events and small microsites. The plug
 
 ## Quick start
 
-1. Upload the plugin ZIP through **Plugins → Add New → Upload Plugin**, then activate it.
+1. Download `kk-landing-pages-manager-<version>.zip` from the assets of the [latest release](https://github.com/ilclaudio/kk-landing-pages-manager/releases/latest) (not the “Source code” archives, which contain the development files), upload it through **Plugins → Add New → Upload Plugin**, then activate it.
 2. Create a Page named “Promo demo”, open **Landing Page** and check **Enable Landing Page**.
 3. Enter `<h1>My first landing page</h1>` in HTML, leave both rendering options unchecked and publish. Raw HTML/CSS/JS editing requires `unfiltered_html`, normally available to Administrators and Editors on single-site WordPress.
 4. Under **Landing Pages → Landing Domain Router**, add an active `subpath` mapping with value `/promo` and select that Page. Choose a path not already used by native content.
@@ -147,11 +147,13 @@ To turn the check off, clear **Check for updates on GitHub** in **Landing Pages 
 
 A plugin folder that contains `.git` (a Git working copy) is never offered updates, so an update cannot overwrite a development checkout. The `kklpm_is_vcs_checkout` filter can change this.
 
+To update manually, upload the ZIP of the newer release through **Plugins → Add New → Upload Plugin** and choose **Replace current with uploaded**.
+
 The plugin stores no data about visitors and sets no cookies. Uninstalling it removes the update setting and the cached release.
 
 ## Translations
 
-Translations come from WordPress.org language packs (text domain `kk-landing-pages-manager`). The plugin ships only the POT source; without a language pack the interface is in English.
+The interface is in English. The plugin ships the POT source in `languages/` (text domain `kk-landing-pages-manager`); WordPress loads a compiled translation placed in `wp-content/languages/plugins/`, for example `kk-landing-pages-manager-it_IT.mo`. The plugin is not hosted on WordPress.org, so no language packs are downloaded automatically.
 
 ## Documentation
 
