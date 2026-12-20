@@ -116,6 +116,7 @@ No. Landing page content and mappings are kept. Only the plugin's permissions ar
 2. The Landing Domain Router screen: add a subpath, subdomain or external domain mapping and optionally mark it as canonical.
 3. The mapping list with type, address, target page, canonical flag, status and quick actions such as Copy link.
 4. An isolated landing page rendered without the theme layout.
+5. Landing Pages > Overview: a getting-started guide in six steps, buttons to create and find landing pages and to open the Domain Router, and links to the setup guides and documentation.
 
 == Changelog ==
 

@@ -33,6 +33,10 @@ To see your changes, save the page and open it with **View Page**. There is no s
 
 ## Screenshots
 
+![Landing Pages → Overview](assets/screenshots/screenshot-5.png)
+
+**Landing Pages → Overview**: a getting-started guide in six steps, buttons to create and find landing pages and to open the Domain Router, and links to the setup guides and documentation.
+
 | | |
 | --- | --- |
 | ![Landing Page box in the Page editor](assets/screenshots/screenshot-1.png) | ![Add Mapping form in Landing Pages → Landing Domain Router](assets/screenshots/screenshot-2.png) |
