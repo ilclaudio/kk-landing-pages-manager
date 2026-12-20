@@ -34,6 +34,35 @@ class KKLPM_Domain_Router_Matcher_Test extends TestCase {
 	}
 
 	/**
+	 * Ensure encoded whitespace or control characters at the ends of a request path are not trimmed away:
+	 * `/promo%20`, `/promo%0A` and `/%20promo` must not become the address of the `/promo` mapping.
+	 *
+	 * @return void
+	 */
+	public function test_normalize_incoming_request_path_keeps_encoded_whitespace_and_control_characters() {
+		$this->assertSame( '/promo%20', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( 'promo%20' ) );
+		$this->assertSame( '/promo%0A', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( 'promo%0A' ) );
+		$this->assertSame( '/promo%09', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( '/promo%09/' ) );
+		$this->assertSame( '/%20%20promo', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( '%20%20promo' ) );
+		$this->assertSame( '/x%0D%0Ay', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( 'x%0D%0Ay' ) );
+		$this->assertSame( '/summer sale', KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( 'summer%20sale' ) );
+
+		$mappings = array(
+			array(
+				'type'   => 'subpath',
+				'value'  => '/promo',
+				'active' => 1,
+			),
+		);
+
+		foreach ( array( 'promo%20', 'promo%0A', '%20promo', 'promo%00' ) as $request ) {
+			$path = KKLPM_Domain_Router_Matcher::normalize_incoming_request_path( $request );
+
+			$this->assertNull( KKLPM_Domain_Router_Matcher::match_request( 'example.com', $path, $mappings ), $request );
+		}
+	}
+
+	/**
 	 * Ensure request paths are normalized with the shared path helper.
 	 *
 	 * @return void

@@ -49,11 +49,24 @@ class KKLPM_Domain_Router_Matcher {
 	 * WordPress keeps `WP::$request` percent-encoded, as the browser sends it, while mapping values are
 	 * stored decoded (e.g. `/città`). Decode the request exactly once so both sides use the same form.
 	 *
+	 * Control characters, and spaces at either end, are encoded again after decoding: normalization would
+	 * otherwise trim them and serve `/promo%20` or `/%0Apromo` as `/promo`. Mapping values cannot contain
+	 * control characters or start or end with a space, so such a path never matches a subpath mapping.
+	 *
 	 * @param string $path Raw, percent-encoded request path.
 	 * @return string
 	 */
 	public static function normalize_incoming_request_path( $path ) {
-		return self::normalize_request_path( rawurldecode( (string) $path ) );
+		$decoded = rawurldecode( (string) $path );
+		$decoded = preg_replace_callback(
+			'/[\x00-\x1F\x7F]|^ +| +$/',
+			static function ( $matches ) {
+				return rawurlencode( $matches[0] );
+			},
+			$decoded
+		) ?? $decoded; // Keep the value as is if PCRE fails.
+
+		return self::normalize_request_path( $decoded );
 	}
 
 	/**
