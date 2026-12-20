@@ -459,6 +459,37 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An array in edit or kklpm_conflict is ignored: absint() would turn it into 1 and open mapping #1.
+	 *
+	 * @return void
+	 */
+	public function test_non_scalar_mapping_references_in_the_url_are_ignored() {
+		global $wpdb;
+
+		$page_id    = $this->create_published_page( 'spring-launch' );
+		$mapping_id = KKLPM_Domain_Map_Repository::insert_mapping(
+			array( 'type' => 'subpath', 'value' => '/spring', 'page_id' => $page_id, 'active' => 1 )
+		);
+		// absint() turns any non-empty array into 1: the mapping must have that ID for the defect to show.
+		$wpdb->update( KKLPM_Domain_Map_Repository::get_table_name(), array( 'id' => 1 ), array( 'id' => $mapping_id ) );
+		$this->assertNotNull( KKLPM_Domain_Map_Repository::get_mapping( 1 ) );
+
+		$_GET = array(
+			'edit'           => array( '7' ),
+			'kklpm_notice'   => 'conflict',
+			'kklpm_conflict' => array( '7' ),
+		);
+		ob_start();
+		$this->admin_page->render_page();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( '>Add Mapping</h2>', $html );
+		$this->assertStringNotContainsString( 'Editing <code>', $html );
+		$this->assertStringNotContainsString( 'kklpm-mapping--editing', $html );
+		$this->assertStringNotContainsString( '<code>/spring</code> →', $html );
+	}
+
+	/**
 	 * Edit mode names the mapping, offers Cancel, highlights its row and focuses the Value field.
 	 *
 	 * @return void

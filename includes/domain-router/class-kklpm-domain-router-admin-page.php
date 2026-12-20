@@ -861,7 +861,7 @@ class KKLPM_Domain_Router_Admin_Page {
 		}
 
 		if ( 'conflict' === $notice ) {
-			$conflict_id = isset( $_GET['kklpm_conflict'] ) ? absint( wp_unslash( $_GET['kklpm_conflict'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only mapping reference.
+			$conflict_id = isset( $_GET['kklpm_conflict'] ) && is_scalar( $_GET['kklpm_conflict'] ) ? absint( wp_unslash( $_GET['kklpm_conflict'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only mapping reference.
 			$conflict    = KKLPM_Domain_Map_Repository::get_mapping( $conflict_id );
 
 			if ( $conflict ) {
@@ -937,7 +937,7 @@ class KKLPM_Domain_Router_Admin_Page {
 	 * @return KKLPMMappingRow|null
 	 */
 	protected function get_current_edit_mapping() {
-		$edit_id = isset( $_GET['edit'] ) ? absint( wp_unslash( $_GET['edit'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only query arg.
+		$edit_id = isset( $_GET['edit'] ) && is_scalar( $_GET['edit'] ) ? absint( wp_unslash( $_GET['edit'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only query arg.
 
 		if ( $edit_id <= 0 ) {
 			return null;
