@@ -158,4 +158,3 @@ class KKLPM_GitHub_Updater_Test extends TestCase {
 		);
 	}
 }
-
