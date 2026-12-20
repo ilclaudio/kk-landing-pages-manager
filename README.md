@@ -54,11 +54,13 @@ To see your changes, save the page and open it with **View Page**. There is no s
 
 Raw HTML does not execute blocks or shortcodes. WordPress visibility and password protection still apply.
 
-## Starter templates
+## Landing Pages menu
 
 The **Landing Pages** menu opens **Overview**: the plugin logo and version, six illustrated steps to create and publish a landing page, links to **New landing page**, **All landing pages**, **Landing Domain Router** and **Settings** according to your permissions, and a Resources box with the setup guides for Local, XAMPP and Apache, the documentation on GitHub, the changelog and the issue tracker. The same destinations remain in the submenu. Landing pages stay WordPress Pages: **All landing pages** opens the **Landing pages** view of the Pages list, and every landing page shows "— Landing page" next to its title. Translations that inherit Enable Landing Page from their source page are included. On the Plugins screen, the plugin row links to **Overview** and **Settings**.
 
 **Landing Pages → New landing page** opens a new Page with Landing Page already enabled. New and existing landing pages skip the WordPress pattern dialog; your preference for other pages is kept.
+
+## Starter templates
 
 In the Landing Page box, select a template under **Start from a template**, then press **Insert template**. The plugin includes seven:
 
@@ -70,7 +72,7 @@ In the Landing Page box, select a template under **Start from a template**, then
 - **Mobile link card**: a business card for phones with large link buttons.
 - **Thank you – next steps**: a confirmation after a form or a purchase.
 
- No template is selected initially. When the fields already contain code, the list is behind **Replace with a template…**. Inserting one fills HTML, CSS and JavaScript and asks for confirmation before replacing existing code. Save the page to keep it. The bundled templates use no external resources and no forms, and keep their styles inside a `.lp` wrapper. Replace example text and the links marked with a `Replace` comment before publishing.
+No template is selected initially. When the fields already contain code, the list is behind **Replace with a template…**. Inserting one fills HTML, CSS and JavaScript and asks for confirmation before replacing existing code. Save the page to keep it. The bundled templates use no external resources and no forms, and keep their styles inside a `.lp` wrapper. Replace example text and the links marked with a `Replace` comment before publishing.
 
 ### Adding your own templates
 
@@ -131,7 +133,7 @@ An active mapping marked **Canonical** takes precedence over the page's native p
 
 ## Updates and privacy
 
-New versions are published as [GitHub releases](https://github.com/ilclaudio/kk-landing-pages-manager/releases). WordPress shows them on **Dashboard → Updates** and on the Plugins screen, and installs them with **Update now** or, if you enable it, as an auto-update. The release ZIP keeps the plugin folder name, settings and content.
+New versions are published as [GitHub releases](https://github.com/ilclaudio/kk-landing-pages-manager/releases). WordPress shows them on **Dashboard → Updates** and on the Plugins screen, and installs them with **Update now** or, if you enable it, as an auto-update. Updating keeps the plugin folder, settings, landing pages and mappings.
 
 The plugin contacts GitHub only during the WordPress update check (about twice a day, and when you click **Check again** on **Dashboard → Updates**), never while serving a page to visitors:
 

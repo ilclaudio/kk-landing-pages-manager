@@ -20,7 +20,7 @@ Typical uses: campaigns, product launches, events and small microsites.
 
 = Features =
 
-* Get started from Landing Pages > Overview, with a numbered guide, shortcuts to your landing pages and domain mappings, and links to the setup guides.
+* Get started from Landing Pages > Overview, with a numbered guide, shortcuts to your landing pages, domain mappings and settings, and links to the setup guides.
 * Turn any Page into a landing page from the Page editor, or start one from Landing Pages > New landing page.
 * Find your landing pages in Landing Pages > All landing pages: a view of the Pages list, with "Landing page" next to each title.
 * Start from a template: Simple call to action, Launch with sign-up, Plugin showcase, Consultant – request a quote, Workshop with registration (with a countdown), Mobile link card or Thank you – next steps, ready to edit.
@@ -29,6 +29,7 @@ Typical uses: campaigns, product launches, events and small microsites.
 * Serve it on a subpath, a subdomain or an external domain.
 * Choose which address search engines treat as the main one (canonical URL).
 * WordPress visibility rules and page passwords still apply.
+* Get new versions from the GitHub releases on Dashboard > Updates; Landing Pages > Settings can turn the check off.
 
 = Display options =
 
@@ -43,6 +44,8 @@ The HTML field is printed as written: blocks and shortcodes are not processed.
 Polylang is supported with native permalinks and subpath mappings. WPML, TranslatePress and Weglot support is experimental. MultilingualPress is not supported.
 
 A mapped address shows the translation in the current language, or the original page if there is none. Add ?kklpm_lang=xx to request a specific language. Mapped addresses do not output hreflang tags.
+
+= Interface language =
 
 The plugin interface is in English. WordPress loads a translation placed in wp-content/languages/plugins/ (text domain kk-landing-pages-manager); the POT source is in languages/.
 
@@ -80,7 +83,7 @@ First configure DNS, the web server and an HTTPS certificate so that the address
 
 = Who can edit landing pages and mappings? =
 
-Administrators and Editors can enable and configure landing pages. Only Administrators can manage mappings. Writing HTML, CSS and JavaScript also requires the WordPress `unfiltered_html` permission (on multisite, Super Admins only).
+Administrators and Editors can enable and configure landing pages. Only Administrators can manage mappings, and Landing Pages > Settings requires the update_plugins permission. Writing HTML, CSS and JavaScript also requires the WordPress `unfiltered_html` permission (on multisite, Super Admins only).
 
 = What happens to the blocks of a page that becomes a landing page? =
 
@@ -122,7 +125,7 @@ The active mapping marked Canonical; without one, the page's normal WordPress ad
 
 = Does uninstalling delete my content? =
 
-No. Landing page content and mappings are kept. Only the plugin's permissions are removed, on the current site.
+No. Landing page content and mappings are kept. Uninstalling removes the plugin's permissions on the current site, the update setting and the cached release information.
 
 == Screenshots ==
 
@@ -137,7 +140,7 @@ No. Landing page content and mappings are kept. Only the plugin's permissions ar
 = 1.0.2 =
 * First public release, distributed on GitHub.
 * New: Landing Pages > Overview, and updates from the GitHub releases that Landing Pages > Settings can turn off.
-* Changed: the Domain Router offers landing pages only as targets.
+* Changed: the Domain Router offers only landing pages as targets; existing mappings are kept.
 * Fixed: Copy link feedback, Workshop countdown and two Domain Router edge cases.
 
 = 1.0.1 =
