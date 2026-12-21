@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.3] - Unreleased
+## [1.1.0] - Unreleased
 In development.
 
 ## [1.0.2] - 2026-12-21
