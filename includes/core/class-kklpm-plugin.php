@@ -142,7 +142,7 @@ class KKLPM_Plugin {
 			);
 		}
 
-		if ( current_user_can( KKLPM_Settings_Page::CAPABILITY ) ) {
+		if ( KKLPM_Settings_Page::can_access() ) {
 			$own_links[] = sprintf(
 				'<a href="%1$s">%2$s</a>',
 				esc_url( KKLPM_Settings_Page::get_page_url() ),

@@ -6,7 +6,8 @@
  */
 
 /**
- * Covers menu entry, permissions, saving, the effect on the updater, the filter and the links to the screen.
+ * Covers menu entry, permissions, saving, the effect on the updater, the filters, the Caching section and the links
+ * to the screen.
  */
 class KKLPMSettingsPageTest extends WP_UnitTestCase {
 
@@ -18,6 +19,7 @@ class KKLPMSettingsPageTest extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 		delete_site_option( KKLPM_Settings_Page::UPDATES_OPTION );
+		delete_option( KKLPM_Settings_Page::CACHING_OPTION );
 		delete_site_transient( KKLPM_GitHub_Updater::CACHE_KEY );
 		// The repository mounted in the test container is a Git working copy: treat it as an installed copy.
 		add_filter( 'kklpm_is_vcs_checkout', '__return_false' );
@@ -37,6 +39,7 @@ class KKLPMSettingsPageTest extends WP_UnitTestCase {
 	public function tear_down() {
 		remove_filter( 'kklpm_is_vcs_checkout', '__return_false' );
 		delete_site_option( KKLPM_Settings_Page::UPDATES_OPTION );
+		delete_option( KKLPM_Settings_Page::CACHING_OPTION );
 		delete_site_transient( KKLPM_GitHub_Updater::CACHE_KEY );
 		delete_site_transient( 'update_plugins' );
 		$_POST = array();
@@ -84,6 +87,32 @@ class KKLPMSettingsPageTest extends WP_UnitTestCase {
 			$_POST['kklpm_github_updates'] = '1';
 		}
 		$page->handle_save();
+	}
+
+	/**
+	 * Submits the Caching form with the given checkbox state.
+	 *
+	 * @param KKLPM_Settings_Page $page    Page.
+	 * @param bool                $checked Whether the checkbox is sent.
+	 * @return void
+	 */
+	protected function submit_caching( $page, $checked ) {
+		$_POST = array( KKLPM_Settings_Page::CACHING_NONCE_NAME => wp_create_nonce( KKLPM_Settings_Page::CACHING_SAVE_ACTION ) );
+		if ( $checked ) {
+			$_POST['kklpm_allow_mapped_caching'] = '1';
+		}
+		$page->handle_save_caching();
+	}
+
+	/**
+	 * Logs in an editor who may also manage the Domain Router, but not update plugins.
+	 *
+	 * @return void
+	 */
+	protected function log_in_router_manager() {
+		$user = self::factory()->user->create_and_get( array( 'role' => 'editor' ) );
+		$user->add_cap( KKLPM_Settings_Page::CACHING_CAPABILITY );
+		wp_set_current_user( $user->ID );
 	}
 
 	/**
@@ -291,5 +320,104 @@ class KKLPMSettingsPageTest extends WP_UnitTestCase {
 		// Users who cannot edit pages get only the core links.
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
 		$this->assertSame( $core, ( new KKLPM_Plugin() )->add_plugin_action_links( $core ) );
+	}
+
+	/**
+	 * Caching plugins are asked not to store mapped addresses until someone allows it; saving stores the choice.
+	 *
+	 * @return void
+	 */
+	public function test_mapped_caching_is_off_by_default_and_saving_stores_the_choice() {
+		$this->assertFalse( KKLPM_Settings_Page::is_mapped_caching_allowed() );
+
+		$html = $this->render();
+		$this->assertMatchesRegularExpression( '#<input type="checkbox" name="kklpm_allow_mapped_caching" id="kklpm-allow-mapped-caching" value="1" aria-describedby="kklpm-allow-mapped-caching-description" />#', $html );
+		$this->assertStringContainsString( 'Allow caching plugins to store mapped addresses', $html );
+		$this->assertStringContainsString( 'the plugin asks caching plugins, servers and CDNs not to store landing pages', $html );
+		$this->assertStringContainsString( 'name="' . KKLPM_Settings_Page::CACHING_NONCE_NAME . '"', $html );
+
+		$page = $this->recording_page();
+		$this->submit_caching( $page, true );
+		$this->assertSame( '1', get_option( KKLPM_Settings_Page::CACHING_OPTION ) );
+		$this->assertTrue( KKLPM_Settings_Page::is_mapped_caching_allowed() );
+		$this->assertSame( KKLPM_Settings_Page::get_page_url( array( 'settings-updated' => '1' ) ), $page->redirected_to );
+
+		$this->submit_caching( $this->recording_page(), false );
+		$this->assertSame( '0', get_option( KKLPM_Settings_Page::CACHING_OPTION ) );
+		$this->assertFalse( KKLPM_Settings_Page::is_mapped_caching_allowed() );
+	}
+
+	/**
+	 * Who manages the Domain Router without updating plugins opens the screen, its menu entry and links, and sees
+	 * only the Caching section; the Updates form refuses them.
+	 *
+	 * @return void
+	 */
+	public function test_router_manager_sees_only_the_caching_section() {
+		global $submenu;
+
+		$this->log_in_router_manager();
+		$this->assertTrue( KKLPM_Settings_Page::can_access() );
+
+		$html = $this->render();
+		$this->assertStringContainsString( 'id="kklpm-allow-mapped-caching"', $html );
+		$this->assertStringNotContainsString( 'kklpm-github-updates', $html );
+		$this->assertStringNotContainsString( 'name="' . KKLPM_Settings_Page::NONCE_NAME . '"', $html );
+
+		( new KKLPM_Landing_Pages_Admin() )->register_menu();
+		( new KKLPM_Settings_Page() )->register_menu();
+		$entries = $submenu[ KKLPM_Landing_Pages_Admin::MENU_SLUG ];
+		$last    = end( $entries );
+		$this->assertSame( array( 'Settings', KKLPM_Settings_Page::CACHING_CAPABILITY, KKLPM_Settings_Page::PAGE_SLUG ), array_slice( $last, 0, 3 ) );
+
+		$settings = '<a href="' . esc_url( KKLPM_Settings_Page::get_page_url() ) . '">Settings</a>';
+		$this->assertContains( $settings, ( new KKLPM_Plugin() )->add_plugin_action_links( array() ) );
+
+		$this->expectException( WPDieException::class );
+		$this->submit( $this->recording_page(), false );
+	}
+
+	/**
+	 * Saving the Caching section needs a valid nonce and the Domain Router capability.
+	 *
+	 * @return void
+	 */
+	public function test_saving_caching_needs_a_valid_nonce_and_the_router_capability() {
+		$_POST = array(
+			KKLPM_Settings_Page::CACHING_NONCE_NAME => 'invalid',
+			'kklpm_allow_mapped_caching'            => '1',
+		);
+		try {
+			$this->recording_page()->handle_save_caching();
+			$this->fail( 'An invalid nonce was accepted.' );
+		} catch ( WPDieException $exception ) {
+			$this->assertFalse( get_option( KKLPM_Settings_Page::CACHING_OPTION ) );
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->expectException( WPDieException::class );
+		$this->submit_caching( $this->recording_page(), true );
+	}
+
+	/**
+	 * A filter that forces the Caching value disables the checkbox, says why, and saving keeps the stored value.
+	 *
+	 * @return void
+	 */
+	public function test_filter_overrides_mapped_caching_and_saving_keeps_the_stored_value() {
+		add_filter( 'kklpm_allow_mapped_caching', '__return_true' );
+
+		try {
+			$this->assertTrue( KKLPM_Settings_Page::is_mapped_caching_allowed() );
+			$html = $this->render();
+			$this->assertMatchesRegularExpression( '#id="kklpm-allow-mapped-caching"[^>]*checked[^>]*disabled#', $html );
+			$this->assertStringContainsString( 'kklpm_allow_mapped_caching filter', $html );
+
+			// The disabled checkbox is not sent: the stored "off" stays.
+			$this->submit_caching( $this->recording_page(), false );
+			$this->assertFalse( KKLPM_Settings_Page::is_mapped_caching_option_enabled() );
+		} finally {
+			remove_filter( 'kklpm_allow_mapped_caching', '__return_true' );
+		}
 	}
 }
