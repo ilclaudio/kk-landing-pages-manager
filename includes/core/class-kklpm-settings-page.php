@@ -84,6 +84,27 @@ class KKLPM_Settings_Page {
 	const CACHING_NONCE_NAME = 'kklpm_caching_settings_nonce';
 
 	/**
+	 * Action of the request that clears the caching plugins, sent to admin-post.php.
+	 *
+	 * @var string
+	 */
+	const CLEAR_CACHE_ACTION = 'kklpm_clear_page_caches';
+
+	/**
+	 * Nonce field of the form that clears the caching plugins.
+	 *
+	 * @var string
+	 */
+	const CLEAR_CACHE_NONCE_NAME = 'kklpm_clear_page_caches_nonce';
+
+	/**
+	 * Query argument of the redirect after clearing: slugs of the cleared plugins, or "none".
+	 *
+	 * @var string
+	 */
+	const CACHES_CLEARED_ARG = 'kklpm-caches-cleared';
+
+	/**
 	 * Hooks the screen and its save handler.
 	 *
 	 * @return void
@@ -93,6 +114,7 @@ class KKLPM_Settings_Page {
 		add_action( 'admin_menu', array( $this, 'register_menu' ), 11 );
 		add_action( 'admin_post_' . self::SAVE_ACTION, array( $this, 'handle_save' ) );
 		add_action( 'admin_post_' . self::CACHING_SAVE_ACTION, array( $this, 'handle_save_caching' ) );
+		add_action( 'admin_post_' . self::CLEAR_CACHE_ACTION, array( $this, 'handle_clear_caches' ) );
 	}
 
 	/**
@@ -206,6 +228,7 @@ class KKLPM_Settings_Page {
 			<?php if ( $updated ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Settings saved.', 'kk-landing-pages-manager' ); ?></p></div>
 			<?php endif; ?>
+			<?php $this->render_caches_cleared_notice(); ?>
 			<?php
 			if ( current_user_can( self::CAPABILITY ) ) {
 				$this->render_updates_section();
@@ -296,6 +319,83 @@ class KKLPM_Settings_Page {
 				</table>
 				<?php submit_button( __( 'Save caching settings', 'kk-landing-pages-manager' ), 'primary', 'submit-caching' ); ?>
 			</form>
+			<?php $this->render_clear_caches_form(); ?>
+		<?php
+	}
+
+	/**
+	 * Renders the form that clears the caching plugins, with the supported plugins found on the site.
+	 *
+	 * @return void
+	 */
+	protected function render_clear_caches_form() {
+		$available = $this->get_purger()->get_available_plugins();
+		?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="<?php echo esc_attr( self::CLEAR_CACHE_ACTION ); ?>" />
+				<?php wp_nonce_field( self::CLEAR_CACHE_ACTION, self::CLEAR_CACHE_NONCE_NAME ); ?>
+				<table class="form-table" role="presentation">
+					<tbody>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Cached copies', 'kk-landing-pages-manager' ); ?></th>
+							<td>
+								<?php submit_button( __( 'Clear caching plugins', 'kk-landing-pages-manager' ), 'secondary', 'submit-clear-caches', false, array( 'aria-describedby' => 'kklpm-clear-caches-description' ) ); ?>
+								<p class="description" id="kklpm-clear-caches-description">
+									<?php esc_html_e( 'Asks the supported caching plugins active on this site to clear their whole cache, mapped addresses included. Caches of the server or CDN are cleared only when a caching plugin manages them.', 'kk-landing-pages-manager' ); ?>
+								</p>
+								<p class="description">
+									<?php
+									if ( array() === $available ) {
+										esc_html_e( 'No supported caching plugin found on this site.', 'kk-landing-pages-manager' );
+									} else {
+										/* translators: %s: comma-separated names of caching plugins. */
+										echo esc_html( sprintf( __( 'Caching plugins found: %s.', 'kk-landing-pages-manager' ), implode( ', ', $available ) ) );
+									}
+									?>
+								</p>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</form>
+		<?php
+	}
+
+	/**
+	 * Renders the outcome of the last clearing, from the redirect that followed it.
+	 *
+	 * @return void
+	 */
+	protected function render_caches_cleared_notice() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only result set by the clearing redirect.
+		if ( ! isset( $_GET[ self::CACHES_CLEARED_ARG ] ) || ! is_string( $_GET[ self::CACHES_CLEARED_ARG ] ) || ! current_user_can( self::CACHING_CAPABILITY ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only result set by the clearing redirect.
+		$slugs = explode( ',', sanitize_text_field( wp_unslash( $_GET[ self::CACHES_CLEARED_ARG ] ) ) );
+		$names = array();
+
+		foreach ( $slugs as $slug ) {
+			$name = $this->get_purger()->get_plugin_name( $slug );
+			if ( '' !== $name ) {
+				$names[] = $name;
+			}
+		}
+
+		if ( array() === $names ) {
+			?>
+			<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'No supported caching plugin was found, so no cache was cleared. If the server or a CDN keeps copies of the pages, clear them there.', 'kk-landing-pages-manager' ); ?></p></div>
+			<?php
+			return;
+		}
+		?>
+		<div class="notice notice-success is-dismissible"><p>
+			<?php
+			/* translators: %s: comma-separated names of caching plugins. */
+			echo esc_html( sprintf( __( 'Cache cleared: %s.', 'kk-landing-pages-manager' ), implode( ', ', $names ) ) );
+			?>
+		</p></div>
 		<?php
 	}
 
@@ -354,6 +454,36 @@ class KKLPM_Settings_Page {
 		update_option( self::CACHING_OPTION, $allowed ? '1' : '0' );
 
 		$this->redirect( self::get_page_url( array( 'settings-updated' => '1' ) ) );
+	}
+
+	/**
+	 * Clears the supported caching plugins, mapped addresses included, and reports which ones were cleared.
+	 *
+	 * @return void
+	 */
+	public function handle_clear_caches() {
+		if ( ! current_user_can( self::CACHING_CAPABILITY ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'kk-landing-pages-manager' ), 403 );
+		}
+
+		$nonce = isset( $_POST[ self::CLEAR_CACHE_NONCE_NAME ] ) && is_string( $_POST[ self::CLEAR_CACHE_NONCE_NAME ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::CLEAR_CACHE_NONCE_NAME ] ) ) : '';
+
+		if ( ! wp_verify_nonce( $nonce, self::CLEAR_CACHE_ACTION ) ) {
+			wp_die( esc_html__( 'The link you followed has expired. Please try again.', 'kk-landing-pages-manager' ), 403 );
+		}
+
+		$purged = $this->get_purger()->purge( KKLPM_Page_Cache_Purger::get_mapping_urls( KKLPM_Domain_Map_Repository::get_all_mappings() ) );
+
+		$this->redirect( self::get_page_url( array( self::CACHES_CLEARED_ARG => array() === $purged ? 'none' : implode( ',', $purged ) ) ) );
+	}
+
+	/**
+	 * Purger of the caching plugins used by the screen.
+	 *
+	 * @return KKLPM_Page_Cache_Purger
+	 */
+	protected function get_purger() {
+		return KKLPM_Page_Cache_Purger::shared();
 	}
 
 	/**

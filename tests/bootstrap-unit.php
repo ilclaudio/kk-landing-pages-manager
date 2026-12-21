@@ -19,6 +19,7 @@ require_once dirname( __DIR__ ) . '/includes/core/class-kklpm-landing-page-view.
 require_once dirname( __DIR__ ) . '/includes/core/class-kklpm-landing-templates.php';
 require_once dirname( __DIR__ ) . '/includes/core/class-kklpm-github-updater.php';
 require_once dirname( __DIR__ ) . '/includes/domain-router/class-kklpm-domain-router-matcher.php';
+require_once dirname( __DIR__ ) . '/includes/domain-router/class-kklpm-page-cache-purger.php';
 require_once dirname( __DIR__ ) . '/includes/language-adapters/interface-kklpm-language-adapter.php';
 require_once dirname( __DIR__ ) . '/includes/language-adapters/class-kklpm-language-adapter-null.php';
 require_once dirname( __DIR__ ) . '/includes/language-adapters/class-kklpm-language-adapter-wpml.php';

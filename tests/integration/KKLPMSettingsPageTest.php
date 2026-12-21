@@ -420,4 +420,173 @@ class KKLPMSettingsPageTest extends WP_UnitTestCase {
 			remove_filter( 'kklpm_allow_mapped_caching', '__return_true' );
 		}
 	}
+
+	/**
+	 * A settings page that clears the given purger and records the redirect.
+	 *
+	 * @param KKLPM_Page_Cache_Purger $purger Purger with fake plugins.
+	 * @return KKLPM_Settings_Page
+	 */
+	protected function clearing_page( KKLPM_Page_Cache_Purger $purger ) {
+		return new class( $purger ) extends KKLPM_Settings_Page {
+			/**
+			 * Destination of the last redirect.
+			 *
+			 * @var string
+			 */
+			public $redirected_to = '';
+
+			/**
+			 * Purger used by the page.
+			 *
+			 * @var KKLPM_Page_Cache_Purger
+			 */
+			protected $purger;
+
+			/**
+			 * Keeps the purger.
+			 *
+			 * @param KKLPM_Page_Cache_Purger $purger Purger.
+			 */
+			public function __construct( KKLPM_Page_Cache_Purger $purger ) {
+				$this->purger = $purger;
+			}
+
+			/**
+			 * Returns the fake purger.
+			 *
+			 * @return KKLPM_Page_Cache_Purger
+			 */
+			protected function get_purger() {
+				return $this->purger;
+			}
+
+			/**
+			 * Records the destination.
+			 *
+			 * @param string $url Destination.
+			 * @return void
+			 */
+			protected function redirect( $url ) {
+				$this->redirected_to = $url;
+			}
+		};
+	}
+
+	/**
+	 * Submits the form that clears the caching plugins and renders the screen it redirects to.
+	 *
+	 * @param KKLPM_Settings_Page $page Page from clearing_page().
+	 * @return string
+	 */
+	protected function clear_caches_and_render( $page ) {
+		$_POST = array( KKLPM_Settings_Page::CLEAR_CACHE_NONCE_NAME => wp_create_nonce( KKLPM_Settings_Page::CLEAR_CACHE_ACTION ) );
+		$page->handle_clear_caches();
+
+		$query = (string) wp_parse_url( $page->redirected_to, PHP_URL_QUERY );
+		parse_str( $query, $_GET );
+
+		ob_start();
+		$page->render_page();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The button clears the plugins found, mapped addresses included, and the notice names them.
+	 *
+	 * @return void
+	 */
+	public function test_clearing_caches_reports_the_cleared_plugins() {
+		$this->log_in_router_manager();
+		$urls = array();
+		add_action( 'kklpm_test_settings_purge_all', '__return_true' );
+		add_action(
+			'kklpm_purge_page_cache',
+			static function ( $purged_urls ) use ( &$urls ) {
+				$urls = $purged_urls;
+			}
+		);
+		KKLPM_Domain_Map_Repository::create_table();
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subdomain',
+				'value'   => 'promo.example.org',
+				'page_id' => self::factory()->post->create( array( 'post_type' => 'page' ) ),
+				'active'  => 0,
+			)
+		);
+		$page = $this->clearing_page(
+			new KKLPM_Page_Cache_Purger(
+				array(
+					'fake-cache' => array(
+						'name'      => 'Fake Cache',
+						'purge_all' => array( 'action' => 'kklpm_test_settings_purge_all' ),
+					),
+				)
+			)
+		);
+
+		$html = $this->clear_caches_and_render( $page );
+
+		$this->assertSame( 'fake-cache', $_GET[ KKLPM_Settings_Page::CACHES_CLEARED_ARG ] );
+		$this->assertStringContainsString( 'Cache cleared: Fake Cache.', $html );
+		$this->assertStringContainsString( 'Caching plugins found: Fake Cache.', $html );
+		$this->assertContains( 'http://promo.example.org/', $urls );
+	}
+
+	/**
+	 * Without supported plugins the screen says so before and after clicking the button.
+	 *
+	 * @return void
+	 */
+	public function test_clearing_caches_without_plugins_says_none_was_found() {
+		$html = $this->clear_caches_and_render( $this->clearing_page( new KKLPM_Page_Cache_Purger( array() ) ) );
+
+		$this->assertSame( 'none', $_GET[ KKLPM_Settings_Page::CACHES_CLEARED_ARG ] );
+		$this->assertStringContainsString( 'Clear caching plugins', $html );
+		$this->assertStringContainsString( 'No supported caching plugin found on this site.', $html );
+		$this->assertStringContainsString( 'No supported caching plugin was found, so no cache was cleared.', $html );
+	}
+
+	/**
+	 * Clearing needs a valid nonce and the Domain Router capability.
+	 *
+	 * @return void
+	 */
+	public function test_clearing_caches_needs_a_valid_nonce_and_the_router_capability() {
+		$cleared = 0;
+		add_action(
+			'kklpm_test_settings_purge_all',
+			static function () use ( &$cleared ) {
+				++$cleared;
+			}
+		);
+		$page = $this->clearing_page(
+			new KKLPM_Page_Cache_Purger(
+				array(
+					'fake-cache' => array(
+						'name'      => 'Fake Cache',
+						'purge_all' => array( 'action' => 'kklpm_test_settings_purge_all' ),
+					),
+				)
+			)
+		);
+
+		$_POST = array( KKLPM_Settings_Page::CLEAR_CACHE_NONCE_NAME => 'invalid' );
+		try {
+			$page->handle_clear_caches();
+			$this->fail( 'An invalid nonce was accepted.' );
+		} catch ( WPDieException $exception ) {
+			$this->assertSame( 0, $cleared );
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$_POST = array( KKLPM_Settings_Page::CLEAR_CACHE_NONCE_NAME => wp_create_nonce( KKLPM_Settings_Page::CLEAR_CACHE_ACTION ) );
+		try {
+			$page->handle_clear_caches();
+			$this->fail( 'A user without the router capability cleared the caches.' );
+		} catch ( WPDieException $exception ) {
+			$this->assertSame( 0, $cleared );
+		}
+	}
 }
