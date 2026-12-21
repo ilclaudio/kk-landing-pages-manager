@@ -451,6 +451,9 @@ class KKLPM_Domain_Router_Admin_Page {
 			return;
 		}
 
+		// The old address keeps the copies of the landing, the new one may hold an old page or a 404.
+		$this->purge_mapping_caches( is_array( $existing ) ? array( $existing, $data ) : array( $data ) );
+
 		$this->notice_args['kklpm_mapping'] = $mapping_id > 0 ? $mapping_id : (int) $success;
 		$this->redirect_with_notice( $mapping_id > 0 ? 'updated' : 'created' );
 	}
@@ -469,12 +472,18 @@ class KKLPM_Domain_Router_Admin_Page {
 		}
 		$mapping_id = $this->verify_row_action_request( 'kklpm_domain_router_delete_mapping', true );
 
-		if ( $mapping_id <= 0 || null === KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) ) {
+		$mapping = $mapping_id > 0 ? KKLPM_Domain_Map_Repository::get_mapping( $mapping_id ) : null;
+
+		if ( null === $mapping ) {
 			$this->redirect_with_notice( 'not_found' );
 			return;
 		}
 
 		$deleted = KKLPM_Domain_Map_Repository::delete_mapping( $mapping_id );
+
+		if ( $deleted ) {
+			$this->purge_mapping_caches( array( $mapping ) );
+		}
 
 		$this->redirect_with_notice( $deleted ? 'deleted' : 'invalid' );
 	}
@@ -511,8 +520,32 @@ class KKLPM_Domain_Router_Admin_Page {
 			return;
 		}
 
+		$this->purge_mapping_caches( array( $mapping ) );
+
 		$this->notice_args['kklpm_mapping'] = $mapping_id;
 		$this->redirect_with_notice( empty( $mapping['active'] ) ? 'enabled' : 'disabled' );
+	}
+
+	/**
+	 * Clears the caching plugins and the addresses of the changed mappings, whatever the Caching setting says.
+	 *
+	 * Even when mapped addresses are not cached, the address of a new mapping may hold a copy of what it served
+	 * before, and a disabled or deleted mapping leaves the copies of its landing. Mapping changes are rare.
+	 *
+	 * @param array<int, array<string, mixed>> $mappings Mappings before and after the change.
+	 * @return void
+	 */
+	protected function purge_mapping_caches( array $mappings ) {
+		$this->get_purger()->purge( KKLPM_Page_Cache_Purger::get_mapping_urls( $mappings ) );
+	}
+
+	/**
+	 * Purger of the caching plugins.
+	 *
+	 * @return KKLPM_Page_Cache_Purger
+	 */
+	protected function get_purger() {
+		return KKLPM_Page_Cache_Purger::shared();
 	}
 
 	/**

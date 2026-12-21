@@ -66,6 +66,7 @@ class KKLPM_Plugin {
 		$this->modules[] = new KKLPM_Domain_Router_Admin_Page();
 		$this->modules[] = new KKLPM_GitHub_Updater();
 		$this->modules[] = new KKLPM_Settings_Page();
+		$this->modules[] = KKLPM_Page_Cache_Purger::shared();
 	}
 
 	/**

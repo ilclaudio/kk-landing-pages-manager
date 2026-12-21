@@ -18,6 +18,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * One instance per request (see shared()) clears each cache at most once: later calls only clear URLs not seen yet.
  * Meant for admin requests that change landing pages, mappings or settings, never for the rendering of a landing.
+ * The shared instance is also a plugin module: register() hooks the purges that follow page saves.
  *
  * @phpstan-type KKLPMCacheCall array{function?: non-empty-string, action?: non-empty-string, args?: list<mixed>, batch?: bool}
  * @phpstan-type KKLPMCachePlugin array{name: string, purge_all: KKLPMCacheCall, purge_url?: KKLPMCacheCall}
@@ -86,6 +87,53 @@ class KKLPM_Page_Cache_Purger {
 		}
 
 		return self::$shared;
+	}
+
+	/**
+	 * Hooks the purge that follows the save of a page.
+	 *
+	 * @return void
+	 */
+	public function register() {
+		add_action( 'wp_after_insert_post', array( $this, 'handle_page_saved' ), 10, 2 );
+	}
+
+	/**
+	 * Clears the caches after a page with active mappings is saved, when caching plugins may store mapped addresses.
+	 *
+	 * When they may not (the default), mapped addresses have no stored copies to clear. Runs after every change made
+	 * through wp_insert_post() and wp_update_post(): editor saves, status changes, trash and restore. A translation
+	 * counts for the mappings of its source page, which serve it too. Revisions, autosaves and auto-drafts are skipped.
+	 *
+	 * @param int          $post_id Post ID.
+	 * @param WP_Post|null $post    Saved post.
+	 * @return void
+	 */
+	public function handle_page_saved( $post_id, $post ) {
+		if ( ! $post instanceof WP_Post || 'page' !== $post->post_type || 'auto-draft' === $post->post_status ) {
+			return;
+		}
+
+		if ( wp_is_post_revision( $post ) || wp_is_post_autosave( $post ) || ! KKLPM_Settings_Page::is_mapped_caching_allowed() ) {
+			return;
+		}
+
+		$page_ids       = array( (int) $post_id );
+		$source_page_id = KKLPM_Language_Adapter_Resolver::get_active_adapter()->get_source_page_id( (int) $post_id );
+
+		if ( null !== $source_page_id ) {
+			$page_ids[] = (int) $source_page_id;
+		}
+
+		$mappings = array();
+
+		foreach ( $page_ids as $page_id ) {
+			$mappings = array_merge( $mappings, KKLPM_Domain_Map_Repository::get_active_mappings_for_page( $page_id ) );
+		}
+
+		if ( array() !== $mappings ) {
+			$this->purge( self::get_mapping_urls( $mappings ) );
+		}
 	}
 
 	/**

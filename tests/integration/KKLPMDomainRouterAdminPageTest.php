@@ -912,6 +912,86 @@ class KKLPMDomainRouterAdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Creating, editing, toggling and deleting a mapping clear the caches of its old and new addresses, even while
+	 * mapped addresses are not cached.
+	 *
+	 * @return void
+	 */
+	public function test_mapping_changes_always_clear_the_caches_of_their_addresses() {
+		$this->assertFalse( KKLPM_Settings_Page::is_mapped_caching_allowed() );
+		$page_id = $this->create_landing_page( 'purged-target' );
+		$purges  = array();
+		add_action(
+			'kklpm_purge_page_cache',
+			static function ( $urls ) use ( &$purges ) {
+				$purges[] = $urls;
+			}
+		);
+		// A fresh purger per change, as each change is its own request.
+		$admin_page = new class() extends KKLPM_Domain_Router_Admin_Page {
+			/**
+			 * Purger with no caching plugin: only the kklpm_purge_page_cache action fires.
+			 *
+			 * @return KKLPM_Page_Cache_Purger
+			 */
+			protected function get_purger() {
+				return new KKLPM_Page_Cache_Purger( array() );
+			}
+
+			/**
+			 * Skips the redirect.
+			 *
+			 * @param string $notice Notice slug.
+			 * @return void
+			 */
+			protected function redirect_with_notice( $notice ) {}
+		};
+		$save = static function ( $mapping_id, $value ) use ( $admin_page, $page_id ) {
+			$_POST = array(
+				'mapping_id' => (string) $mapping_id,
+				KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_NAME => wp_create_nonce( KKLPM_Domain_Router_Admin_Page::SAVE_NONCE_ACTION ),
+				'mapping'    => array(
+					'type'    => 'subdomain',
+					'value'   => $value,
+					'page_id' => (string) $page_id,
+					'active'  => '1',
+				),
+			);
+			$admin_page->handle_save_action();
+		};
+
+		$save( 0, 'new.example.org' );
+		$mapping_id = (int) KKLPM_Domain_Map_Repository::get_all_mappings()[0]['id'];
+		$save( $mapping_id, 'moved.example.org' );
+
+		$_REQUEST = array(
+			'mapping_id' => (string) $mapping_id,
+			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_toggle_mapping:' . $mapping_id ),
+		);
+		$admin_page->handle_toggle_action();
+
+		$_REQUEST                      = array(
+			'mapping_id' => (string) $mapping_id,
+			KKLPM_Domain_Router_Admin_Page::ACTION_NONCE_NAME => wp_create_nonce( 'kklpm_domain_router_delete_mapping:' . $mapping_id ),
+		);
+		$_SERVER['REQUEST_METHOD']     = 'POST';
+		$_POST                         = $_REQUEST;
+		$_POST['kklpm_confirm_delete'] = '1';
+		$admin_page->handle_delete_action();
+
+		$this->assertSame(
+			array(
+				array( 'http://new.example.org/' ),
+				array( 'http://new.example.org/', 'http://moved.example.org/' ),
+				array( 'http://moved.example.org/' ),
+				array( 'http://moved.example.org/' ),
+			),
+			$purges
+		);
+		$this->assertSame( array(), KKLPM_Domain_Map_Repository::get_all_mappings() );
+	}
+
+	/**
 	 * Ensures the first click and cancellation never mutate the mapping.
 	 *
 	 * @return void

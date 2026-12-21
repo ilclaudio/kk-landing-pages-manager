@@ -30,6 +30,21 @@ class KKLPMPageCachePurgerTest extends WP_UnitTestCase {
 		add_action( 'kklpm_test_action_purge_all', array( __CLASS__, 'record_action_purge_all' ) );
 		add_action( 'kklpm_test_action_purge_url', array( __CLASS__, 'record_action_purge_url' ) );
 		add_action( 'kklpm_purge_page_cache', array( __CLASS__, 'record_purge_action' ), 10, 2 );
+		// Only the fake purgers of each test react to page saves.
+		remove_action( 'wp_after_insert_post', array( KKLPM_Page_Cache_Purger::shared(), 'handle_page_saved' ) );
+	}
+
+	/**
+	 * Removes the mappings and the setting.
+	 *
+	 * @return void
+	 */
+	public function tear_down() {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( 'DELETE FROM ' . KKLPM_Domain_Map_Repository::get_table_name() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		delete_option( KKLPM_Settings_Page::CACHING_OPTION );
+		parent::tear_down();
 	}
 
 	/**
@@ -181,6 +196,115 @@ class KKLPMPageCachePurgerTest extends WP_UnitTestCase {
 			),
 			KKLPM_Page_Cache_Purger::get_mapping_urls( $mappings )
 		);
+	}
+
+	/**
+	 * Creates a page, optionally mapped to a subdomain, while no purger listens.
+	 *
+	 * @param string $subdomain Mapped host; empty for none.
+	 * @param int    $active    Whether the mapping is active.
+	 * @return int Page ID.
+	 */
+	protected function create_page( $subdomain = '', $active = 1 ) {
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		if ( '' !== $subdomain ) {
+			KKLPM_Domain_Map_Repository::insert_mapping(
+				array(
+					'type'    => 'subdomain',
+					'value'   => $subdomain,
+					'page_id' => $page_id,
+					'active'  => $active,
+				)
+			);
+		}
+
+		return $page_id;
+	}
+
+	/**
+	 * With caching of mapped addresses off (the default), saving a mapped page clears nothing.
+	 *
+	 * @return void
+	 */
+	public function test_page_save_clears_nothing_while_mapped_addresses_are_not_cached() {
+		$page_id = $this->create_page( 'promo.example.org' );
+		$this->purger()->register();
+
+		wp_update_post(
+			array(
+				'ID'         => $page_id,
+				'post_title' => 'Changed',
+			)
+		);
+
+		$this->assertSame( array(), self::$calls );
+	}
+
+	/**
+	 * With caching allowed, saving or trashing a page with active mappings clears the caches and its addresses.
+	 *
+	 * @return void
+	 */
+	public function test_page_save_clears_active_mappings_when_mapped_addresses_are_cached() {
+		update_option( KKLPM_Settings_Page::CACHING_OPTION, '1' );
+		$page_id = $this->create_page( 'promo.example.org' );
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subdomain',
+				'value'   => 'old.example.org',
+				'page_id' => $page_id,
+				'active'  => 0,
+			)
+		);
+		$this->purger()->register();
+
+		wp_update_post(
+			array(
+				'ID'         => $page_id,
+				'post_title' => 'Changed',
+			)
+		);
+
+		$this->assertContains( array( 'function_purge_urls', array( 'http://promo.example.org/' ) ), self::$calls );
+		$this->assertContains( array( 'kklpm_purge_page_cache', array( 'http://promo.example.org/' ), array( 'fake-function', 'fake-action' ) ), self::$calls );
+
+		// Trashing goes through wp_update_post() too: a new request (purger) clears again.
+		self::$calls = array();
+		remove_all_actions( 'wp_after_insert_post' );
+		$this->purger()->register();
+		wp_trash_post( $page_id );
+
+		$this->assertContains( array( 'action_purge_all' ), self::$calls );
+	}
+
+	/**
+	 * With caching allowed, pages without active mappings and other post types clear nothing.
+	 *
+	 * @return void
+	 */
+	public function test_page_save_clears_nothing_without_active_mappings() {
+		update_option( KKLPM_Settings_Page::CACHING_OPTION, '1' );
+		$unmapped = $this->create_page();
+		$inactive = $this->create_page( 'off.example.org', 0 );
+		$this->create_page( 'promo.example.org' );
+		$this->purger()->register();
+
+		wp_update_post(
+			array(
+				'ID'         => $unmapped,
+				'post_title' => 'Changed',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'         => $inactive,
+				'post_title' => 'Changed',
+			)
+		);
+		self::factory()->post->create();
+
+		$this->assertSame( array(), self::$calls );
 	}
 
 	/**
