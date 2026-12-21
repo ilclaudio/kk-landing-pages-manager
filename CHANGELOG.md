@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.0.3] - Unreleased
+In development.
+
 ## [1.0.2] - 2026-12-21
 First public release, distributed on GitHub.
 - Added: Landing Pages Overview, and updates from the GitHub releases that Landing Pages > Settings can turn off.

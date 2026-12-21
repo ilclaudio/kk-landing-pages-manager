@@ -4,7 +4,7 @@ Tags: landing page, custom html, domain mapping, subdomain, custom domain
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -126,6 +126,10 @@ The active mapping marked Canonical; without one, the page's normal WordPress ad
 = Does uninstalling delete my content? =
 
 No. Landing page content and mappings are kept. Uninstalling removes the plugin's permissions on the current site, the update setting and the cached release information.
+
+= Why does a mapped address still show the old version? =
+
+A page cache is serving a copy saved before your change. Saving a landing page clears only its normal WordPress address from the cache, not the addresses of its mappings. For a subpath, clear the page cache. A subdomain or an external domain may be cached in a separate folder per host, which the cache's clear button can leave untouched: with WP Super Cache, Delete Cache empties only the folder of the WordPress address, so delete the folder named after the mapped host in wp-content/cache/supercache/, or keep that host out of the cache. There you may see the cached copy even while logged in, because the login cookie belongs to the WordPress domain.
 
 == Screenshots ==
 

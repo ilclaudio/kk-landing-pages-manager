@@ -127,6 +127,7 @@ An active mapping marked **Canonical** takes precedence over the page's native p
 ## Limits
 
 - DNS, virtual hosts and HTTPS certificates require manual configuration.
+- Page caches are not cleared for mapped addresses: saving a landing page refreshes only its WordPress permalink in the cache. After changing a landing page with a subpath mapping, clear the page cache. A subdomain or an external domain may be cached in a separate folder per host, which the cache's own clear button can leave untouched: with WP Super Cache, **Delete Cache** empties only the folder of the WordPress address, so delete `wp-content/cache/supercache/<host>/` of the mapped host, or keep that host out of the cache. There you may see the cached copy even while logged in, because the login cookie belongs to the WordPress domain.
 - Polylang is verified with native permalinks and subpath mappings. WPML, TranslatePress and Weglot adapters are experimental; MultilingualPress is unsupported.
 - Network activation is refused; activate separately on each multisite site. Automated integration and browser tests cover single-site installations.
 - Uninstall retains page metadata and mappings; capability cleanup covers roles on the current site only.
