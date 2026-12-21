@@ -37,6 +37,7 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	 */
 	public function tear_down() {
 		$this->truncate_domain_map_table();
+		delete_option( KKLPM_Settings_Page::CACHING_OPTION );
 		unset( $_SERVER['HTTP_HOST'] );
 		$this->set_permalink_structure( '' );
 		set_query_var( KKLPM_Domain_Router_Module::SOURCE_PAGE_ID_QUERY_VAR, '' );
@@ -227,6 +228,84 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 		$this->assertNotEmpty( $page_id );
 	}
 
+	/**
+	 * Ensures every mapped response, valid or invalid, gets all the non-cache signals by default.
+	 *
+	 * @dataProvider valid_mapping_provider
+	 *
+	 * @param string $type    Mapping type.
+	 * @param string $value   Mapping value.
+	 * @param string $host    Host header of the request.
+	 * @param string $request Request path, as WordPress parses it.
+	 * @return void
+	 */
+	public function test_parse_request_marks_mapped_response_not_cacheable( $type, $value, $host, $request ) {
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => $type,
+				'value'   => $value,
+				'page_id' => $this->create_published_page( 'cached-page' ),
+				'active'  => 1,
+			)
+		);
+
+		$this->assert_response_marked_not_cacheable( $this->handle_request_and_record_nocache( $host, $request ) );
+	}
+
+	/**
+	 * Ensures the 404 of an invalid mapping gets the non-cache signals too.
+	 *
+	 * @return void
+	 */
+	public function test_parse_request_marks_invalid_mapping_response_not_cacheable() {
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'external',
+				'value'   => 'broken.example.net',
+				'page_id' => 999999,
+				'active'  => 1,
+			)
+		);
+
+		$this->assert_response_marked_not_cacheable( $this->handle_request_and_record_nocache( 'broken.example.net', '' ) );
+	}
+
+	/**
+	 * Ensures requests without a matching mapping, such as the landing permalink, stay cacheable.
+	 *
+	 * @return void
+	 */
+	public function test_parse_request_keeps_unmapped_response_cacheable() {
+		$this->create_published_page( 'normal-page' );
+
+		$this->assert_response_left_cacheable( $this->handle_request_and_record_nocache( 'example.org', 'normal-page' ) );
+	}
+
+	/**
+	 * Ensures the saved setting and the filter let caching plugins store mapped addresses.
+	 *
+	 * @return void
+	 */
+	public function test_parse_request_keeps_mapped_response_cacheable_when_caching_is_allowed() {
+		KKLPM_Domain_Map_Repository::insert_mapping(
+			array(
+				'type'    => 'subdomain',
+				'value'   => 'promo.example.org',
+				'page_id' => $this->create_published_page( 'cached-page' ),
+				'active'  => 1,
+			)
+		);
+
+		update_option( KKLPM_Settings_Page::CACHING_OPTION, '1' );
+		$this->assert_response_left_cacheable( $this->handle_request_and_record_nocache( 'promo.example.org', '' ) );
+
+		delete_option( KKLPM_Settings_Page::CACHING_OPTION );
+		add_filter( 'kklpm_allow_mapped_caching', '__return_true' );
+		$this->assert_response_left_cacheable( $this->handle_request_and_record_nocache( 'promo.example.org', '' ) );
+	}
+
+	/**
+	 * Ensures a subpath mapping does not hijack an existing native page path.
 	/**
 	 * Ensures a subpath mapping does not hijack an existing native page path.
 	 *
@@ -862,6 +941,67 @@ class KKLPMDomainRouterModuleTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Handles a request with a fresh module and records the non-cache signals it sent.
+	 *
+	 * @param string $host    Host header of the request.
+	 * @param string $request Request path, as WordPress parses it.
+	 * @return array{constant: int, headers: array<string, string|false>, litespeed: string[]}
+	 */
+	protected function handle_request_and_record_nocache( $host, $request ) {
+		$module    = new KKLPM_Domain_Router_Module_Test_Double();
+		$litespeed = array();
+		$recorder  = static function ( $reason ) use ( &$litespeed ) {
+			$litespeed[] = (string) $reason;
+		};
+
+		add_action( 'litespeed_control_set_nocache', $recorder );
+
+		$wp          = new WP();
+		$wp->request = $request;
+		$_SERVER['HTTP_HOST'] = $host;
+		$module->handle_parse_request( $wp );
+
+		/** This filter is documented in wp-includes/class-wp.php */
+		$headers = apply_filters( 'wp_headers', array(), $wp );
+
+		remove_action( 'litespeed_control_set_nocache', $recorder );
+		remove_filter( 'wp_headers', array( $module, 'filter_no_cache_headers' ) );
+
+		return array(
+			'constant'  => $module->do_not_cache_page_calls,
+			'headers'   => $headers,
+			'litespeed' => $litespeed,
+		);
+	}
+
+	/**
+	 * Asserts that a response got every non-cache signal.
+	 *
+	 * @param array{constant: int, headers: array<string, string|false>, litespeed: string[]} $signals Recorded signals.
+	 * @return void
+	 */
+	protected function assert_response_marked_not_cacheable( array $signals ) {
+		$nocache = wp_get_nocache_headers();
+
+		$this->assertSame( 1, $signals['constant'] );
+		$this->assertArrayHasKey( 'Cache-Control', $signals['headers'] );
+		$this->assertSame( $nocache['Cache-Control'], $signals['headers']['Cache-Control'] );
+		$this->assertSame( array( 'KK Landing Pages Manager: mapped address' ), $signals['litespeed'] );
+	}
+
+	/**
+	 * Asserts that a response got none of the non-cache signals.
+	 *
+	 * @param array{constant: int, headers: array<string, string|false>, litespeed: string[]} $signals Recorded signals.
+	 * @return void
+	 */
+	protected function assert_response_left_cacheable( array $signals ) {
+		$this->assertSame( 0, $signals['constant'] );
+		$this->assertArrayNotHasKey( 'Cache-Control', $signals['headers'] );
+		$this->assertSame( array(), $signals['litespeed'] );
+	}
+
+	/**
 	 * Creates a published page with a stable slug.
 	 *
 	 * @param string $slug Desired page slug.
@@ -905,6 +1045,13 @@ class KKLPM_Domain_Router_Module_Test_Double extends KKLPM_Domain_Router_Module 
 	public $warning_messages = array();
 
 	/**
+	 * Number of times the module asked to define DONOTCACHEPAGE.
+	 *
+	 * @var int
+	 */
+	public $do_not_cache_page_calls = 0;
+
+	/**
 	 * Always enable warning logging during integration tests.
 	 *
 	 * @return bool
@@ -921,5 +1068,14 @@ class KKLPM_Domain_Router_Module_Test_Double extends KKLPM_Domain_Router_Module 
 	 */
 	protected function write_warning_log( $message ) {
 		$this->warning_messages[] = (string) $message;
+	}
+
+	/**
+	 * Counts the request instead of defining a constant that would leak into later tests.
+	 *
+	 * @return void
+	 */
+	protected function define_do_not_cache_page() {
+		++$this->do_not_cache_page_calls;
 	}
 }

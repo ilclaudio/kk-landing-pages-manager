@@ -127,12 +127,60 @@ class KKLPM_Domain_Router_Module {
 			return;
 		}
 
+		if ( ! KKLPM_Settings_Page::is_mapped_caching_allowed() ) {
+			$this->mark_response_not_cacheable();
+		}
+
 		if ( false === $context ) {
 			$this->apply_not_found( $wp );
 			return;
 		}
 
 		$this->apply_page_request( $wp, $context['source_page_id'], $context['resolved_page_id'] );
+	}
+
+	/**
+	 * Asks caching plugins, servers and CDNs not to store the response of a mapped address.
+	 *
+	 * Page caches store a copy per host and path, so a mapped address would keep showing an old
+	 * version after the landing page or its mapping changes. All the signals are sent together,
+	 * whatever caching plugin the site uses: the DONOTCACHEPAGE constant (WP Super Cache,
+	 * W3 Total Cache, WP Rocket and most others), the no-cache headers of nocache_headers()
+	 * (plugins such as WP Fastest Cache, servers and CDNs) and the LiteSpeed Cache action.
+	 * The permalink of the landing page is not routed and stays cacheable.
+	 *
+	 * @return void
+	 */
+	protected function mark_response_not_cacheable() {
+		$this->define_do_not_cache_page();
+		add_filter( 'wp_headers', array( $this, 'filter_no_cache_headers' ) );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache hook.
+		do_action( 'litespeed_control_set_nocache', 'KK Landing Pages Manager: mapped address' );
+	}
+
+	/**
+	 * Defines the DONOTCACHEPAGE constant read by page caching plugins.
+	 *
+	 * @return void
+	 */
+	protected function define_do_not_cache_page() {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Shared constant read by page caching plugins.
+			define( 'DONOTCACHEPAGE', true );
+		}
+	}
+
+	/**
+	 * Adds the WordPress no-cache headers to the response of a mapped address.
+	 *
+	 * Hooked on `wp_headers`, applied by WP::send_headers() after parse_request: the same headers
+	 * nocache_headers() would send, without sending them before WordPress builds the response.
+	 *
+	 * @param array<string, string|false> $headers Headers WordPress is about to send.
+	 * @return array<string, string|false>
+	 */
+	public function filter_no_cache_headers( $headers ) {
+		return array_merge( (array) $headers, wp_get_nocache_headers() );
 	}
 
 	/**
